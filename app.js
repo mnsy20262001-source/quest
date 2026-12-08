@@ -92,7 +92,7 @@
       books: [],                           // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
       tests: [],                           // 定期テスト：{ id, name, date, items:[タイトル], score }（中学から）
       plan: null,                          // 勉強プラン：{ end:'卒業の日', days:[曜日] }
-      junior: false                        // 中学生モード（定期テストを使う）
+      mode: 'elementary'                   // 小学生モード（勉強プラン）／中学生モード junior（定期テストも使う）
     };
   }
   function migrate(d) {
@@ -149,24 +149,31 @@
     unknown: { label: 'どこがわからないかわからない', tip: 'それも大事な発見！パパといっしょに1問ずつ見てみよう' }
   };
   function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+  // にがて：さいごが「むずかしい／できなかった」。
+  // 確認まち（check）：にがてのあと1回「バッチリ」。1週間後にもう一度出て、またバッチリなら卒業（2回つづけてバッチリ）。
   function weakItems(before) {
     return resultsByTitle(before).map(function (x) {
-      var last = x.list[x.list.length - 1];
-      if (!last || last.res === 'good') return null;
-      if (last.cat === 'practice') return null; // 練習はふくしゅう対象にしない
-      return { title: x.title, last: last, list: x.list };
+      var n = x.list.length, last = x.list[n - 1], prev = x.list[n - 2];
+      if (!last || last.cat === 'practice') return null; // 練習はふくしゅう対象にしない
+      var probs = last.probs;
+      if (last.res !== 'good') return { title: x.title, last: last, list: x.list, check: false };
+      if (prev && prev.res !== 'good') return { title: x.title, last: last, list: x.list, check: true, prevProbs: prev.probs, prevWhy: prev.why };
+      return null;
     }).filter(Boolean);
   }
+  function reviewDue(w, date) {
+    var d = daysBetween(w.last.date, date);
+    if (w.check) return d >= 7 && d % 7 === 0;
+    return d === 1 || d === 3 || (d >= 7 && d % 7 === 0);
+  }
+  function reviewTask(w, id) {
+    return { id: id, title: w.title, cat: w.last.cat || 'homework', stat: w.last.stat || 'smart', mins: 10, review: true, check: w.check, why: w.check ? w.prevWhy : w.last.why, probs: w.check ? w.prevProbs : w.last.probs };
+  }
   function reviewsOn(date) {
-    return weakItems(date).filter(function (w) {
-      var d = daysBetween(w.last.date, date);
-      return d === 1 || d === 3 || (d >= 7 && d % 7 === 0);
-    }).map(function (w) {
-      return { id: 'rv-' + w.title, title: w.title, cat: w.last.cat || 'homework', stat: w.last.stat || 'smart', mins: 10, review: true, why: w.last.why, probs: w.last.probs, book: w.last.book };
-    });
+    return weakItems(date).filter(function (w) { return reviewDue(w, date); }).map(function (w) { return reviewTask(w, 'rv-' + w.title); });
   }
   function nextReview(w, today) {
-    for (var i = 0; i < 60; i++) { var d = addDays(today, i), n = daysBetween(w.last.date, d); if (n === 1 || n === 3 || (n >= 7 && n % 7 === 0)) return d; }
+    for (var i = 0; i < 60; i++) { var d = addDays(today, i); if (reviewDue(w, d)) return d; }
     return '';
   }
   // 教材：目次の1項目ずつ、勉強する曜日に順番に出る。休んだ日があっても進みはずれない（終わった数で次が決まる）。
@@ -175,13 +182,21 @@
     Object.keys(S.days).forEach(function (d) { if (d >= before) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { if (dn[id].book === bk.id) n++; }); });
     return n;
   }
-  function booksOn(date) {
-    var dow = parse(date).getDay(), out = [];
+  // 1周目がおわった教材は、にがて（古い順）を先に出す。にがてがなければ2周目へ。
+  function booksOn(date, skip) {
+    var dow = parse(date).getDay(), out = [], weak = null;
+    skip = skip || [];
     (S.books || []).forEach(function (bk) {
       if (bk.days.length && bk.days.indexOf(dow) < 0) return;
-      var i = bookPos(bk, date);
-      if (i >= bk.units.length) return;
-      out.push({ id: 'bk-' + bk.id + '-' + i, title: bk.name + '：' + bk.units[i], cat: 'homework', stat: 'smart', mins: bk.mins || 0, book: bk.id, unit: i + 1, of: bk.units.length });
+      var i = bookPos(bk, date), len = bk.units.length;
+      if (i >= len) {
+        weak = weak || weakItems(date);
+        var mine = weak.filter(function (w) { return w.title.indexOf(bk.name + '：') === 0 && skip.indexOf(w.title) < 0 && daysBetween(w.last.date, date) >= 2; })
+          .sort(function (a, b) { return a.last.date < b.last.date ? -1 : a.last.date > b.last.date ? 1 : 0; });
+        if (mine.length) { var t = reviewTask(mine[0], 'bw-' + bk.id + '-' + mine[0].title); t.extra = true; out.push(t); return; }
+      }
+      var u = i % len;
+      out.push({ id: 'bk-' + bk.id + '-' + i, title: bk.name + '：' + bk.units[u], cat: 'homework', stat: 'smart', mins: bk.mins || 0, book: bk.id, unit: u + 1, of: len, round: Math.floor(i / len) + 1 });
     });
     return out;
   }
@@ -213,7 +228,7 @@
     { key: 'math', name: '算数', mins: 20, toc: ["1 たし算とひき算 6-9", "2 かけ算 10-13", "3 わり算 14-17", "4 あまりのあるわり算 18-21", "5 かけ算の筆算 22-25", "6 わり算の筆算 26-29", "7 大きな数の計算 30-33", "8 小数 34-37", "9 小数のしくみ 38-41", "10 小数のかけ算とわり算① 42-45", "11 小数のかけ算とわり算② 46-49", "12 分数 50-53", "13 いろいろな分数 54-57", "14 分数の大きさとたし算・ひき算 58-61", "15 分数のかけ算とわり算 62-65", "1章 やってみよう！ 66-67", "16 がい数の表し方 68-71", "17 計算のしかた 72-75", "18 倍数と約数、偶数と奇数 76-79", "19 □や文字を使った式 80-83", "20 比とその利用 84-87", "2章 やってみよう！ 88-89", "21 円・球・三角形 90-93", "22 角の大きさ・平行・垂直 94-97", "23 面積の表し方 98-101", "24 直方体と立方体の体積 102-105", "25 合同な図形、角 106-109", "26 四角形と三角形の面積 110-113", "27 角柱と円柱 114-117", "28 円周の長さ、円の面積 118-121", "29 対称な図形 122-125", "30 拡大図と縮図 126-129", "31 角柱や円柱の体積 130-133", "3章 やってみよう！ 134-135", "32 時間・単位 136-139", "33 変わり方 140-143", "34 速さ 144-147", "35 比例と反比例 148-151", "4章 やってみよう！ 152-153", "36 表とグラフ 154-157", "37 折れ線グラフ・整理のしかた 158-161", "38 百分率とグラフ 162-165", "39 データの調べ方 166-169", "40 場合の数 170-173", "5章 やってみよう！ 174-175"] },
     { key: 'jp', name: '国語', mins: 15, toc: ["Ⅰ-1 つまり、なに？① 10-11", "Ⅰ-2 つまり、なに？② 12-13", "Ⅰ-3 つまり、なに？③ 14-15", "Ⅰ-4 つまり、なに？④ 16-17", "Ⅰ-5 たとえば、なに？① 18-19", "Ⅰ-6 たとえば、なに？② 20-21", "Ⅰ-7 たとえば、なに？③ 22-23", "Ⅰ-8 仲間はずれをさがそう① 24-25", "Ⅰ-9 仲間はずれをさがそう② 26-27", "Ⅰ-10 たとえて書いてみよう 28-29", "Ⅰ-11 たとえずに書いてみよう① 30-31", "Ⅰ-12 たとえずに書いてみよう② 32-33", "Ⅰ-13 つまり、どういうこと？① 34-35", "Ⅰ-14 つまり、どういうこと？② 36-37", "Ⅰ-15 つまり、どういうこと？③ 38-39", "Ⅰ-16 たとえば、どういうこと？① 40-41", "Ⅰ-17 たとえば、どういうこと？② 42-43", "Ⅰ-18 文章で考えてみよう① 44-45", "Ⅰ-19 文章で考えてみよう② 46-47", "Ⅱ-1 ちがいを考えよう① 50-51", "Ⅱ-2 ちがいを考えよう② 52-53", "Ⅱ-3 反対語を覚えよう① 54-55", "Ⅱ-4 反対語を覚えよう② 56-57", "Ⅱ-5 ちがいを考えよう③ 58-59", "Ⅱ-6 ちがいを考えよう④ 60-61", "Ⅱ-7 ちがいを考えよう⑤ 62-63", "Ⅲ-1 つまり、どうちがう？① 66-67", "Ⅲ-2 つまり、どうちがう？② 68-69", "Ⅲ-3 つまり、どうちがう？③ 70-71", "Ⅲ-4 つまり、どうちがう？④ 72-73", "Ⅲ-5 つまり、どうちがう？⑤ 74-75", "Ⅲ-6 たとえば、どうちがう？① 76-77", "Ⅲ-7 たとえば、どうちがう？② 78-79", "Ⅲ-8 たとえば、どうちがう？③ 80-81", "Ⅲ-9 たとえるなら、どうちがう？ 82-83", "Ⅲ-10 反対語を作ってみよう① 84-85", "Ⅲ-11 反対語を作ってみよう② 86-87", "Ⅲ-12 文章で考えてみよう① 88-89", "Ⅲ-13 文章で考えてみよう② 90-91", "Ⅲ-14 文章で考えてみよう③ 92-93", "Ⅲ-15 文章で考えてみよう④ 94-95", "Ⅳ-1 「だから・なぜなら」の形で書こう① 98-99", "Ⅳ-2 「だから・なぜなら」の形で書こう② 100-101", "Ⅳ-3 「だから・なぜなら」の形で書こう③ 102-103", "Ⅳ-4 理由を組み立てよう① 104-105", "Ⅳ-5 理由を組み立てよう② 106-107", "Ⅳ-6 理由を組み立てよう③ 108-109", "Ⅳ-7 理由を組み立てよう④ 110-111", "Ⅴ-1 総合テスト① 114-115", "Ⅴ-2 総合テスト② 116-117"] }
   ];
-  function planBooks() { return (S.books || []).filter(function (b) { return b.preset; }); }
+  function planBooks() { return S.books || []; } // 登録した教材はぜんぶプランに入る
   function setupPlan() {
     if (!S.plan) S.plan = { end: '2027-03-31', days: [1, 2, 3, 4, 5, 6] };
     PRESETS.forEach(function (pr) {
@@ -239,7 +254,7 @@
   function md(d) { var x = parse(d); return (x.getMonth() + 1) + '/' + x.getDate(); }
 
   function todays() {
-    var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t);
+    var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t, rv.map(function (k) { return k.title; }));
     var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
     return rv.concat(tq, bq, plannedOn(t)); // ふくしゅう・テスト対策がいちばん上
   }
@@ -422,7 +437,7 @@
     } else if (st.current >= 2) {
       h += '<div class="notice small-notice"><span class="pix" style="font-size:10px;color:var(--green)">' + st.current + ' DAYS</span>　' + st.current + '日つづけてるよ！</div>';
     }
-    if (S.plan && planBooks().length) {
+    if (S.plan && planBooks().length && S.mode !== 'junior') {
       var pl = daysBetween(todayStr(), S.plan.end);
       h += '<div class="plan-bar"><div class="row"><span class="pix" style="font-size:10px;color:var(--gold)">MASTER PLAN</span><span class="small">小学校マスターまで あと<b>' + Math.max(0, pl) + '</b>日</span></div>';
       planBooks().forEach(function (bk) {
@@ -431,7 +446,7 @@
       });
       h += '</div>';
     }
-    var nt = S.junior ? nextTest() : null;
+    var nt = S.mode === 'junior' ? nextTest() : null;
     if (nt) {
       var ntl = daysBetween(todayStr(), nt.date);
       h += '<div class="test-count"><span class="pix">TEST</span><span>' + esc(nt.name) + (ntl === 0 ? '　<b>今日だ！がんばれ！</b>' : 'まで　あと<b>' + ntl + '</b>日') + '</span></div>';
@@ -457,8 +472,8 @@
         var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? 'ふくしゅう' : k.test ? 'テスト' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度') + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.test ? 'テスト' : c.label) + '</span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -776,11 +791,11 @@
       }
       var weak = weakItems(), today = todayStr();
       if (weak.length) {
-        h += '<section class="panel"><h2>にがてリスト</h2><p class="note">ここにのったものは、ふくしゅうクエストで自動でもう一度出てくるよ（次の日・3日後・7日後）。「バッチリできた！」でにがてから卒業！</p>';
+        h += '<section class="panel"><h2>にがてリスト</h2><p class="note">ここにのったものは、ふくしゅうクエストで自動でもう一度出てくるよ（次の日・3日後・7日後・そのあと毎週）。バッチリになったら1週間後にもう一度チェック。2回つづけてバッチリで卒業！</p>';
         weak.forEach(function (x) {
-          var nx = nextReview(x, today), why = x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '';
-          h += '<div class="weak"><div class="row"><span class="name">' + esc(x.title) + '</span><span class="small">' + (x.last.res === 'ng' ? 'できなかった' : 'むずかしい') + '</span></div>';
-          h += '<span class="small">' + (probsText(x.last.probs) ? probsText(x.last.probs) + '　' : '') + (why ? 'つまずき：' + why + '　' : '') + (nx ? 'つぎのふくしゅう：' + (nx === today ? '今日' : nx.slice(5).replace('-', '/')) : '') + '</span></div>';
+          var nx = nextReview(x, today), wy = x.check ? x.prevWhy : x.last.why, why = wy && WHY[wy] ? WHY[wy].label : '';
+          h += '<div class="weak"><div class="row"><span class="name">' + esc(x.title) + '</span><span class="small">' + (x.check ? 'あと1回で卒業' : x.last.res === 'ng' ? 'できなかった' : 'むずかしい') + '</span></div>';
+          h += '<span class="small">' + (probsText(x.check ? x.prevProbs : x.last.probs) ? probsText(x.check ? x.prevProbs : x.last.probs) + '　' : '') + (why ? 'つまずき：' + why + '　' : '') + (nx ? 'つぎのふくしゅう：' + (nx === today ? '今日' : nx.slice(5).replace('-', '/')) : '') + '</span></div>';
         });
         h += '</section>';
       }
@@ -878,24 +893,30 @@
   function manageHTML() {
     var tt = totals(), st = streaks(), pr = S.days[todayStr()] || {};
     var h = '<h1 class="title-banner" style="background:var(--gold);color:#000;text-shadow:none">PAPA MENU</h1>';
+    h += '<div class="mode-sw"><span class="small">モード</span>';
+    [['elementary', '小学生モード'], ['junior', '中学生モード']].forEach(function (m) { h += '<button class="chip' + (S.mode === m[0] ? ' on' : '') + '" data-act="mode" data-v="' + m[0] + '">' + m[1] + '</button>'; });
+    h += '<p class="small" style="margin:4px 0 0">' + (S.mode === 'junior' ? '中学生：毎日の教材＋定期テスト対策（テストの日と範囲を登録）' : '小学生：卒業までに小学校の勉強をマスターする（教材を毎日・にがてを定期ふくしゅう）') + '</p></div>';
     h += '<div class="jump chips">';
-[['pm-plan', '勉強プラン'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-tasks', 'やることを追加'], ['pm-books', 'ほかの教材'], ['pm-reward', 'ごほうび']].concat(S.junior ? [['pm-tests', '定期テスト']] : []).forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
+[['pm-plan', '勉強プラン'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-tasks', 'やることを追加'], ['pm-books', '教材を追加'], ['pm-reward', 'ごほうび']].concat(S.mode === 'junior' ? [['pm-tests', '定期テスト']] : []).forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
     h += '</div>';
 
     // 勉強プラン
-    h += '<section class="panel" id="pm-plan"><h2>勉強プラン（小学校マスター期間）</h2>';
-    if (!S.plan || !planBooks().length) {
+    h += '<section class="panel" id="pm-plan"><h2>' + (S.mode === 'junior' ? '勉強プラン（毎日の教材）' : '勉強プラン（小学校マスター期間）') + '</h2>';
+    if (!S.plan) {
       h += '<p class="note">いまは、中学でつまずかないように小学校の勉強をマスターする期間です。写真で送ってもらった<b>算数</b>（これでわかる 小学算数・45項目）と<b>国語</b>（ふくしま式 ベーシック・50項目）を、毎日のクエストにします。1日に算数1項目・国語1項目ずつ、ページ付きで順番に出ます。</p>';
       h += '<button class="btn" data-act="plan-set">この2冊でプランを作る</button>';
     } else {
       var pl2 = daysBetween(todayStr(), S.plan.end), goal1 = addDays(S.plan.end, -31);
-      h += '<div class="row"><span>期間</span><span>' + md(todayStr()) + ' 〜 ' + md(S.plan.end) + '（あと' + Math.max(0, pl2) + '日）</span></div>';
-      h += '<p class="note">すすめ方：① 1周目を' + md(goal1) + 'ごろまでにおわらせる → ② のこりの期間は、にがて（×や？がついた問題）のふくしゅうで卒業させる → ③ 4月から中学（定期テスト対策）。</p>';
+      var elem = S.mode !== 'junior';
+      if (elem) h += '<div class="row"><span>期間</span><span>' + md(todayStr()) + ' 〜 ' + md(S.plan.end) + '（あと' + Math.max(0, pl2) + '日）</span></div>';
+      if (elem) h += '<p class="note">すすめ方：① 1周目を' + md(goal1) + 'ごろまでにおわらせる → ② のこりの期間は、にがて（×や？がついた問題）のふくしゅうで卒業させる → ③ 4月から中学（定期テスト対策）。</p>';
       planBooks().forEach(function (bk) {
         var ps = Math.min(bookPos(bk, '9999'), bk.units.length), ef = estFinish(bk);
         h += '<div class="plan-row"><span>' + esc(bk.name) + '</span><span class="meter"><i style="width:' + Math.round(ps / bk.units.length * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:9px">' + ps + '/' + bk.units.length + '</span></div>';
-        h += '<p class="small" style="margin:0 0 8px">' + (ps >= bk.units.length ? '1周目おわり！ にがてのふくしゅう中' : 'つぎ：' + esc(bk.units[ps]) + '<br>このペースだと1周目は ' + (ef ? md(ef) : '-') + ' におわる' + (ef && ef > goal1 ? '（めやすより少しおそい）' : '（めやすに間に合う）')) + '</p>';
+        h += '<p class="small" style="margin:0 0 8px">' + (ps >= bk.units.length ? '1周目おわり！ にがて ' + weakItems().filter(function (w) { return w.title.indexOf(bk.name + '：') === 0; }).length + 'こ をふくしゅう中→そのあと2周目' : 'つぎ：' + esc(bk.units[ps]) + '<br>このペースだと1周目は ' + (ef ? md(ef) : '-') + ' におわる' + (!elem ? '' : ef && ef > goal1 ? '（めやすより少しおそい）' : '（めやすに間に合う）')) + '</p>';
       });
+      h += '<button class="btn sub" data-act="jump" data-v="pm-books">参考書がふえたら：教材を追加</button>';
+      h += '<p class="note"><b>にがての定期ふくしゅう</b>：「むずかしい」「できなかった」の項目は、次の日・3日後・7日後・そのあとは毎週出ます。バッチリになったら1週間後にもう一度チェックして、2回つづけてバッチリで卒業です。1周目がおわった教材は、にがてを先に出してから2周目に入ります。</p>';
       h += '<div class="field">勉強する曜日<div class="chips">';
       DOW.forEach(function (w, i) { h += '<button class="chip' + (S.plan.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="plan-dow" data-v="' + i + '">' + w + '</button>'; });
       h += '</div></div>';
@@ -920,7 +941,7 @@
     if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
       h += '<p class="small">いまのにがて</p>';
-      weakP.forEach(function (x) { h += '<div class="row"><span>' + esc(x.title) + '</span><span class="small">' + (x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '理由は未回答') + '</span></div>'; });
+      weakP.forEach(function (x) { h += '<div class="row"><span>' + esc(x.title) + '</span><span class="small">' + (x.check ? 'あと1回で卒業' : x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '理由は未回答') + '</span></div>'; });
     }
     var wk = Object.keys(whyCount).sort(function (a, b) { return whyCount[b] - whyCount[a]; });
     if (wk.length) {
@@ -941,7 +962,7 @@
     h += '</section>';
 
     // 定期テスト（中学生モードのときだけ）
-    if (S.junior) {
+    if (S.mode === 'junior') {
     h += '<section class="panel" id="pm-tests"><h2>定期テストを登録</h2>';
     h += '<p class="note">テストの日と範囲を入れると、クエスト画面にカウントダウンが出ます。テストの' + TEST_DAYS + '日前から、範囲の中から1日1つ（3日前からは2つ）、にがてを優先して「テスト」クエストが自動で出ます。</p>';
     h += '<label class="field">テストの名前<input id="f-tname" maxlength="20" placeholder="れい：2学期 期末テスト 算数" value="' + esc(tform.name) + '"></label>';
@@ -974,7 +995,7 @@
     }
 
     // 教材（目次から）
-    h += '<section class="panel" id="pm-books"><h2>ほかの教材を目次から追加</h2>';
+    h += '<section class="panel" id="pm-books"><h2>教材を追加（参考書がふえたら）</h2>';
     h += '<p class="note">ドリルや参考書の目次を、1項目ずつ順番にクエストにします。休んだ日があっても、つぎの項目から続きます。<br><b>目次の文字の取り方（iPhone）</b>：カメラで目次を写す → 右下の［文字］マーク → 「すべてを選択」→「コピー」→ 下に貼り付け。写真は外に送りません。</p>';
     h += '<label class="field">教材の名前<input id="f-bname" maxlength="20" placeholder="れい：算数ドリル" value="' + esc(bform.name) + '"></label>';
     h += '<label class="field">目次の文字<textarea id="f-btoc" rows="5" placeholder="1 分数のかけ算 …… 4&#10;2 分数のわり算 …… 10">' + esc(bform.toc) + '</textarea></label>';
@@ -982,7 +1003,7 @@
     if (bform.units.length) {
       h += '<p class="small">' + bform.units.length + '項目（いらない行は×で消す）</p><div class="bk-units">';
       bform.units.forEach(function (u, i) { h += '<div class="row"><span>' + esc(u) + '</span><button class="bk-x" data-act="bk-rm" data-v="' + i + '">×</button></div>'; });
-      h += '</div><div class="field">勉強する曜日（えらばないと毎日）<div class="chips">';
+      h += '</div><div class="field">勉強する曜日（えらばないとプランと同じ）<div class="chips">';
       DOW.forEach(function (w, i) { h += '<button class="chip' + (bform.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="bk-dow" data-v="' + i + '">' + w + '</button>'; });
       h += '</div></div><label class="field">1回の目安（分）<input id="f-bmins" inputmode="numeric" maxlength="3" placeholder="れい：20" value="' + esc(bform.mins) + '"></label>';
       h += '<button class="btn" data-act="bk-add">この教材を登録</button>';
@@ -1044,7 +1065,6 @@
     h += '<label class="field">パパ用の番号（4けた。空にするとカギなし）<input id="f-pin" inputmode="numeric" maxlength="4" value="' + esc(S.pin || '') + '"></label>';
     h += '<button class="btn sub" data-act="setpin">番号を保存</button>';
     h += '<button class="btn sub" data-act="sound">クリア音：' + (S.sound ? 'ON' : 'OFF') + '</button>';
-    h += '<button class="btn sub" data-act="junior">中学生モード（定期テスト）：' + (S.junior ? 'オン' : 'オフ（中学から使う）') + '</button>';
     h += '<button class="btn sub" data-act="free">ゲーム：' + (S.freePlay ? '何回でも遊べる（ためし中）' : 'クリアした分だけ') + '</button>';
     h += '<p class="note">記録はこのiPhoneの中だけに保存されます。インターネットには送りません。<br>Safariの「履歴とWebサイトデータを消去」をすると記録も消えるので注意してください。</p></section>';
     h += '<button class="btn sub" data-act="back">もどる</button>';
@@ -1242,7 +1262,7 @@
       S.plan.days.sort(); planBooks().forEach(function (bk) { bk.days = S.plan.days.slice(); }); save();
     }
     if (act === 'plan-clean') { S.tasks = S.tasks.filter(function (k) { return !(k.title === '算数ドリル' || k.title === '漢字ノート 1ページ'); }); save(); }
-    if (act === 'junior') { S.junior = !S.junior; save(); }
+    if (act === 'mode') { S.mode = v; save(); }
     if (act === 'jump') { var je = document.getElementById(v); if (je) je.scrollIntoView({ behavior: 'smooth' }); return; }
     if (act === 'tb-on') {
       var bk0 = S.books.filter(function (x) { return x.id === v; })[0];
@@ -1274,7 +1294,7 @@
       bform.name = val('f-bname') || bform.name; bform.mins = val('f-bmins');
       if (!bform.name) { var bn = document.getElementById('f-bname'); if (bn) bn.focus(); return; }
       if (!bform.units.length) return;
-      S.books.push({ id: uid(), name: bform.name, units: bform.units.slice(), days: bform.days.slice(), mins: Number(bform.mins) || 0 }); save(); beep([660, 990]);
+      S.books.push({ id: uid(), name: bform.name, units: bform.units.slice(), days: bform.days.length ? bform.days.slice() : (S.plan ? S.plan.days.slice() : []), mins: Number(bform.mins) || 0 }); save(); beep([660, 990]);
       bform = { name: '', toc: '', units: [], days: [], mins: '' };
     }
     if (act === 'bk-del') {
