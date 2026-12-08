@@ -89,7 +89,8 @@
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
       avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' }, // 自分のキャラ
       freePlay: true,                      // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
-      books: []                            // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
+      books: [],                           // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
+      tests: []                            // 定期テスト：{ id, name, date, items:[タイトル], score }
     };
   }
   function migrate(d) {
@@ -159,7 +160,7 @@
       var d = daysBetween(w.last.date, date);
       return d === 1 || d === 3 || (d >= 7 && d % 7 === 0);
     }).map(function (w) {
-      return { id: 'rv-' + w.title, title: w.title, cat: w.last.cat || 'homework', stat: w.last.stat || 'smart', mins: 10, review: true, why: w.last.why };
+      return { id: 'rv-' + w.title, title: w.title, cat: w.last.cat || 'homework', stat: w.last.stat || 'smart', mins: 10, review: true, why: w.last.why, probs: w.last.probs, book: w.last.book };
     });
   }
   function nextReview(w, today) {
@@ -182,12 +183,53 @@
     });
     return out;
   }
-  function todays() { var t = todayStr(); return reviewsOn(t).concat(booksOn(t), plannedOn(t)); } // ふくしゅうはいちばん上
+  // 定期テスト対策：テストの14日前から、範囲の中から1日1つ（3日前からは2つ）を自動で出す。
+  // にがて → まだやっていない → 前にやってから時間がたった、の順にえらぶ。
+  var TEST_DAYS = 14;
+  function testQuestsOn(date, skip) {
+    var out = [], hist = {}, lastDone = {};
+    resultsByTitle(date).forEach(function (x) { hist[x.title] = x.list[x.list.length - 1]; });
+    Object.keys(S.days).sort().forEach(function (d) { if (d >= date) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { if (dn[id].title) lastDone[dn[id].title] = d; }); });
+    (S.tests || []).forEach(function (ts) {
+      var left = daysBetween(date, ts.date);
+      if (left < 1 || left > TEST_DAYS || !ts.items.length) return;
+      var from = addDays(ts.date, -TEST_DAYS - 1);
+      var ranked = ts.items.filter(function (t) { return skip.indexOf(t) < 0; }).map(function (t, i) {
+        var h = hist[t], ld = lastDone[t] || '';
+        var pr = h && h.res && h.res !== 'good' ? 0 : (!ld || ld < from ? 1 : 2);
+        return { t: t, pr: pr, ld: ld, i: i };
+      }).sort(function (a, b) { return a.pr - b.pr || (a.ld < b.ld ? -1 : a.ld > b.ld ? 1 : 0) || a.i - b.i; });
+      ranked.slice(0, left <= 3 ? 2 : 1).forEach(function (r) {
+        out.push({ id: 'ts-' + ts.id + '-' + r.t, title: r.t, cat: 'homework', stat: 'smart', mins: 15, test: ts.name, left: left, weak: r.pr === 0, fresh: !r.ld });
+      });
+    });
+    return out;
+  }
+  function todays() {
+    var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t);
+    var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
+    return rv.concat(tq, bq, plannedOn(t)); // ふくしゅう・テスト対策がいちばん上
+  }
+  function nextTest() {
+    var t = todayStr();
+    return (S.tests || []).filter(function (x) { var l = daysBetween(t, x.date); return l >= 0 && l <= 30; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+  }
   // 目次の文字（iPhoneの「テキスト認識表示」でコピーしたもの）を項目に分ける
+  // ページ番号は読み取って「（p.4-9）」のように次の項目の前のページまでを付ける
   function parseToc(text) {
-    return text.split(/\r?\n/).map(function (l) {
-      return l.replace(/[\s　]+/g, ' ').replace(/[.．・…‥\-－ー─―_ ]{2,}\s*(p\.?\s*)?\d+\s*$/i, '').replace(/\s+(p\.?\s*)?\d{1,3}\s*$/i, '').trim();
-    }).filter(function (l) { return l && !/^(目次|もくじ|contents)$/i.test(l) && !/^[\d\s.]+$/.test(l); }).map(function (l) { return l.slice(0, 40); });
+    var rows = text.split(/\r?\n/).map(function (l) {
+      l = l.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[\s　]+/g, ' ').trim();
+      var m = l.match(/(?:[.．・…‥\-－ー─―_ ]{2,}|\s)\s*(?:p\.?\s*)?(\d{1,3})\s*$/i), pg = null;
+      if (m) { pg = Number(m[1]); l = l.slice(0, m.index).replace(/[.．・…‥_ ]+$/, '').trim(); }
+      return { t: l, p: pg };
+    }).filter(function (r) { return r.t && !/^(目次|もくじ|contents)$/i.test(r.t) && !/^[\d\s.]+$/.test(r.t); });
+    return rows.map(function (r, i) {
+      var t = r.t.slice(0, 34);
+      if (r.p == null) return t;
+      var nx = rows.slice(i + 1).filter(function (x) { return x.p != null; })[0];
+      var end = nx && nx.p > r.p ? nx.p - 1 : null;
+      return t + '（p.' + r.p + (end && end > r.p ? '-' + end : end === r.p ? '' : '〜') + '）';
+    });
   }
   function dayRec(date) {
     if (!S.days[date]) S.days[date] = { planned: 0, done: {} };
@@ -239,7 +281,7 @@
       Object.keys(dn).forEach(function (id) {
         var r = dn[id]; if (!r.res || !r.title) return;
         if (!map[r.title]) { map[r.title] = []; order.push(r.title); }
-        map[r.title].push({ date: date, res: r.res, why: r.why || '', cat: r.cat, stat: r.stat });
+        map[r.title].push({ date: date, res: r.res, why: r.why || '', probs: r.probs || null, cat: r.cat, stat: r.stat, book: r.book });
       });
     });
     return order.map(function (title) {
@@ -342,6 +384,11 @@
     } else if (st.current >= 2) {
       h += '<div class="notice small-notice"><span class="pix" style="font-size:10px;color:var(--green)">' + st.current + ' DAYS</span>　' + st.current + '日つづけてるよ！</div>';
     }
+    var nt = nextTest();
+    if (nt) {
+      var ntl = daysBetween(todayStr(), nt.date);
+      h += '<div class="test-count"><span class="pix">TEST</span><span>' + esc(nt.name) + (ntl === 0 ? '　<b>今日だ！がんばれ！</b>' : 'まで　あと<b>' + ntl + '</b>日') + '</span></div>';
+    }
     var msg = Array.from(todaysCode());
     var showN = list.length ? Math.round(msg.length * doneCount / list.length) : 0;
     var order = revealOrder(msg.length).slice(0, showN);
@@ -361,10 +408,10 @@
       h += '<div class="quests">';
       list.forEach(function (k) {
         var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
-        h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
+        h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag' + (k.review ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? 'ふくしゅう' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? 'まえにむずかしかった所をもう一度' + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.book ? s.label + ' +1　' + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? 'ふくしゅう' : k.test ? 'テスト' : c.label) + '</span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度') + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -674,13 +721,19 @@
         h += '</span></div>';
       });
       h += '</section>';
+      var scored = (S.tests || []).filter(function (x) { return x.score != null; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (scored.length) {
+        h += '<section class="panel"><h2>テストの記録</h2>';
+        scored.forEach(function (x) { h += '<div class="why-bar"><span class="small">' + x.date.slice(5).replace('-', '/') + ' ' + esc(x.name) + '</span><span class="meter"><i style="width:' + x.score + '%;background:' + (x.score >= 80 ? 'var(--gold)' : '#4A90E2') + '"></i></span><span class="pix" style="font-size:10px">' + x.score + '</span></div>'; });
+        h += '</section>';
+      }
       var weak = weakItems(), today = todayStr();
       if (weak.length) {
         h += '<section class="panel"><h2>にがてリスト</h2><p class="note">ここにのったものは、ふくしゅうクエストで自動でもう一度出てくるよ（次の日・3日後・7日後）。「バッチリできた！」でにがてから卒業！</p>';
         weak.forEach(function (x) {
           var nx = nextReview(x, today), why = x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '';
           h += '<div class="weak"><div class="row"><span class="name">' + esc(x.title) + '</span><span class="small">' + (x.last.res === 'ng' ? 'できなかった' : 'むずかしい') + '</span></div>';
-          h += '<span class="small">' + (why ? 'つまずき：' + why + '　' : '') + (nx ? 'つぎのふくしゅう：' + (nx === today ? '今日' : nx.slice(5).replace('-', '/')) : '') + '</span></div>';
+          h += '<span class="small">' + (probsText(x.last.probs) ? probsText(x.last.probs) + '　' : '') + (why ? 'つまずき：' + why + '　' : '') + (nx ? 'つぎのふくしゅう：' + (nx === today ? '今日' : nx.slice(5).replace('-', '/')) : '') + '</span></div>';
         });
         h += '</section>';
       }
@@ -773,6 +826,7 @@
 
   var form = { title: '', cat: 'homework', stat: 'smart', mins: '', repeat: 'daily', days: [] };
   var bform = { name: '', toc: '', units: [], days: [], mins: '' };
+  var tform = { name: '', date: '', books: {}, other: '' };
   var sure = '';
   function manageHTML() {
     var tt = totals(), st = streaks(), pr = S.days[todayStr()] || {};
@@ -812,6 +866,37 @@
     h += '<button class="btn" data-act="msg">メッセージを送る</button>';
     var unread = S.msgs.filter(function (x) { return !x.read; }).length;
     if (unread) h += '<p class="note">まだ読まれていないメッセージ：' + unread + '件</p>';
+    h += '</section>';
+
+    // 定期テスト
+    h += '<section class="panel"><h2>定期テストを登録</h2>';
+    h += '<p class="note">テストの日と範囲を入れると、クエスト画面にカウントダウンが出ます。テストの' + TEST_DAYS + '日前から、範囲の中から1日1つ（3日前からは2つ）、にがてを優先して「テスト」クエストが自動で出ます。</p>';
+    h += '<label class="field">テストの名前<input id="f-tname" maxlength="20" placeholder="れい：2学期 期末テスト 算数" value="' + esc(tform.name) + '"></label>';
+    h += '<label class="field">テストの日<input id="f-tdate" type="date" value="' + esc(tform.date) + '"></label>';
+    if ((S.books || []).length) {
+      h += '<div class="field">範囲（教材からえらぶ）';
+      S.books.forEach(function (bk) {
+        var tb = tform.books[bk.id] || { on: false, from: 0, to: bk.units.length - 1 };
+        h += '<div class="tb"><button class="chip' + (tb.on ? ' on' : '') + '" data-act="tb-on" data-v="' + bk.id + '">' + esc(bk.name) + '</button>';
+        if (tb.on) {
+          ['from', 'to'].forEach(function (w) {
+            h += '<select data-tb="' + bk.id + '" data-w="' + w + '">';
+            bk.units.forEach(function (u, i) { h += '<option value="' + i + '"' + (tb[w] === i ? ' selected' : '') + '>' + esc(u) + '</option>'; });
+            h += '</select>' + (w === 'from' ? '<span class="small">から</span>' : '<span class="small">まで</span>');
+          });
+        }
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    h += '<label class="field">そのほかの範囲（1行に1つ。れい：教科書 p.20-27）<textarea id="f-tother" rows="3">' + esc(tform.other) + '</textarea></label>';
+    h += '<button class="btn" data-act="ts-add">このテストを登録</button>';
+    (S.tests || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (ts) {
+      var l = daysBetween(todayStr(), ts.date);
+      h += '<div class="item"><span class="name">' + esc(ts.name) + '<br><span class="small">' + ts.date.slice(5).replace('-', '/') + (l > 0 ? '（あと' + l + '日）' : l === 0 ? '（今日）' : '') + '　範囲 ' + ts.items.length + 'こ</span>';
+      if (l <= 0) h += '<span class="addrow"><input data-score="' + ts.id + '" inputmode="numeric" maxlength="3" placeholder="点数" value="' + (ts.score == null ? '' : ts.score) + '" style="width:80px"><span class="small">点</span></span>';
+      h += '</span><button class="del' + (sure === ts.id ? ' sure' : '') + '" data-act="ts-del" data-id="' + ts.id + '">' + (sure === ts.id ? 'ほんとに消す' : '消す') + '</button></div>';
+    });
     h += '</section>';
 
     // 教材（目次から）
@@ -933,19 +1018,43 @@
       setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 2200);
       return;
     }
-    rec.res = res; save(); render();
-    beep(res === 'good' ? [784, 1047] : [523, 659]);
-    if (res !== 'good' && rec.cat !== 'practice') { // 勉強は、どこでつまずいたかを聞く
-      var h2 = '<p>' + (res === 'ng' ? 'だいじょうぶ！' : 'がんばったね！') + '<br>どこがむずかしかった？</p>';
-      Object.keys(WHY).forEach(function (k2) { h2 += '<button data-res="why-' + k2 + '" class="res why">' + WHY[k2].label + '</button>'; });
-      h2 += '<button data-res="skip" class="res-skip">あとで</button>';
-      box.innerHTML = h2;
+    if (res.indexOf('pb-') === 0) { // まちがえた／わからない問題の番号
+      if (res === 'pb-next') { askWhy(box, rec.res); return; }
+      var n = res.slice(3), st = (rec.probs || {})[n];
+      rec.probs = rec.probs || {};
+      if (!st) rec.probs[n] = 'x'; else if (st === 'x') rec.probs[n] = '?'; else delete rec.probs[n];
+      save(); beep([880]);
+      b.className = 'pb' + (rec.probs[n] ? ' pb-' + (rec.probs[n] === 'x' ? 'x' : 'q') : '');
+      b.textContent = n + (rec.probs[n] === 'x' ? '×' : rec.probs[n] === '?' ? '？' : '');
       return;
     }
+    rec.res = res; save(); render();
+    beep(res === 'good' ? [784, 1047] : [523, 659]);
+    if (res !== 'good' && (rec.book || rec.test || rec.review)) { // ページのある教材は、問題の番号を聞く
+      var hp = '<p>まちがえた・わからなかった<br>問題の番号をタップ</p><p class="small">1回で×（まちがえた）、2回で？（わからない）</p><div class="pbs">';
+      for (var pi = 1; pi <= 20; pi++) hp += '<button data-res="pb-' + pi + '" class="pb">' + pi + '</button>';
+      hp += '</div><button data-res="pb-next" class="res hard">つぎへ</button>';
+      box.innerHTML = hp;
+      return;
+    }
+    if (res !== 'good' && rec.cat !== 'practice') { askWhy(box, res); return; }
     box.innerHTML = '<p class="res-msg res-' + res + '">' + RES_MSG[res] + '</p>';
     asking = null;
     setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 1100);
   });
+  function askWhy(box, res) { // 勉強は、どこでつまずいたかを聞く
+    {
+      var h2 = '<p>' + (res === 'ng' ? 'だいじょうぶ！' : 'がんばったね！') + '<br>どこがむずかしかった？</p>';
+      Object.keys(WHY).forEach(function (k2) { h2 += '<button data-res="why-' + k2 + '" class="res why">' + WHY[k2].label + '</button>'; });
+      h2 += '<button data-res="skip" class="res-skip">あとで</button>';
+      box.innerHTML = h2;
+    }
+  }
+  function probsText(pr) {
+    if (!pr) return '';
+    var ks = Object.keys(pr).sort(function (a, b) { return a - b; });
+    return ks.length ? '問題 ' + ks.map(function (k) { return k + (pr[k] === 'x' ? '×' : '？'); }).join(' ') : '';
+  }
   function checkMessages() {
     if (tab !== 'quest' || !pop.hidden) return;
     var m = S.msgs.filter(function (x) { return !x.read; })[0];
@@ -963,7 +1072,8 @@
     if (!k) return;
     r.done[id] = { title: k.title, cat: k.cat, stat: k.stat, mins: Number(k.mins) || 0 };
     if (k.review) r.done[id].review = true;
-    if (k.book) r.done[id].book = k.book;
+    if (k.test) r.done[id].test = true;
+    if (k.book && !k.review) r.done[id].book = k.book; // ふくしゅうは教材の進みに数えない
     var list = todays();
     r.planned = list.length;
     var n = list.filter(function (x) { return r.done[x.id]; }).length;
@@ -986,6 +1096,11 @@
     if (e.target.id === 'f-title') form.title = e.target.value;
     if (e.target.id === 'f-mins') form.mins = e.target.value.replace(/[^0-9]/g, '');
     if (e.target.id === 'f-bname') bform.name = e.target.value;
+    if (e.target.id === 'f-tname') tform.name = e.target.value;
+    if (e.target.id === 'f-tdate') tform.date = e.target.value;
+    if (e.target.id === 'f-tother') tform.other = e.target.value;
+    if (e.target.dataset.tb) { var tb = tform.books[e.target.dataset.tb]; if (tb) tb[e.target.dataset.w] = Number(e.target.value); }
+    if (e.target.dataset.score) { var ts = S.tests.filter(function (x) { return x.id === e.target.dataset.score; })[0]; var sc = e.target.value.replace(/[^0-9]/g, ''); if (ts) { ts.score = sc === '' ? null : Math.min(100, Number(sc)); save(); } }
     if (e.target.id === 'f-btoc') bform.toc = e.target.value;
     if (e.target.id === 'f-bmins') bform.mins = e.target.value.replace(/[^0-9]/g, '');
   });
@@ -1044,6 +1159,29 @@
       if (form.repeat === 'days' && !form.days.length) return;
       S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
       save(); form.title = ''; form.mins = ''; form.days = [];
+    }
+    if (act === 'tb-on') {
+      var bk0 = S.books.filter(function (x) { return x.id === v; })[0];
+      var cur = tform.books[v] || { on: false, from: 0, to: bk0.units.length - 1 };
+      cur.on = !cur.on; tform.books[v] = cur;
+    }
+    if (act === 'ts-add') {
+      tform.name = val('f-tname') || tform.name; tform.date = val('f-tdate') || tform.date;
+      var items = [];
+      S.books.forEach(function (bk) {
+        var tb = tform.books[bk.id]; if (!tb || !tb.on) return;
+        var a = Math.min(tb.from, tb.to), z = Math.max(tb.from, tb.to);
+        for (var ui = a; ui <= z; ui++) items.push(bk.name + '：' + bk.units[ui]);
+      });
+      tform.other.split(/\r?\n/).forEach(function (l) { l = l.trim().slice(0, 40); if (l) items.push(l); });
+      if (!tform.name) { var tn = document.getElementById('f-tname'); if (tn) tn.focus(); return; }
+      if (!tform.date) { var td = document.getElementById('f-tdate'); if (td) td.focus(); return; }
+      if (!items.length) return;
+      S.tests.push({ id: uid(), name: tform.name, date: tform.date, items: items, score: null }); save(); beep([660, 990]);
+      tform = { name: '', date: '', books: {}, other: '' };
+    }
+    if (act === 'ts-del') {
+      if (sure === b.dataset.id) { S.tests = S.tests.filter(function (k) { return k.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
     }
     if (act === 'bk-read') { bform.name = val('f-bname'); bform.toc = (document.getElementById('f-btoc') || {}).value || ''; bform.units = parseToc(bform.toc); }
     if (act === 'bk-rm') bform.units.splice(Number(v), 1);
