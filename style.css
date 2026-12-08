@@ -265,3 +265,9 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .av-arrow:active { transform: translate(2px, 2px); box-shadow: none; }
 .lf-moves { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .lf-moves .chip { min-width: 0; padding: 0 2px; font-size: 11px; height: 40px; background: #000; }
+/* ===== ふくしゅうクエスト・つまずき ===== */
+.quest.review { outline: 3px dashed #004D98; outline-offset: -5px; }
+.tag.rv { background: #fff !important; }
+.res.why { background: #111B3D; color: #fff; font-size: 14px; padding: 9px; text-align: left; }
+.weak { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px dashed #24407A; padding: 6px 0; }
+.why-bar { display: grid; grid-template-columns: 1fr 90px 24px; gap: 6px; align-items: center; }

@@ -134,7 +134,38 @@
       return false;
     });
   }
-  function todays() { return plannedOn(todayStr()); }
+  // ふくしゅうクエスト：「むずかしい」「できなかった」の次の日・3日後・7日後（そのあとは1週間ごと）に自動で出る。
+  // 「バッチリできた！」と答えると、にがてから外れて出なくなる。
+  var WHY = {
+    imi: { label: '問題の意味がわからなかった', tip: '問題文を声に出して読んでみよう。わからない言葉に線を引こう' },
+    yarikata: { label: 'とき方がわからなかった', tip: '教科書の例題をもう一度見てから、ふくしゅうしよう' },
+    miss: { label: 'うっかりミスした', tip: '最後に1分だけ見直しタイムをとろう' },
+    time: { label: '時間が足りなかった', tip: '少しずつ速くなるよ。前より速くなったらOK' },
+    focus: { label: '集中できなかった', tip: '5分だけ集中→少し休けい、をためしてみよう' },
+    unknown: { label: 'どこがわからないかわからない', tip: 'それも大事な発見！パパといっしょに1問ずつ見てみよう' }
+  };
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+  function weakItems(before) {
+    return resultsByTitle(before).map(function (x) {
+      var last = x.list[x.list.length - 1];
+      if (!last || last.res === 'good') return null;
+      if (last.cat === 'practice') return null; // 練習はふくしゅう対象にしない
+      return { title: x.title, last: last, list: x.list };
+    }).filter(Boolean);
+  }
+  function reviewsOn(date) {
+    return weakItems(date).filter(function (w) {
+      var d = daysBetween(w.last.date, date);
+      return d === 1 || d === 3 || (d >= 7 && d % 7 === 0);
+    }).map(function (w) {
+      return { id: 'rv-' + w.title, title: w.title, cat: w.last.cat || 'homework', stat: w.last.stat || 'smart', mins: 10, review: true, why: w.last.why };
+    });
+  }
+  function nextReview(w, today) {
+    for (var i = 0; i < 60; i++) { var d = addDays(today, i), n = daysBetween(w.last.date, d); if (n === 1 || n === 3 || (n >= 7 && n % 7 === 0)) return d; }
+    return '';
+  }
+  function todays() { var t = todayStr(); return plannedOn(t).concat(reviewsOn(t)); }
   function dayRec(date) {
     if (!S.days[date]) S.days[date] = { planned: 0, done: {} };
     return S.days[date];
@@ -177,14 +208,15 @@
   }
   function levelOf(clears) { return Math.floor(clears / 10) + 1; }
   // 「どうだった？」の答えを、やることの名前ごとにまとめる
-  function resultsByTitle() {
+  function resultsByTitle(before) {
     var map = {}, order = [];
     Object.keys(S.days).sort().forEach(function (date) {
+      if (before && date >= before) return; // before より前の日だけ数える
       var dn = S.days[date].done;
       Object.keys(dn).forEach(function (id) {
         var r = dn[id]; if (!r.res || !r.title) return;
         if (!map[r.title]) { map[r.title] = []; order.push(r.title); }
-        map[r.title].push({ date: date, res: r.res });
+        map[r.title].push({ date: date, res: r.res, why: r.why || '', cat: r.cat, stat: r.stat });
       });
     });
     return order.map(function (title) {
@@ -306,10 +338,10 @@
       h += '<div class="quests">';
       list.forEach(function (k) {
         var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
-        h += '<button class="quest' + (isDone ? ' done' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
+        h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag" style="color:' + (isDone ? 'var(--muted)' : (k.cat === 'practice' ? '#FF6FA5' : c.color)) + '">' + c.label + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '') + '</span></span>';
+        h += '<span class="tag' + (k.review ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? 'ふくしゅう' : c.label) + '</span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? 'まえにむずかしかった所をもう一度' + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -619,10 +651,14 @@
         h += '</span></div>';
       });
       h += '</section>';
-      var weak = rb.filter(function (x) { var last = x.list[x.list.length - 1]; return last && last.res !== 'good'; });
+      var weak = weakItems(), today = todayStr();
       if (weak.length) {
-        h += '<section class="panel"><h2>にがてリスト</h2><p class="note">ここにのったものは、これからいっしょにやっつけよう。家庭教師モードができたら、ここから教えてもらえるようにするよ。</p>';
-        weak.forEach(function (x) { h += '<div class="item"><span class="name">' + esc(x.title) + '</span><span class="small">' + (x.list[x.list.length - 1].res === 'ng' ? 'できなかった' : 'むずかしい') + '</span></div>'; });
+        h += '<section class="panel"><h2>にがてリスト</h2><p class="note">ここにのったものは、ふくしゅうクエストで自動でもう一度出てくるよ（次の日・3日後・7日後）。「バッチリできた！」でにがてから卒業！</p>';
+        weak.forEach(function (x) {
+          var nx = nextReview(x, today), why = x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '';
+          h += '<div class="weak"><div class="row"><span class="name">' + esc(x.title) + '</span><span class="small">' + (x.last.res === 'ng' ? 'できなかった' : 'むずかしい') + '</span></div>';
+          h += '<span class="small">' + (why ? 'つまずき：' + why + '　' : '') + (nx ? 'つぎのふくしゅう：' + (nx === today ? '今日' : nx.slice(5).replace('-', '/')) : '') + '</span></div>';
+        });
         h += '</section>';
       }
     }
@@ -727,6 +763,24 @@
     h += '<div class="row"><span>今日のPK</span><span>' + (pr.pkGoals || 0) + 'ゴール / ' + (pr.kicks || 0) + '本</span></div>';
     h += '<div class="row"><span>レベル</span><span>' + levelOf(tt.clears) + '</span></div></section>';
 
+    // つまずきレポート（スマホの中のデータだけで集計）
+    var weakP = weakItems(), whyCount = {}, since = addDays(todayStr(), -30);
+    Object.keys(S.days).forEach(function (d) { if (d < since) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { var w = dn[id].why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; }); });
+    h += '<section class="panel"><h2>つまずきレポート</h2>';
+    if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
+    if (weakP.length) {
+      h += '<p class="small">いまのにがて</p>';
+      weakP.forEach(function (x) { h += '<div class="row"><span>' + esc(x.title) + '</span><span class="small">' + (x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '理由は未回答') + '</span></div>'; });
+    }
+    var wk = Object.keys(whyCount).sort(function (a, b) { return whyCount[b] - whyCount[a]; });
+    if (wk.length) {
+      var mx = whyCount[wk[0]];
+      h += '<p class="small">この30日のつまずきの理由</p>';
+      wk.forEach(function (k) { h += '<div class="why-bar"><span class="small">' + WHY[k].label + '</span><span class="meter"><i style="width:' + Math.round(whyCount[k] / mx * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:10px">' + whyCount[k] + '</span></div>'; });
+      h += '<p class="note">パパへのヒント：いちばん多い「' + WHY[wk[0]].label + '」は、' + { imi: '読む力（問題文の理解）のつまずきかも。いっしょに問題文を読んで、何を聞かれているか言ってもらうと効果的です。', yarikata: 'とき方の理解のつまずき。例題をいっしょに1問やってから、似た問題を1人でやってもらうのがおすすめ。', miss: '理解はできているかも。最後の見直し1分を習慣にすると減りやすいです。', time: '量やペースの問題かも。時間を測って「前より速い」をほめると伸びやすいです。', focus: '環境や体調の問題かも。短く区切る、スマホを離すなどをためしてみてください。', unknown: '「わからない所がわからない」状態。1問ずついっしょに解いて、止まった所を見つけるのが近道です。' }[wk[0]] + '</p>';
+    }
+    h += '</section>';
+
     // ほめるメッセージ
     h += '<section class="panel"><h2>ほめるメッセージを送る</h2>';
     h += '<p class="note">次に息子さんがアプリを開いたとき、PAPA.EXEの窓で表示されます。</p>';
@@ -826,9 +880,23 @@
     var b = e.target.closest('[data-res]'); if (!b) return; // 聞いている間はボタンでだけ閉じる
     var res = b.dataset.res, rec = S.days[asking.date] && S.days[asking.date].done[asking.id];
     if (res === 'skip' || !rec) { closePop(); return; }
+    var box = pop.querySelector('.ask');
+    if (res.indexOf('why-') === 0) { // 「どこがむずかしかった？」の答え
+      var w = res.slice(4); rec.why = w; save(); render(); beep([523, 659]);
+      box.innerHTML = '<p class="res-msg res-hard">' + WHY[w].tip + '</p><p class="small">ふくしゅうクエストで、もう一度チャレンジしよう</p>';
+      asking = null;
+      setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 2200);
+      return;
+    }
     rec.res = res; save(); render();
     beep(res === 'good' ? [784, 1047] : [523, 659]);
-    var box = pop.querySelector('.ask');
+    if (res !== 'good' && rec.cat !== 'practice') { // 勉強は、どこでつまずいたかを聞く
+      var h2 = '<p>' + (res === 'ng' ? 'だいじょうぶ！' : 'がんばったね！') + '<br>どこがむずかしかった？</p>';
+      Object.keys(WHY).forEach(function (k2) { h2 += '<button data-res="why-' + k2 + '" class="res why">' + WHY[k2].label + '</button>'; });
+      h2 += '<button data-res="skip" class="res-skip">あとで</button>';
+      box.innerHTML = h2;
+      return;
+    }
     box.innerHTML = '<p class="res-msg res-' + res + '">' + RES_MSG[res] + '</p>';
     asking = null;
     setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 1100);
@@ -846,9 +914,10 @@
     var t = todayStr(), r = dayRec(t);
     var before = levelOf(totals().clears);
     if (r.done[id]) { delete r.done[id]; save(); render(); return; }
-    var k = S.tasks.filter(function (x) { return x.id === id; })[0];
+    var k = todays().filter(function (x) { return x.id === id; })[0];
     if (!k) return;
     r.done[id] = { title: k.title, cat: k.cat, stat: k.stat, mins: Number(k.mins) || 0 };
+    if (k.review) r.done[id].review = true;
     var list = todays();
     r.planned = list.length;
     var n = list.filter(function (x) { return r.done[x.id]; }).length;
@@ -857,7 +926,7 @@
     var after = levelOf(totals().clears), lv = 0;
     if (after > before && after > (S.seenLevel || 1)) { lv = after; S.seenLevel = after; }
     save(); render();
-    showPop(win, list.length - n, lv, { date: t, id: id, title: k.title });
+    showPop(win, list.length - n, lv, { date: t, id: id, title: k.title, cat: k.cat });
   }
 
   function goTab(t) { tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
