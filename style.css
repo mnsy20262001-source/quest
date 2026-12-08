@@ -209,3 +209,29 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .res-dots i { display: block; width: 12px; height: 12px; }
 .r-good { background: var(--gold); } .r-hard { background: #4A90E2; } .r-ng { background: var(--grana); }
 .master { font-size: 8px; background: var(--gold); color: #000; padding: 3px 4px; margin-left: auto; }
+
+/* ===== ナイトPK ===== */
+.pkbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 3px solid #000; box-shadow: 4px 4px 0 #000;
+  background: #111B3D; color: var(--muted); }
+.pkbar.ready { background: linear-gradient(90deg, var(--blau) 0 50%, var(--grana) 50%); color: #fff; animation: glow 1.2s steps(2) infinite; }
+.pkbar.ready .pix { color: var(--gold); }
+.pkbar.ready .small { color: #fff; }
+@keyframes glow { 50% { box-shadow: 4px 4px 0 #000, 0 0 0 3px var(--gold); } }
+.pk-title { background: linear-gradient(90deg, var(--blau) 0 50%, var(--grana) 50%); color: var(--gold); }
+.pk-hud { display: flex; justify-content: space-between; padding: 0 4px; }
+.pk-hud b { color: var(--gold); font-weight: 400; font-size: 16px; }
+.pk-stage { position: relative; border: 3px solid #000; box-shadow: 4px 4px 0 #000; background: #000; touch-action: manipulation; }
+.pk-stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pk-msg { position: absolute; left: 0; right: 0; top: 58%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: rgba(0,0,0,0.75); text-align: center; animation: zoom .4s steps(5) both; pointer-events: none; }
+.pk-msg[hidden] { display: none; }
+.pk-msg .big { font-size: 28px; text-shadow: 3px 3px 0 #000; }
+.pk-msg.goal .big { color: var(--gold); }
+.pk-msg.miss .big { color: #FF6FA5; }
+.pk-tap { height: 60px; font-size: 20px; background: var(--gold); }
+.pk-tap:disabled { background: #2A3350; color: var(--muted); }
+.tricks { display: flex; flex-direction: column; gap: 6px; }
+.trick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; background: #111B3D; border: 2px solid var(--ink); }
+.trick.on { background: var(--gold); color: #000; border-color: #000; }
+.trick.on .small { color: #000; }
+.trick:disabled { opacity: 0.45; border-style: dashed; }
+.trick.lock { pointer-events: none; }
