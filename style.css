@@ -28,10 +28,10 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
   padding: calc(env(safe-area-inset-top) + 16px) 16px 16px; display: flex; flex-direction: column; gap: 12px;
 }
 #tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px);
 }
-#tabs button { height: 50px; background: #000; border: 3px solid var(--ink); font-size: 14px; padding: 0; }
+#tabs button { height: 50px; background: #000; border: 3px solid var(--ink); font-size: 13px; padding: 0; }
 #tabs { background: linear-gradient(90deg, var(--blau) 0 50%, var(--grana) 50% 100%); border-top: 3px solid var(--gold); }
 #tabs button.on { background: var(--gold); color: #000; border-color: #000; }
 
@@ -284,3 +284,4 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .pb { font-family:inherit; font-size:16px; padding:8px 0; background:#111B3D; color:#fff; border:2px solid #F4EDD8; }
 .pb.pb-x { background:#A50044; }
 .pb.pb-q { background:#4A90E2; }
+.jump { margin: 0 0 10px; }

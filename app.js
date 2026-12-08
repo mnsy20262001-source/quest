@@ -355,7 +355,7 @@
   var pinOk = false;
 
   function render() {
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab || (b.dataset.tab === 'settings' && (tab === 'manage' || tab === 'pin'))); });
     if (tab === 'quest') { notePlanned(); screen.innerHTML = questHTML(); }
     else if (tab === 'record') screen.innerHTML = recordHTML();
     else if (tab === 'card') screen.innerHTML = cardHTML();
@@ -836,6 +836,9 @@
   function manageHTML() {
     var tt = totals(), st = streaks(), pr = S.days[todayStr()] || {};
     var h = '<h1 class="title-banner" style="background:var(--gold);color:#000;text-shadow:none">PAPA MENU</h1>';
+    h += '<div class="jump chips">';
+    [['pm-books', '教材を登録'], ['pm-tests', '定期テスト'], ['pm-tasks', 'やることを追加'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-reward', 'ごほうび']].forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
+    h += '</div>';
 
     // 確認
     h += '<section class="panel"><h2>がんばりの確認</h2>';
@@ -849,7 +852,7 @@
     // つまずきレポート（スマホの中のデータだけで集計）
     var weakP = weakItems(), whyCount = {}, since = addDays(todayStr(), -30);
     Object.keys(S.days).forEach(function (d) { if (d < since) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { var w = dn[id].why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; }); });
-    h += '<section class="panel"><h2>つまずきレポート</h2>';
+    h += '<section class="panel" id="pm-report"><h2>つまずきレポート</h2>';
     if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
       h += '<p class="small">いまのにがて</p>';
@@ -865,7 +868,7 @@
     h += '</section>';
 
     // ほめるメッセージ
-    h += '<section class="panel"><h2>ほめるメッセージを送る</h2>';
+    h += '<section class="panel" id="pm-msg"><h2>ほめるメッセージを送る</h2>';
     h += '<p class="note">次に息子さんがアプリを開いたとき、PAPA.EXEの窓で表示されます。</p>';
     h += '<label class="field"><textarea id="f-msg" rows="3" maxlength="120" placeholder="れい：きょうの練習、見てたぞ！ナイスシュート！"></textarea></label>';
     h += '<button class="btn" data-act="msg">メッセージを送る</button>';
@@ -874,7 +877,7 @@
     h += '</section>';
 
     // 定期テスト
-    h += '<section class="panel"><h2>定期テストを登録</h2>';
+    h += '<section class="panel" id="pm-tests"><h2>定期テストを登録</h2>';
     h += '<p class="note">テストの日と範囲を入れると、クエスト画面にカウントダウンが出ます。テストの' + TEST_DAYS + '日前から、範囲の中から1日1つ（3日前からは2つ）、にがてを優先して「テスト」クエストが自動で出ます。</p>';
     h += '<label class="field">テストの名前<input id="f-tname" maxlength="20" placeholder="れい：2学期 期末テスト 算数" value="' + esc(tform.name) + '"></label>';
     h += '<label class="field">テストの日<input id="f-tdate" type="date" value="' + esc(tform.date) + '"></label>';
@@ -905,7 +908,7 @@
     h += '</section>';
 
     // 教材（目次から）
-    h += '<section class="panel"><h2>教材を目次から登録</h2>';
+    h += '<section class="panel" id="pm-books"><h2>教材を目次から登録</h2>';
     h += '<p class="note">ドリルや参考書の目次を、1項目ずつ順番にクエストにします。休んだ日があっても、つぎの項目から続きます。<br><b>目次の文字の取り方（iPhone）</b>：カメラで目次を写す → 右下の［文字］マーク → 「すべてを選択」→「コピー」→ 下に貼り付け。写真は外に送りません。</p>';
     h += '<label class="field">教材の名前<input id="f-bname" maxlength="20" placeholder="れい：算数ドリル" value="' + esc(bform.name) + '"></label>';
     h += '<label class="field">目次の文字<textarea id="f-btoc" rows="5" placeholder="1 分数のかけ算 …… 4&#10;2 分数のわり算 …… 10">' + esc(bform.toc) + '</textarea></label>';
@@ -926,7 +929,7 @@
     h += '</section>';
 
     // やること追加
-    h += '<section class="panel"><h2>やることを追加</h2>';
+    h += '<section class="panel" id="pm-tasks"><h2>やることを追加</h2>';
     h += '<label class="field">なにをする？<input id="f-title" maxlength="30" placeholder="れい：算数ドリル p.24" value="' + esc(form.title) + '"></label>';
     h += '<div class="field">しゅるい<div class="chips">';
     Object.keys(CATS).forEach(function (c) { h += '<button class="chip' + (form.cat === c ? ' on' : '') + '" data-act="cat" data-v="' + c + '">' + CATS[c].label + '</button>'; });
@@ -954,7 +957,7 @@
     h += '<p class="note">消しても、これまでのクリアの記録は消えません。</p></section>';
 
     // ごほうび
-    h += '<section class="panel"><h2>ごほうびの設定</h2>';
+    h += '<section class="panel" id="pm-reward"><h2>ごほうびの設定</h2>';
     h += '<p class="note">レベルが上がったときのごほうびを決めます。息子さんの「せんしゅ」画面にトロフィーとして出ます。</p>';
     h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="3" placeholder="LV" style="width:70px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
     h += '<button class="btn" data-act="rw-add">ごほうびを追加</button>';
@@ -1094,6 +1097,7 @@
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab === 'settings') { pinBuf = ''; return goTab(S.pin && !pinOk ? 'pin' : 'manage'); } // 設定＝パパ用メニュー
     goTab(b.dataset.tab);
   });
 
@@ -1165,6 +1169,7 @@
       S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
       save(); form.title = ''; form.mins = ''; form.days = [];
     }
+    if (act === 'jump') { var je = document.getElementById(v); if (je) je.scrollIntoView({ behavior: 'smooth' }); return; }
     if (act === 'tb-on') {
       var bk0 = S.books.filter(function (x) { return x.id === v; })[0];
       var cur = tform.books[v] || { on: false, from: 0, to: bk0.units.length - 1 };
