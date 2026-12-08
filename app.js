@@ -87,7 +87,7 @@
       sound: true,
       pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
-      avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler' }, // 自分のキャラ
+      avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' }, // 自分のキャラ
       freePlay: true                       // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
     };
   }
@@ -370,7 +370,7 @@
   }
   function mountPK() {
     var cv = document.getElementById('pk-cv');
-    pkGame = PKGame(cv, { av: S.avatar, num: Sprite.typeOf(S.avatar).num, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
+    pkGame = PKGame(cv, { av: S.avatar, kickFoot: S.avatar.foot, num: Sprite.typeOf(S.avatar).num, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
   }
   function pkSetBtn(text, enabled) { var b = document.getElementById('pk-btn'); if (b) { b.textContent = text; b.disabled = !enabled; } }
   function pkTap() {
@@ -473,6 +473,7 @@
   var avFrom = 'card';
   var AV_ROWS = [
     { k: 'type', label: 'タイプ', list: function () { return Sprite.TYPES.map(function (t) { return t.id; }); }, show: function (v) { var t = Sprite.typeOf({ type: v }); return t.name + ' #' + t.num; } },
+    { k: 'foot', label: '利き足', list: function () { return ['right', 'left']; }, show: function (v) { return v === 'left' ? '左足' : '右足'; } },
     { k: 'style', label: 'かみがた', list: function () { return Sprite.STYLES.map(function (n, i) { return i; }); }, show: function (v) { return Sprite.STYLES[v]; } },
     { k: 'hair', label: 'かみの色', list: function () { return Sprite.HAIRS; }, color: true },
     { k: 'skin', label: 'はだの色', list: function () { return Sprite.SKINS; }, color: true },

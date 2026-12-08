@@ -29,7 +29,7 @@
     { id: 'striker', name: 'ストライカー', num: 9, sig: 'cannon', tip: 'パワーが上まで届く。キャノンシュートを早くおぼえる', look: { style: 9, hair: '#1E1610', skin: '#E0A070', beard: false, band: '', boots: '#FFFFFF' } },
     { id: 'winger', name: 'ウイング', num: 19, sig: 'curve', tip: 'パワーがゆっくり動く。カーブシュートを早くおぼえる', look: { style: 10, hair: '#111111', skin: '#7A4B2A', beard: false, band: '', boots: '#FF4FA3' } }
   ];
-  var DEFAULT = { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler' };
+  var DEFAULT = { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' };
 
   function shade(hex, k) { // 色を明るく(k>0)・暗く(k<0)
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -104,8 +104,8 @@
     var aL = 'down', aR = 'down', lL = [0, 0, 0], lR = [0, 0, 0];
     if (pose === 'run0') { aL = 'back'; lL = [3, 0, 1]; }
     if (pose === 'run1') { aR = 'back'; lR = [3, 0, 1]; }
-    if (pose === 'windup') { aL = 'out'; lR = [5, 1, 1]; }
-    if (pose === 'kick') { aL = 'out'; aR = 'back'; if (s > 0) lR = [4, 3, 0]; else lL = [4, -3, 0]; }
+    if (pose === 'windup') { if (s > 0) { aL = 'out'; lR = [5, 1, 1]; } else { aR = 'out'; lL = [5, -1, 1]; } }
+    if (pose === 'kick') { if (s > 0) { aL = 'out'; aR = 'back'; } else { aR = 'out'; aL = 'back'; } if (s > 0) lR = [4, 3, 0]; else lL = [4, -3, 0]; }
     if (pose === 'knee') { if (s > 0) lR = [6, 0, 1]; else lL = [6, 0, 1]; aL = 'out'; aR = 'out'; }
     if (pose === 'heel') { if (s > 0) lR = [6, 2, 1]; else lL = [6, -2, 1]; aL = 'out'; aR = 'out'; }
     if (pose === 'cheer') { aL = 'up'; aR = 'up'; }

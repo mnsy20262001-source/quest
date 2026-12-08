@@ -19,7 +19,7 @@
     var ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     var sk = o.skills; // 0〜1：shoot, tech, focus
-    var o_av = o.av, o_num = o.num || 10, RUN = 0.45; // 自分のキャラ、助走の時間
+    var o_av = o.av, o_num = o.num || 10, RUN = 0.45, FS = o.kickFoot === 'left' ? -1 : 1; // FS：利き足（1=右、-1=左） // 自分のキャラ、助走の時間
     var aimPeriod = 1.6 + 1.2 * sk.tech;    // テクニック → ねらいがゆっくり動く
     var powPeriod = 1.7 + 1.0 * sk.focus;   // 集中 → パワーがゆっくり動く
     var sweetLo = 0.45;
@@ -84,8 +84,8 @@
     }
 
     function drawKicker(t) {
-      var p = st.phase, x0 = SPOT.x - 24, f0 = SPOT.y + 16, x1 = SPOT.x - 7, f1 = SPOT.y + 6;
-      var o = { x: x0, foot: f0, av: o_av, view: 'back', pose: 'stand', num: o_num };
+      var p = st.phase, x0 = SPOT.x - 24 * FS, f0 = SPOT.y + 16, x1 = SPOT.x - 7 * FS, f1 = SPOT.y + 6;
+      var o = { x: x0, foot: f0, av: o_av, view: 'back', pose: 'stand', num: o_num, side: FS }; // 利き足の反対がわから助走
       if (p === 'aim' || p === 'power' || p === 'idle') { o.foot = f0 - (Math.sin(t * 4) > 0.6 ? 1 : 0); }
       if (p === 'runup') {
         var q = Math.min(1, (t - st.run0) / runTime()), hold = false;
@@ -94,12 +94,12 @@
         else o.pose = q > 0.8 ? (st.trick === 'cannon' ? 'heel' : 'windup') : (Math.floor(q * 8) % 2 ? 'run0' : 'run1');
         o.x = x0 + (x1 - x0) * q; o.foot = f0 + (f1 - f0) * q;
         if (hold) { // 残像
-          ctx.globalAlpha = 0.35; ctx.save(); ctx.translate(Math.round(o.x + 8), Math.round(o.foot)); ctx.scale(2, 2);
-          Sprite.player(ctx, { x: 0, foot: 0, av: o_av, view: 'back', pose: 'kick', num: o_num }); ctx.restore(); ctx.globalAlpha = 1;
+          ctx.globalAlpha = 0.35; ctx.save(); ctx.translate(Math.round(o.x + 8 * FS), Math.round(o.foot)); ctx.scale(2, 2);
+          Sprite.player(ctx, { x: 0, foot: 0, av: o_av, view: 'back', pose: 'kick', num: o_num, side: FS }); ctx.restore(); ctx.globalAlpha = 1;
         }
       }
       if (p === 'cutin') { o.pose = 'stand'; }
-      if (p === 'fly') { o.x = x1; o.foot = f1; o.pose = st.trick === 'chip' ? 'knee' : 'kick'; o.side = 1; }
+      if (p === 'fly') { o.x = x1; o.foot = f1; o.pose = st.trick === 'chip' ? 'knee' : 'kick'; o.side = FS; }
       if (p === 'result') {
         o.x = x1; o.foot = f1;
         if (st.res === 'goal') { o.view = 'front'; o.pose = 'cheer'; o.mood = 'cheer'; o.foot = f1 - Math.abs(Math.sin(t * 8)) * 8; }
@@ -182,7 +182,7 @@
         st.keeper.dive = Math.min(1, p / 0.9);
         if (st.phase === 'fly') st.spin += 0.35;
         var bx = SPOT.x + (b.x - SPOT.x) * p, by = SPOT.y + (b.y - SPOT.y) * p - Math.sin(p * Math.PI) * b.arc;
-        if (st.trick === 'curve') bx += Math.sin(p * Math.PI) * (b.x >= GC ? 1 : -1) * 22; // 外からまいて入る
+        if (st.trick === 'curve') bx += Math.sin(p * Math.PI) * FS * 24; // 右足なら右へふくらんで左へ曲がる（左足は逆）
         if (st.phase === 'fly') { st.trail.push({ x: bx, y: by, r: 5 - 2.8 * p }); if (st.trail.length > 14) st.trail.shift(); }
         drawTrail(t);
         if (st.phase === 'result' && b.after) { var q = Math.min(1, (t - b.t1) / 0.4); bx += b.after.x * q; by += b.after.y * q; }

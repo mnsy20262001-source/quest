@@ -72,7 +72,8 @@
         if (t < st.tEnd) { st.trail.push({ x: b.x, y: b.y }); if (st.trail.length > 12) st.trail.shift(); } else st.trail = [];
         if (b.x < 30) { b.x = 30; b.vx = Math.abs(b.vx); }
         if (b.x > 150) { b.x = 150; b.vx = -Math.abs(b.vx); }
-        st.px += (Math.max(40, Math.min(140, b.x - 12 * Math.sign(b.x - 90))) - st.px) * Math.min(1, dt * 4);
+        var dss = o.av && o.av.foot === 'left' ? 1 : -1; // 利き足が画面のどちらがわか（正面から見ているので右足は左がわ）
+        st.px += (Math.max(40, Math.min(140, b.x - dss * 11)) - st.px) * Math.min(1, dt * 4); // 利き足でけれる位置に動く
         if (b.y > FOOT + 16) { st.best = st.n + st.bonus > (o.getBest ? o.getBest() : 0); st.phase = 'over'; o.beep && o.beep([392, 330, 262]); o.onEnd && o.onEnd(st.n + st.bonus, st.n); }
       }
       if (st.phase === 'over' && b.y < FOOT + 8) b.y += 60 * dt;
@@ -125,7 +126,8 @@
         if (b.y < FOOT - zone || b.vy < 0) { st.kick = 0.12; st.pose = 'kick'; st.side = side || 1; return; } // 早すぎ：空ぶり（落とさない）
         var bs = Math.abs(b.x - 90) < 14 ? 0 : (b.x < 90 ? -1 : 1);
         if (bs && side && side !== bs) { pop('はんたい！', '#FF6FA5'); st.kick = 0.12; st.pose = 'kick'; st.side = side; return; }
-        st.n++; st.kick = 0.2; st.side = b.x < st.px ? -1 : 1; st.pose = 'kick';
+        // 正面から見ているので、右足は画面の左がわ。まん中のボールは利き足でける
+        st.n++; st.kick = 0.2; st.side = Math.abs(b.x - st.px) < 4 ? (o.av && o.av.foot === 'left' ? 1 : -1) : (b.x < st.px ? -1 : 1); st.pose = 'kick';
         var perfect = Math.abs(b.y - (FOOT - zone / 2)) < zone * 0.25;
         b.vy = -Math.sqrt(2 * g() * (85 + Math.random() * 20));
         var drift = Math.min(70, 15 + st.n * 2.2);
