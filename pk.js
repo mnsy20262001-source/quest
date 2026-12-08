@@ -211,10 +211,13 @@
       var a = Math.abs(aim);
       if (trick === 'curve') { if (a > 1.06) return 'wide'; aim = Math.max(-1, Math.min(1, aim)); a = Math.abs(aim); }
       else { if (a > 0.98) return 'wide'; if (a > 0.93) return 'post'; }
-      if (trick === 'chip') {
-        if (a < 0.5) return Math.abs(k.x) > 0.3 ? 'goal' : 'catch';
-        reach *= 1.3;
-      }
+      // 技を使ったときは、コースとパワーがある程度うまくいけば決まる
+      var good = p >= sweetLo * 0.85;
+      if (trick === 'chip') { if (a < 0.6) return Math.abs(k.x) > 0.3 ? 'goal' : 'catch'; reach *= 1.3; }
+      if (trick === 'curve' && good && a > 0.45) return 'goal';
+      if (trick === 'cannon' && good && a > 0.25) return 'goal';
+      if (trick === 'feint' && good && (Math.sign(aim) !== Math.sign(k.x) || Math.abs(aim - k.x) > 0.5)) return 'goal';
+      if (trick !== 'normal') reach *= 0.7;
       return Math.abs(aim - k.x) < reach ? 'save' : 'goal';
     }
 
@@ -231,7 +234,7 @@
 
     function shoot() {
       // キーパーがコースを読む（シュートが弱いほど読まれやすい）
-      if (st.trick !== 'feint' && st.trick !== 'chip' && Math.random() < 0.6 - 0.4 * strength()) st.keeper.x = Math.max(-1, Math.min(1, st.aim + (Math.random() * 0.4 - 0.2)));
+      if (st.trick === 'normal' && Math.random() < 0.6 - 0.4 * strength()) st.keeper.x = Math.max(-1, Math.min(1, st.aim + (Math.random() * 0.4 - 0.2)));
       var r = decide(), k = st.keeper, aim = Math.max(-1.1, Math.min(1.1, st.aim));
       if (st.trick === 'curve') aim = Math.max(-0.95, Math.min(0.95, aim));
       var h = Math.max(0, Math.min(1, st.aimY));
@@ -261,7 +264,7 @@
       kick: function (trick) {
         st.trick = trick || 'normal';
         // キーパーがどっちに飛ぶか（3割はまん中で待つ）
-        var stay = Math.random() < 0.3 && st.trick !== 'feint';
+        var stay = Math.random() < (st.trick === 'chip' ? 0.15 : 0.3) && st.trick !== 'feint';
         var kx = stay ? (Math.random() * 0.3 - 0.15) : (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6);
         st.keeper = { x: kx, dir: kx >= 0 ? 1 : -1, stand: stay, h: Math.random(), dive: 0, lean: 0 };
         st.ball = null; st.res = ''; st.phase = 'aim'; st.t0 = now();
