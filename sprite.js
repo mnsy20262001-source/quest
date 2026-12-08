@@ -13,18 +13,21 @@
     { name: 'モヒカン', top: ['.....HH.....', '.....Hh.....', '.SSSSHHSSSS.', '.SSSSSSSSSS.'] },
     { name: 'ボウズ', top: ['............', '...HHHHHH...', '..HHHHHHHH..', '.SSSSSSSSSS.'] },
     { name: 'センター分け', top: ['...HHHHHH...', '..HHhHHhHH..', '.HHHHSSHHHH.', '.HHSSSSSSHH.'] },
-    { name: 'おだんご', top: ['.....HH.....', '....HHHH....', '.HHHHhhHHHH.', '.HSSSSSSSSH.'] }
+    { name: 'おだんご', top: ['.....HH.....', '....HHHH....', '.HHHHhhHHHH.', '.HSSSSSSSSH.'] },
+    { name: 'ながしまえがみ', top: ['...HHHHHH...', '..HHHHHhhH..', '.HHHHHHHHHH.', '.HHHHSSSSSH.'] },
+    { name: 'ツーブロック', top: ['...HHHHHH...', '..HhhhHHHH..', '.sHHHHHHHHs.', '.sSSSSSSSSs.'] },
+    { name: 'ショートカール', top: ['..H.HH.HH...', '.HHhHHhHHH..', '.HHHHHHHHHH.', '.HHSSSSSSHH.'] }
   ];
   var STYLES = HAIR.map(function (x) { return x.name; });
-  var HAIRS = ['#3B2416', '#111111', '#8A5A2B', '#E8C25A', '#C0392B', '#3D6BD9'];
+  var HAIRS = ['#3B2416', '#5A3A22', '#1E1610', '#111111', '#8A5A2B', '#E8C25A', '#C0392B', '#3D6BD9'];
   var SKINS = ['#F2B48C', '#E0A070', '#B9784A', '#7A4B2A'];
   var BANDS = ['', '#A50044', '#004D98', '#EDBB00', '#FFFFFF'];
   var BOOTS = ['#EDBB00', '#FFFFFF', '#FF4FA3', '#33E1FF', '#111111'];
   // プレースタイルのタイプ（見た目のおすすめ＋ゲームでのとくい）
   var TYPES = [
-    { id: 'dribbler', name: 'ドリブラー', num: 10, sig: 'feint', tip: 'ねらいがゆっくり動く。フェイントを早くおぼえる', look: { style: 0, hair: '#3B2416', beard: true, boots: '#EDBB00' } },
-    { id: 'striker', name: 'ストライカー', num: 9, sig: 'cannon', tip: 'パワーが上まで届く。キャノンシュートを早くおぼえる', look: { style: 6, hair: '#111111', beard: false, boots: '#FFFFFF' } },
-    { id: 'winger', name: 'ウイング', num: 19, sig: 'curve', tip: 'パワーがゆっくり動く。カーブシュートを早くおぼえる', look: { style: 2, hair: '#111111', beard: false, boots: '#FF4FA3' } }
+    { id: 'dribbler', name: 'ドリブラー', num: 10, sig: 'feint', tip: 'ねらいがゆっくり動く。フェイントを早くおぼえる', look: { style: 8, hair: '#5A3A22', skin: '#F2B48C', beard: true, band: '', boots: '#EDBB00' } },
+    { id: 'striker', name: 'ストライカー', num: 9, sig: 'cannon', tip: 'パワーが上まで届く。キャノンシュートを早くおぼえる', look: { style: 9, hair: '#1E1610', skin: '#E0A070', beard: false, band: '', boots: '#FFFFFF' } },
+    { id: 'winger', name: 'ウイング', num: 19, sig: 'curve', tip: 'パワーがゆっくり動く。カーブシュートを早くおぼえる', look: { style: 10, hair: '#111111', skin: '#7A4B2A', beard: false, band: '', boots: '#FF4FA3' } }
   ];
   var DEFAULT = { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler' };
 
@@ -40,7 +43,7 @@
     for (var i = 0; i < 4; i++) rows[i] = hs.top[i];
     if (hs.side) for (var j = hs.side[0]; j <= hs.side[1]; j++) rows[j] = 'H' + rows[j].slice(1, 11) + 'H';
     if (av.band) rows[3] = rows[3].replace(/S/g, 'B');
-    if (av.beard) { rows[8] = '..HSSMMSSH..'; rows[9] = '...HHHHHH...'; }
+    if (av.beard) { rows[7] = '.HCSSSSSSCH.'; rows[8] = '..HHSMMSHH..'; rows[9] = '...HHHHHH...'; } // もみあげからつながるひげ
     if (mood === 'cheer') { rows[5] = rows[5].replace('SWESSWES', 'SEESSEES'); rows[6] = rows[6].replace('SEESSEES', 'SSSSSSSS'); rows[8] = rows[8].replace('SMMS', 'MMMM'); rows[9] = rows[9].replace('SSSS', 'SMMS'); }
     if (mood === 'sad') { rows[5] = rows[5].replace('SWESSWES', 'SSSSSSSS'); rows[6] = rows[6].replace('SEESSEES', 'EESSSSEE'); rows[8] = rows[8].replace('SMMS', 'SSSS'); rows[9] = rows[9].replace('SSSS', 'MMMM'); }
     if (mood === 'focus') rows[8] = rows[8].replace('SMMS', 'SSMS');
