@@ -88,7 +88,8 @@
       pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
       avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' }, // 自分のキャラ
-      freePlay: true                       // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
+      freePlay: true,                      // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
+      books: []                            // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
     };
   }
   function migrate(d) {
@@ -165,7 +166,29 @@
     for (var i = 0; i < 60; i++) { var d = addDays(today, i), n = daysBetween(w.last.date, d); if (n === 1 || n === 3 || (n >= 7 && n % 7 === 0)) return d; }
     return '';
   }
-  function todays() { var t = todayStr(); return plannedOn(t).concat(reviewsOn(t)); }
+  // 教材：目次の1項目ずつ、勉強する曜日に順番に出る。休んだ日があっても進みはずれない（終わった数で次が決まる）。
+  function bookPos(bk, before) {
+    var n = 0;
+    Object.keys(S.days).forEach(function (d) { if (d >= before) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { if (dn[id].book === bk.id) n++; }); });
+    return n;
+  }
+  function booksOn(date) {
+    var dow = parse(date).getDay(), out = [];
+    (S.books || []).forEach(function (bk) {
+      if (bk.days.length && bk.days.indexOf(dow) < 0) return;
+      var i = bookPos(bk, date);
+      if (i >= bk.units.length) return;
+      out.push({ id: 'bk-' + bk.id + '-' + i, title: bk.name + '：' + bk.units[i], cat: 'homework', stat: 'smart', mins: bk.mins || 0, book: bk.id, unit: i + 1, of: bk.units.length });
+    });
+    return out;
+  }
+  function todays() { var t = todayStr(); return reviewsOn(t).concat(booksOn(t), plannedOn(t)); } // ふくしゅうはいちばん上
+  // 目次の文字（iPhoneの「テキスト認識表示」でコピーしたもの）を項目に分ける
+  function parseToc(text) {
+    return text.split(/\r?\n/).map(function (l) {
+      return l.replace(/[\s　]+/g, ' ').replace(/[.．・…‥\-－ー─―_ ]{2,}\s*(p\.?\s*)?\d+\s*$/i, '').replace(/\s+(p\.?\s*)?\d{1,3}\s*$/i, '').trim();
+    }).filter(function (l) { return l && !/^(目次|もくじ|contents)$/i.test(l) && !/^[\d\s.]+$/.test(l); }).map(function (l) { return l.slice(0, 40); });
+  }
   function dayRec(date) {
     if (!S.days[date]) S.days[date] = { planned: 0, done: {} };
     return S.days[date];
@@ -341,7 +364,7 @@
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
         h += '<span class="tag' + (k.review ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? 'ふくしゅう' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? 'まえにむずかしかった所をもう一度' + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? 'まえにむずかしかった所をもう一度' + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.book ? s.label + ' +1　' + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -749,6 +772,7 @@
   }
 
   var form = { title: '', cat: 'homework', stat: 'smart', mins: '', repeat: 'daily', days: [] };
+  var bform = { name: '', toc: '', units: [], days: [], mins: '' };
   var sure = '';
   function manageHTML() {
     var tt = totals(), st = streaks(), pr = S.days[todayStr()] || {};
@@ -788,6 +812,27 @@
     h += '<button class="btn" data-act="msg">メッセージを送る</button>';
     var unread = S.msgs.filter(function (x) { return !x.read; }).length;
     if (unread) h += '<p class="note">まだ読まれていないメッセージ：' + unread + '件</p>';
+    h += '</section>';
+
+    // 教材（目次から）
+    h += '<section class="panel"><h2>教材を目次から登録</h2>';
+    h += '<p class="note">ドリルや参考書の目次を、1項目ずつ順番にクエストにします。休んだ日があっても、つぎの項目から続きます。<br><b>目次の文字の取り方（iPhone）</b>：カメラで目次を写す → 右下の［文字］マーク → 「すべてを選択」→「コピー」→ 下に貼り付け。写真は外に送りません。</p>';
+    h += '<label class="field">教材の名前<input id="f-bname" maxlength="20" placeholder="れい：算数ドリル" value="' + esc(bform.name) + '"></label>';
+    h += '<label class="field">目次の文字<textarea id="f-btoc" rows="5" placeholder="1 分数のかけ算 …… 4&#10;2 分数のわり算 …… 10">' + esc(bform.toc) + '</textarea></label>';
+    h += '<button class="btn" data-act="bk-read">項目に分ける</button>';
+    if (bform.units.length) {
+      h += '<p class="small">' + bform.units.length + '項目（いらない行は×で消す）</p><div class="bk-units">';
+      bform.units.forEach(function (u, i) { h += '<div class="row"><span>' + esc(u) + '</span><button class="bk-x" data-act="bk-rm" data-v="' + i + '">×</button></div>'; });
+      h += '</div><div class="field">勉強する曜日（えらばないと毎日）<div class="chips">';
+      DOW.forEach(function (w, i) { h += '<button class="chip' + (bform.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="bk-dow" data-v="' + i + '">' + w + '</button>'; });
+      h += '</div></div><label class="field">1回の目安（分）<input id="f-bmins" inputmode="numeric" maxlength="3" placeholder="れい：20" value="' + esc(bform.mins) + '"></label>';
+      h += '<button class="btn" data-act="bk-add">この教材を登録</button>';
+    }
+    (S.books || []).forEach(function (bk) {
+      var pos = Math.min(bookPos(bk, '9999'), bk.units.length);
+      h += '<div class="item"><span class="name">' + esc(bk.name) + '<br><span class="small">' + pos + '/' + bk.units.length + ' 項目おわり　' + (bk.days.length ? bk.days.map(function (i) { return DOW[i]; }).join('・') : '毎日') + (pos < bk.units.length ? '　つぎ：' + esc(bk.units[pos]) : '　ぜんぶクリア！') + '</span></span>';
+      h += '<button class="del' + (sure === bk.id ? ' sure' : '') + '" data-act="bk-del" data-id="' + bk.id + '">' + (sure === bk.id ? 'ほんとに消す' : '消す') + '</button></div>';
+    });
     h += '</section>';
 
     // やること追加
@@ -918,6 +963,7 @@
     if (!k) return;
     r.done[id] = { title: k.title, cat: k.cat, stat: k.stat, mins: Number(k.mins) || 0 };
     if (k.review) r.done[id].review = true;
+    if (k.book) r.done[id].book = k.book;
     var list = todays();
     r.planned = list.length;
     var n = list.filter(function (x) { return r.done[x.id]; }).length;
@@ -939,6 +985,9 @@
   screen.addEventListener('input', function (e) {
     if (e.target.id === 'f-title') form.title = e.target.value;
     if (e.target.id === 'f-mins') form.mins = e.target.value.replace(/[^0-9]/g, '');
+    if (e.target.id === 'f-bname') bform.name = e.target.value;
+    if (e.target.id === 'f-btoc') bform.toc = e.target.value;
+    if (e.target.id === 'f-bmins') bform.mins = e.target.value.replace(/[^0-9]/g, '');
   });
 
   function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
@@ -995,6 +1044,19 @@
       if (form.repeat === 'days' && !form.days.length) return;
       S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
       save(); form.title = ''; form.mins = ''; form.days = [];
+    }
+    if (act === 'bk-read') { bform.name = val('f-bname'); bform.toc = (document.getElementById('f-btoc') || {}).value || ''; bform.units = parseToc(bform.toc); }
+    if (act === 'bk-rm') bform.units.splice(Number(v), 1);
+    if (act === 'bk-dow') { var bi = Number(v), bp = bform.days.indexOf(bi); if (bp >= 0) bform.days.splice(bp, 1); else bform.days.push(bi); bform.days.sort(); }
+    if (act === 'bk-add') {
+      bform.name = val('f-bname') || bform.name; bform.mins = val('f-bmins');
+      if (!bform.name) { var bn = document.getElementById('f-bname'); if (bn) bn.focus(); return; }
+      if (!bform.units.length) return;
+      S.books.push({ id: uid(), name: bform.name, units: bform.units.slice(), days: bform.days.slice(), mins: Number(bform.mins) || 0 }); save(); beep([660, 990]);
+      bform = { name: '', toc: '', units: [], days: [], mins: '' };
+    }
+    if (act === 'bk-del') {
+      if (sure === b.dataset.id) { S.books = S.books.filter(function (k) { return k.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
     }
     if (act === 'del') {
       if (sure === b.dataset.id) { S.tasks = S.tasks.filter(function (k) { return k.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
