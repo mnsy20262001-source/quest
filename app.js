@@ -90,7 +90,9 @@
       avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' }, // 自分のキャラ
       freePlay: true,                      // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
       books: [],                           // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
-      tests: []                            // 定期テスト：{ id, name, date, items:[タイトル], score }
+      tests: [],                           // 定期テスト：{ id, name, date, items:[タイトル], score }（中学から）
+      plan: null,                          // 勉強プラン：{ end:'卒業の日', days:[曜日] }
+      junior: false                        // 中学生モード（定期テストを使う）
     };
   }
   function migrate(d) {
@@ -205,6 +207,37 @@
     });
     return out;
   }
+  // ---- 勉強プラン（小学校マスター期間）----
+  // パパが写真で送ってくれた2冊の目次。1日1項目ずつ、勉強する曜日に出る。
+  var PRESETS = [
+    { key: 'math', name: '算数', mins: 20, toc: ["1 たし算とひき算 6-9", "2 かけ算 10-13", "3 わり算 14-17", "4 あまりのあるわり算 18-21", "5 かけ算の筆算 22-25", "6 わり算の筆算 26-29", "7 大きな数の計算 30-33", "8 小数 34-37", "9 小数のしくみ 38-41", "10 小数のかけ算とわり算① 42-45", "11 小数のかけ算とわり算② 46-49", "12 分数 50-53", "13 いろいろな分数 54-57", "14 分数の大きさとたし算・ひき算 58-61", "15 分数のかけ算とわり算 62-65", "1章 やってみよう！ 66-67", "16 がい数の表し方 68-71", "17 計算のしかた 72-75", "18 倍数と約数、偶数と奇数 76-79", "19 □や文字を使った式 80-83", "20 比とその利用 84-87", "2章 やってみよう！ 88-89", "21 円・球・三角形 90-93", "22 角の大きさ・平行・垂直 94-97", "23 面積の表し方 98-101", "24 直方体と立方体の体積 102-105", "25 合同な図形、角 106-109", "26 四角形と三角形の面積 110-113", "27 角柱と円柱 114-117", "28 円周の長さ、円の面積 118-121", "29 対称な図形 122-125", "30 拡大図と縮図 126-129", "31 角柱や円柱の体積 130-133", "3章 やってみよう！ 134-135", "32 時間・単位 136-139", "33 変わり方 140-143", "34 速さ 144-147", "35 比例と反比例 148-151", "4章 やってみよう！ 152-153", "36 表とグラフ 154-157", "37 折れ線グラフ・整理のしかた 158-161", "38 百分率とグラフ 162-165", "39 データの調べ方 166-169", "40 場合の数 170-173", "5章 やってみよう！ 174-175"] },
+    { key: 'jp', name: '国語', mins: 15, toc: ["Ⅰ-1 つまり、なに？① 10-11", "Ⅰ-2 つまり、なに？② 12-13", "Ⅰ-3 つまり、なに？③ 14-15", "Ⅰ-4 つまり、なに？④ 16-17", "Ⅰ-5 たとえば、なに？① 18-19", "Ⅰ-6 たとえば、なに？② 20-21", "Ⅰ-7 たとえば、なに？③ 22-23", "Ⅰ-8 仲間はずれをさがそう① 24-25", "Ⅰ-9 仲間はずれをさがそう② 26-27", "Ⅰ-10 たとえて書いてみよう 28-29", "Ⅰ-11 たとえずに書いてみよう① 30-31", "Ⅰ-12 たとえずに書いてみよう② 32-33", "Ⅰ-13 つまり、どういうこと？① 34-35", "Ⅰ-14 つまり、どういうこと？② 36-37", "Ⅰ-15 つまり、どういうこと？③ 38-39", "Ⅰ-16 たとえば、どういうこと？① 40-41", "Ⅰ-17 たとえば、どういうこと？② 42-43", "Ⅰ-18 文章で考えてみよう① 44-45", "Ⅰ-19 文章で考えてみよう② 46-47", "Ⅱ-1 ちがいを考えよう① 50-51", "Ⅱ-2 ちがいを考えよう② 52-53", "Ⅱ-3 反対語を覚えよう① 54-55", "Ⅱ-4 反対語を覚えよう② 56-57", "Ⅱ-5 ちがいを考えよう③ 58-59", "Ⅱ-6 ちがいを考えよう④ 60-61", "Ⅱ-7 ちがいを考えよう⑤ 62-63", "Ⅲ-1 つまり、どうちがう？① 66-67", "Ⅲ-2 つまり、どうちがう？② 68-69", "Ⅲ-3 つまり、どうちがう？③ 70-71", "Ⅲ-4 つまり、どうちがう？④ 72-73", "Ⅲ-5 つまり、どうちがう？⑤ 74-75", "Ⅲ-6 たとえば、どうちがう？① 76-77", "Ⅲ-7 たとえば、どうちがう？② 78-79", "Ⅲ-8 たとえば、どうちがう？③ 80-81", "Ⅲ-9 たとえるなら、どうちがう？ 82-83", "Ⅲ-10 反対語を作ってみよう① 84-85", "Ⅲ-11 反対語を作ってみよう② 86-87", "Ⅲ-12 文章で考えてみよう① 88-89", "Ⅲ-13 文章で考えてみよう② 90-91", "Ⅲ-14 文章で考えてみよう③ 92-93", "Ⅲ-15 文章で考えてみよう④ 94-95", "Ⅳ-1 「だから・なぜなら」の形で書こう① 98-99", "Ⅳ-2 「だから・なぜなら」の形で書こう② 100-101", "Ⅳ-3 「だから・なぜなら」の形で書こう③ 102-103", "Ⅳ-4 理由を組み立てよう① 104-105", "Ⅳ-5 理由を組み立てよう② 106-107", "Ⅳ-6 理由を組み立てよう③ 108-109", "Ⅳ-7 理由を組み立てよう④ 110-111", "Ⅴ-1 総合テスト① 114-115", "Ⅴ-2 総合テスト② 116-117"] }
+  ];
+  function planBooks() { return (S.books || []).filter(function (b) { return b.preset; }); }
+  function setupPlan() {
+    if (!S.plan) S.plan = { end: '2027-03-31', days: [1, 2, 3, 4, 5, 6] };
+    PRESETS.forEach(function (pr) {
+      if (S.books.some(function (b) { return b.preset === pr.key; })) return;
+      var units = parseToc(pr.toc.join('\n'));
+      var same = S.books.filter(function (b) { return !b.preset && b.units.length === units.length && b.units[0] === units[0]; })[0];
+      if (same) { same.preset = pr.key; same.days = S.plan.days.slice(); return; } // 自分で貼り付けて登録ずみなら、それをそのまま使う（進みも消えない）
+      S.books.push({ id: uid(), name: pr.name, units: parseToc(pr.toc.join('\n')), days: S.plan.days.slice(), mins: pr.mins, preset: pr.key });
+    });
+  }
+  function estFinish(bk) { // このペースで1周目がおわる日
+    var t = todayStr(), left = bk.units.length - Math.min(bookPos(bk, '9999'), bk.units.length);
+    if (!left) return '';
+    var doneToday = Object.keys((S.days[t] || { done: {} }).done).some(function (id) { return S.days[t].done[id].book === bk.id; });
+    var d = doneToday ? addDays(t, 1) : t;
+    for (var i = 0; i < 400; i++) {
+      var dw = parse(d).getDay();
+      if (!bk.days.length || bk.days.indexOf(dw) >= 0) { left--; if (!left) return d; }
+      d = addDays(d, 1);
+    }
+    return '';
+  }
+  function md(d) { var x = parse(d); return (x.getMonth() + 1) + '/' + x.getDate(); }
+
   function todays() {
     var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t);
     var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
@@ -389,7 +422,16 @@
     } else if (st.current >= 2) {
       h += '<div class="notice small-notice"><span class="pix" style="font-size:10px;color:var(--green)">' + st.current + ' DAYS</span>　' + st.current + '日つづけてるよ！</div>';
     }
-    var nt = nextTest();
+    if (S.plan && planBooks().length) {
+      var pl = daysBetween(todayStr(), S.plan.end);
+      h += '<div class="plan-bar"><div class="row"><span class="pix" style="font-size:10px;color:var(--gold)">MASTER PLAN</span><span class="small">小学校マスターまで あと<b>' + Math.max(0, pl) + '</b>日</span></div>';
+      planBooks().forEach(function (bk) {
+        var ps = Math.min(bookPos(bk, '9999'), bk.units.length);
+        h += '<div class="plan-row"><span>' + esc(bk.name) + '</span><span class="meter"><i style="width:' + Math.round(ps / bk.units.length * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:9px">' + ps + '/' + bk.units.length + '</span></div>';
+      });
+      h += '</div>';
+    }
+    var nt = S.junior ? nextTest() : null;
     if (nt) {
       var ntl = daysBetween(todayStr(), nt.date);
       h += '<div class="test-count"><span class="pix">TEST</span><span>' + esc(nt.name) + (ntl === 0 ? '　<b>今日だ！がんばれ！</b>' : 'まで　あと<b>' + ntl + '</b>日') + '</span></div>';
@@ -837,8 +879,30 @@
     var tt = totals(), st = streaks(), pr = S.days[todayStr()] || {};
     var h = '<h1 class="title-banner" style="background:var(--gold);color:#000;text-shadow:none">PAPA MENU</h1>';
     h += '<div class="jump chips">';
-    [['pm-books', '教材を登録'], ['pm-tests', '定期テスト'], ['pm-tasks', 'やることを追加'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-reward', 'ごほうび']].forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
+[['pm-plan', '勉強プラン'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-tasks', 'やることを追加'], ['pm-books', 'ほかの教材'], ['pm-reward', 'ごほうび']].concat(S.junior ? [['pm-tests', '定期テスト']] : []).forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
     h += '</div>';
+
+    // 勉強プラン
+    h += '<section class="panel" id="pm-plan"><h2>勉強プラン（小学校マスター期間）</h2>';
+    if (!S.plan || !planBooks().length) {
+      h += '<p class="note">いまは、中学でつまずかないように小学校の勉強をマスターする期間です。写真で送ってもらった<b>算数</b>（これでわかる 小学算数・45項目）と<b>国語</b>（ふくしま式 ベーシック・50項目）を、毎日のクエストにします。1日に算数1項目・国語1項目ずつ、ページ付きで順番に出ます。</p>';
+      h += '<button class="btn" data-act="plan-set">この2冊でプランを作る</button>';
+    } else {
+      var pl2 = daysBetween(todayStr(), S.plan.end), goal1 = addDays(S.plan.end, -31);
+      h += '<div class="row"><span>期間</span><span>' + md(todayStr()) + ' 〜 ' + md(S.plan.end) + '（あと' + Math.max(0, pl2) + '日）</span></div>';
+      h += '<p class="note">すすめ方：① 1周目を' + md(goal1) + 'ごろまでにおわらせる → ② のこりの期間は、にがて（×や？がついた問題）のふくしゅうで卒業させる → ③ 4月から中学（定期テスト対策）。</p>';
+      planBooks().forEach(function (bk) {
+        var ps = Math.min(bookPos(bk, '9999'), bk.units.length), ef = estFinish(bk);
+        h += '<div class="plan-row"><span>' + esc(bk.name) + '</span><span class="meter"><i style="width:' + Math.round(ps / bk.units.length * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:9px">' + ps + '/' + bk.units.length + '</span></div>';
+        h += '<p class="small" style="margin:0 0 8px">' + (ps >= bk.units.length ? '1周目おわり！ にがてのふくしゅう中' : 'つぎ：' + esc(bk.units[ps]) + '<br>このペースだと1周目は ' + (ef ? md(ef) : '-') + ' におわる' + (ef && ef > goal1 ? '（めやすより少しおそい）' : '（めやすに間に合う）')) + '</p>';
+      });
+      h += '<div class="field">勉強する曜日<div class="chips">';
+      DOW.forEach(function (w, i) { h += '<button class="chip' + (S.plan.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="plan-dow" data-v="' + i + '">' + w + '</button>'; });
+      h += '</div></div>';
+      var samples = S.tasks.filter(function (k) { return k.title === '算数ドリル' || k.title === '漢字ノート 1ページ'; });
+      if (samples.length) h += '<p class="note">最初から入っていた見本のやること（' + samples.map(function (k) { return esc(k.title); }).join('・') + '）が、プランと重なっています。</p><button class="btn sub" data-act="plan-clean">見本のやることを消す</button>';
+    }
+    h += '</section>';
 
     // 確認
     h += '<section class="panel"><h2>がんばりの確認</h2>';
@@ -876,7 +940,8 @@
     if (unread) h += '<p class="note">まだ読まれていないメッセージ：' + unread + '件</p>';
     h += '</section>';
 
-    // 定期テスト
+    // 定期テスト（中学生モードのときだけ）
+    if (S.junior) {
     h += '<section class="panel" id="pm-tests"><h2>定期テストを登録</h2>';
     h += '<p class="note">テストの日と範囲を入れると、クエスト画面にカウントダウンが出ます。テストの' + TEST_DAYS + '日前から、範囲の中から1日1つ（3日前からは2つ）、にがてを優先して「テスト」クエストが自動で出ます。</p>';
     h += '<label class="field">テストの名前<input id="f-tname" maxlength="20" placeholder="れい：2学期 期末テスト 算数" value="' + esc(tform.name) + '"></label>';
@@ -906,9 +971,10 @@
       h += '</span><button class="del' + (sure === ts.id ? ' sure' : '') + '" data-act="ts-del" data-id="' + ts.id + '">' + (sure === ts.id ? 'ほんとに消す' : '消す') + '</button></div>';
     });
     h += '</section>';
+    }
 
     // 教材（目次から）
-    h += '<section class="panel" id="pm-books"><h2>教材を目次から登録</h2>';
+    h += '<section class="panel" id="pm-books"><h2>ほかの教材を目次から追加</h2>';
     h += '<p class="note">ドリルや参考書の目次を、1項目ずつ順番にクエストにします。休んだ日があっても、つぎの項目から続きます。<br><b>目次の文字の取り方（iPhone）</b>：カメラで目次を写す → 右下の［文字］マーク → 「すべてを選択」→「コピー」→ 下に貼り付け。写真は外に送りません。</p>';
     h += '<label class="field">教材の名前<input id="f-bname" maxlength="20" placeholder="れい：算数ドリル" value="' + esc(bform.name) + '"></label>';
     h += '<label class="field">目次の文字<textarea id="f-btoc" rows="5" placeholder="1 分数のかけ算 …… 4&#10;2 分数のわり算 …… 10">' + esc(bform.toc) + '</textarea></label>';
@@ -978,6 +1044,7 @@
     h += '<label class="field">パパ用の番号（4けた。空にするとカギなし）<input id="f-pin" inputmode="numeric" maxlength="4" value="' + esc(S.pin || '') + '"></label>';
     h += '<button class="btn sub" data-act="setpin">番号を保存</button>';
     h += '<button class="btn sub" data-act="sound">クリア音：' + (S.sound ? 'ON' : 'OFF') + '</button>';
+    h += '<button class="btn sub" data-act="junior">中学生モード（定期テスト）：' + (S.junior ? 'オン' : 'オフ（中学から使う）') + '</button>';
     h += '<button class="btn sub" data-act="free">ゲーム：' + (S.freePlay ? '何回でも遊べる（ためし中）' : 'クリアした分だけ') + '</button>';
     h += '<p class="note">記録はこのiPhoneの中だけに保存されます。インターネットには送りません。<br>Safariの「履歴とWebサイトデータを消去」をすると記録も消えるので注意してください。</p></section>';
     h += '<button class="btn sub" data-act="back">もどる</button>';
@@ -1038,7 +1105,7 @@
     }
     rec.res = res; save(); render();
     beep(res === 'good' ? [784, 1047] : [523, 659]);
-    if (res !== 'good' && (rec.book || rec.test || rec.review)) { // ページのある教材は、問題の番号を聞く
+    if (res !== 'good' && (rec.book || rec.test || (rec.review && /p\.\d/.test(rec.title)))) { // ページのある教材は、問題の番号を聞く
       var hp = '<p>まちがえた・わからなかった<br>問題の番号をタップ</p><p class="small">1回で×（まちがえた）、2回で？（わからない）</p><div class="pbs">';
       for (var pi = 1; pi <= 20; pi++) hp += '<button data-res="pb-' + pi + '" class="pb">' + pi + '</button>';
       hp += '</div><button data-res="pb-next" class="res hard">つぎへ</button>';
@@ -1168,6 +1235,14 @@
       S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
       save(); form.title = ''; form.mins = ''; form.days = [];
     }
+    if (act === 'plan-set') { setupPlan(); save(); beep([523, 659, 784, 1047]); }
+    if (act === 'plan-dow') {
+      var pdi = Number(v), pdp = S.plan.days.indexOf(pdi);
+      if (pdp >= 0) { if (S.plan.days.length > 1) S.plan.days.splice(pdp, 1); } else S.plan.days.push(pdi);
+      S.plan.days.sort(); planBooks().forEach(function (bk) { bk.days = S.plan.days.slice(); }); save();
+    }
+    if (act === 'plan-clean') { S.tasks = S.tasks.filter(function (k) { return !(k.title === '算数ドリル' || k.title === '漢字ノート 1ページ'); }); save(); }
+    if (act === 'junior') { S.junior = !S.junior; save(); }
     if (act === 'jump') { var je = document.getElementById(v); if (je) je.scrollIntoView({ behavior: 'smooth' }); return; }
     if (act === 'tb-on') {
       var bk0 = S.books.filter(function (x) { return x.id === v; })[0];

@@ -286,3 +286,6 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .pb.pb-q { background:#4A90E2; }
 .jump { margin: 0 0 10px; }
 .gear-ico { display:inline-flex; align-items:center; justify-content:center; padding: 3px 8px; color: var(--gold); }
+.plan-bar { background:#0B1F4D; border:3px solid var(--gold); padding:8px 10px; margin:8px 0; }
+.plan-bar b { font-size:18px; color:var(--gold); margin:0 2px; }
+.plan-row { display:grid; grid-template-columns: 44px 1fr 46px; gap:6px; align-items:center; font-size:14px; margin:4px 0; }
