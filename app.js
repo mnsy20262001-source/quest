@@ -87,7 +87,7 @@
       sound: true,
       pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
-      avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044' }, // 自分のキャラ
+      avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler' }, // 自分のキャラ
       freePlay: true                       // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
     };
   }
@@ -115,6 +115,7 @@
       var d = migrate(JSON.parse(raw));
       var base = defaults();
       Object.keys(base).forEach(function (k) { if (d[k] === undefined) d[k] = base[k]; });
+      Object.keys(base.avatar).forEach(function (k) { if (d.avatar[k] === undefined) d.avatar[k] = base.avatar[k]; });
       d.v = 2;
       return d;
     } catch (e) { return defaults(); }
@@ -322,7 +323,12 @@
   // ---- サッカーゲーム：ナイトPK ----
   // 0〜1の「うまさ」。クリアを重ねるほど1に近づく（上がり方はだんだんゆっくり）
   function skill(n) { return 1 - Math.exp(-n / 30); }
-  function pkSkills() { var s = totals().stats; return { shoot: skill(s.shoot), tech: skill(s.tech), focus: skill(s.focus), stamina: skill(s.stamina) }; }
+  function pkSkills() {
+    var s = totals().stats, r = { shoot: skill(s.shoot), tech: skill(s.tech), focus: skill(s.focus), stamina: skill(s.stamina) };
+    var bonus = { dribbler: 'tech', striker: 'shoot', winger: 'focus' }[(S.avatar || {}).type]; // タイプのとくい
+    if (bonus) r[bonus] = Math.min(1, r[bonus] + 0.12);
+    return r;
+  }
   function kicksMax() {
     var n = doneIds(todayStr()).length; if (!n) return 0;
     return n * 2 + Math.floor(pkSkills().stamina * 3); // 1クリア＝2本、スタミナでおまけ
@@ -345,11 +351,12 @@
     h += '<div class="pk-hud"><span>のこり <b class="pix" id="pk-left">' + shown(kl) + '</b> 本</span><span>今日 <b class="pix" id="pk-today">' + (r.pkGoals || 0) + '</b> ゴール</span></div>';
     h += '<div class="pk-stage" data-act="pk-tap"><canvas id="pk-cv" width="180" height="220" aria-label="PK戦"></canvas><div id="pk-msg" class="pk-msg" hidden></div></div>';
     h += '<button class="btn pk-tap" data-act="pk-tap" id="pk-btn"' + (kl ? '' : ' disabled') + '>' + (kl ? 'けりにいく！' : 'また明日') + '</button>';
-    h += '<p class="note" id="pk-help" style="text-align:center">' + (kl ? '1回目のタップでねらう場所、2回目でパワー。金色で止めると強いシュート。最初は金色まで届きにくいけど、シュート力が育つと届くようになるよ（行きすぎの赤はふかし）' : (doneIds(todayStr()).length ? '今日の分はけりおわったよ。また明日クエストをクリアしてけろう！' : 'クエストを1つクリアすると2本けれるよ')) + '</p>';
+    h += '<p class="note" id="pk-help" style="text-align:center">' + (kl ? '1回目のタップでねらう場所（上下左右に動くよ）、2回目でパワー。金色で止めると強いシュート。最初は金色まで届きにくいけど、シュート力が育つと届くようになるよ（行きすぎの赤はふかし）' : (doneIds(todayStr()).length ? '今日の分はけりおわったよ。また明日クエストをクリアしてけろう！' : 'クエストを1つクリアすると2本けれるよ')) + '</p>';
     h += '<section class="panel"><h2>わざ</h2><div class="tricks">';
+    var sig = Sprite.typeOf(S.avatar).sig;
     PKGame.TRICKS.forEach(function (t) {
-      var ok = lv >= t.lv;
-      h += '<button class="trick' + (pkTrick === t.id ? ' on' : '') + '"' + (ok ? ' data-act="pk-trick" data-v="' + t.id + '"' : ' disabled') + '><span>' + (ok ? t.name : '？？？') + '</span><span class="small">' + (ok ? t.tip : 'LV' + t.lv + 'でおぼえる') + '</span></button>';
+      var need = t.id === sig ? Math.ceil(t.lv / 2) : t.lv, ok = lv >= need; // タイプの得意技は早くおぼえる
+      h += '<button class="trick' + (pkTrick === t.id ? ' on' : '') + '"' + (ok ? ' data-act="pk-trick" data-v="' + t.id + '"' : ' disabled') + '><span>' + (ok ? t.name : '？？？') + '</span><span class="small">' + (ok ? t.tip : 'LV' + need + 'でおぼえる') + (t.id === sig ? '（とくい技）' : '') + '</span></button>';
     });
     h += '</div></section>';
     h += '<section class="panel"><h2>能力のききめ</h2>';
@@ -362,7 +369,7 @@
   }
   function mountPK() {
     var cv = document.getElementById('pk-cv');
-    pkGame = PKGame(cv, { av: S.avatar, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
+    pkGame = PKGame(cv, { av: S.avatar, num: Sprite.typeOf(S.avatar).num, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
   }
   function pkSetBtn(text, enabled) { var b = document.getElementById('pk-btn'); if (b) { b.textContent = text; b.disabled = !enabled; } }
   function pkTap() {
@@ -571,12 +578,18 @@
     // キャラえらび
     var av = S.avatar;
     h += '<section class="panel"><h2>キャラをえらぶ</h2><p class="note">ここで選んだキャラが、アイコンとゲームの選手になるよ。</p>';
+    h += '<div class="row small">タイプ（えらぶと見た目もおすすめに変わるよ）</div><div class="types">';
+    Sprite.TYPES.forEach(function (t) { h += '<button class="trick' + (av.type === t.id ? ' on' : '') + '" data-act="av-type" data-v="' + t.id + '"><span>' + t.name + '　<span class="pix" style="font-size:10px">#' + t.num + '</span></span><span class="small">' + t.tip + '</span></button>'; });
+    h += '</div>';
     h += '<div class="row small">かみがた</div><div class="chips">';
     Sprite.STYLES.forEach(function (n, i) { h += '<button class="chip' + (av.style === i ? ' on' : '') + '" data-act="av" data-k="style" data-v="' + i + '">' + n + '</button>'; });
     h += '</div><div class="row small">かみの色</div><div class="chips">';
     Sprite.HAIRS.forEach(function (c) { h += '<button class="chip swatch' + (av.hair === c ? ' on' : '') + '" data-act="av" data-k="hair" data-v="' + c + '" aria-label="かみの色"><i style="background:' + c + '"></i></button>'; });
     h += '</div><div class="row small">はだの色</div><div class="chips">';
     Sprite.SKINS.forEach(function (c) { h += '<button class="chip swatch' + (av.skin === c ? ' on' : '') + '" data-act="av" data-k="skin" data-v="' + c + '" aria-label="はだの色"><i style="background:' + c + '"></i></button>'; });
+    h += '</div><div class="row small">スパイク</div><div class="chips">';
+    Sprite.BOOTS.forEach(function (c) { h += '<button class="chip swatch' + (av.boots === c ? ' on' : '') + '" data-act="av" data-k="boots" data-v="' + c + '" aria-label="スパイクの色"><i style="background:' + c + '"></i></button>'; });
+    h += '</div><div class="row small">ひげ</div><div class="chips"><button class="chip' + (!av.beard ? ' on' : '') + '" data-act="av" data-k="beard" data-v="">なし</button><button class="chip' + (av.beard ? ' on' : '') + '" data-act="av" data-k="beard" data-v="1">あり</button>';
     h += '</div><div class="row small">ヘアバンド</div><div class="chips">';
     Sprite.BANDS.forEach(function (c) { h += '<button class="chip swatch' + (av.band === c ? ' on' : '') + '" data-act="av" data-k="band" data-v="' + c + '" aria-label="ヘアバンド">' + (c ? '<i style="background:' + c + '"></i>' : 'なし') + '</button>'; });
     h += '</div></section>';
@@ -880,7 +893,8 @@
       S.pin = pn; save(); b.textContent = pn ? '番号を保存しました' : 'カギをはずしました'; return;
     }
     if (act === 'sound') { S.sound = !S.sound; save(); }
-    if (act === 'av') { var k = b.dataset.k; S.avatar[k] = k === 'style' ? Number(v) : v; save(); }
+    if (act === 'av') { var k = b.dataset.k; S.avatar[k] = k === 'style' ? Number(v) : k === 'beard' ? !!v : v; save(); }
+    if (act === 'av-type') { var ty = Sprite.TYPES.filter(function (t) { return t.id === v; })[0]; if (ty) { S.avatar.type = v; Object.keys(ty.look).forEach(function (k2) { S.avatar[k2] = ty.look[k2]; }); save(); } }
     if (act === 'free') { S.freePlay = !S.freePlay; save(); }
     var y = screen.scrollTop; render(); screen.scrollTop = y;
   });

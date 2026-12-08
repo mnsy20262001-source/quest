@@ -251,3 +251,4 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .chip.swatch { width: 44px; padding: 4px; }
 .chip.swatch i { display: block; width: 100%; height: 100%; border: 2px solid #000; }
 .chip.swatch.on { background: var(--gold); }
+.types { display: flex; flex-direction: column; gap: 6px; }

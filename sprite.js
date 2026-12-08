@@ -1,91 +1,128 @@
 // キャラとボールのドット絵（ゲーム画面・アイコンで共通に使う）
+// ちびキャラ（頭が大きめ）を小さなキャンバスに描いてから、黒いふちどりを付けて貼りつける
 (function () {
-  var BLAU = '#004D98', GRANA = '#A50044', GOLD = '#EDBB00', NAVY = '#0A1230';
+  var BLAU = '#004D98', BLAU_D = '#00336A', GRANA = '#A50044', GRANA_D = '#70002E', GOLD = '#EDBB00', NAVY = '#0A1230';
 
-  // 顔（よこ10×たて7）。H=髪 S=はだ E=目 M=口 B=ヘアバンド
-  var HEADS = [
-    ['..HHHHHH..', '.HHHHHHHH.', '.HSSSSSSH.', '.SSESSESS.', '.SSSSSSSS.', '.SSSMMSSS.', '..SSSSSS..'], // ショート
-    ['H.H.HH.H.H', '.HHHHHHHH.', '.HSSSSSSH.', '.SSESSESS.', '.SSSSSSSS.', '.SSSMMSSS.', '..SSSSSS..'], // ツンツン
-    ['.HHHHHHHH.', 'HHHHHHHHHH', 'HHSSSSSSHH', 'HSSESSESSH', 'HSSSSSSSSH', '.SSSMMSSS.', '..SSSSSS..'], // アフロ
-    ['..HHHHHH..', '.HHHHHHHH.', 'HHSSSSSSHH', 'HSSESSESSH', 'HSSSSSSSSH', 'HSSSMMSSSH', 'H.SSSSSS.H'], // ロング
-    ['....HH....', '...HHHH...', '.SSSHHSSS.', '.SSESSESS.', '.SSSSSSSS.', '.SSSMMSSS.', '..SSSSSS..']  // モヒカン
+  // 顔（よこ12×たて10）。H=髪 h=髪のハイライト S=はだ s=はだのかげ E=目 W=目の光 C=ほお M=口 B=ヘアバンド D=ひげ
+  var FACE = ['...HHHHHH...', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', '.SSWESSWESS.', '.SSEESSEESS.', '.SCSSSSSSCS.', '..SSSMMSSs..', '...sSSSSs...'];
+  var HAIR = [
+    { name: 'ショート', top: ['...HHHHHH...', '..HHhhHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.'] },
+    { name: 'ツンツン', top: ['.H..H.H..H..', '.HH.HHHH.HH.', '.HHHHhhHHHH.', '.HHSSSSSSHH.'] },
+    { name: 'アフロ', top: ['..HHHHHHHH..', '.HHHhhHHHHH.', 'HHHHHHHHHHHH', 'HHSSSSSSSSHH'], side: [4, 7] },
+    { name: 'ロング', top: ['...HHHHHH...', '..HHhhHHHH..', '.HHHHHHHHHH.', 'HHSSSSSSSSHH'], side: [4, 9] },
+    { name: 'モヒカン', top: ['.....HH.....', '.....Hh.....', '.SSSSHHSSSS.', '.SSSSSSSSSS.'] },
+    { name: 'ボウズ', top: ['............', '...HHHHHH...', '..HHHHHHHH..', '.SSSSSSSSSS.'] },
+    { name: 'センター分け', top: ['...HHHHHH...', '..HHhHHhHH..', '.HHHHSSHHHH.', '.HHSSSSSSHH.'] },
+    { name: 'おだんご', top: ['.....HH.....', '....HHHH....', '.HHHHhhHHHH.', '.HSSSSSSSSH.'] }
   ];
-  var STYLES = ['ショート', 'ツンツン', 'アフロ', 'ロング', 'モヒカン'];
-  var HAIRS = ['#3B2416', '#111111', '#8A5A2B', '#E8C25A', '#C0392B'];
+  var STYLES = HAIR.map(function (x) { return x.name; });
+  var HAIRS = ['#3B2416', '#111111', '#8A5A2B', '#E8C25A', '#C0392B', '#3D6BD9'];
   var SKINS = ['#F2B48C', '#E0A070', '#B9784A', '#7A4B2A'];
   var BANDS = ['', '#A50044', '#004D98', '#EDBB00', '#FFFFFF'];
-  var DEFAULT = { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044' };
+  var BOOTS = ['#EDBB00', '#FFFFFF', '#FF4FA3', '#33E1FF', '#111111'];
+  // プレースタイルのタイプ（見た目のおすすめ＋ゲームでのとくい）
+  var TYPES = [
+    { id: 'dribbler', name: 'ドリブラー', num: 10, sig: 'feint', tip: 'ねらいがゆっくり動く。フェイントを早くおぼえる', look: { style: 0, hair: '#3B2416', beard: true, boots: '#EDBB00' } },
+    { id: 'striker', name: 'ストライカー', num: 9, sig: 'cannon', tip: 'パワーが上まで届く。キャノンシュートを早くおぼえる', look: { style: 6, hair: '#111111', beard: false, boots: '#FFFFFF' } },
+    { id: 'winger', name: 'ウイング', num: 19, sig: 'curve', tip: 'パワーがゆっくり動く。カーブシュートを早くおぼえる', look: { style: 2, hair: '#111111', beard: false, boots: '#FF4FA3' } }
+  ];
+  var DEFAULT = { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler' };
+
+  function shade(hex, k) { // 色を明るく(k>0)・暗く(k<0)
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function f(c) { return Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); }
+    return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1);
+  }
+  function typeOf(av) { return TYPES.filter(function (t) { return t.id === av.type; })[0] || TYPES[0]; }
 
   function head(av, mood) {
-    var rows = (HEADS[av.style] || HEADS[0]).slice();
-    if (av.band) rows[2] = rows[2].replace(/S/g, 'B');
-    if (mood === 'cheer') { rows[5] = rows[5].replace('SSSMMSSS', 'SSMMMMSS'); rows[6] = rows[6].replace('SSSSSS', 'SSMMSS'); }
-    if (mood === 'sad') { rows[3] = rows[3].replace('SSESSESS', 'SEESSEES'); rows[5] = rows[5].replace('SSSMMSSS', 'SSSSSSSS'); rows[6] = rows[6].replace('SSSSSS', 'SMMMMS'); }
-    if (mood === 'focus') rows[5] = rows[5].replace('SSSMMSSS', 'SSSSMSSS');
+    var hs = HAIR[av.style] || HAIR[0], rows = FACE.slice();
+    for (var i = 0; i < 4; i++) rows[i] = hs.top[i];
+    if (hs.side) for (var j = hs.side[0]; j <= hs.side[1]; j++) rows[j] = 'H' + rows[j].slice(1, 11) + 'H';
+    if (av.band) rows[3] = rows[3].replace(/S/g, 'B');
+    if (av.beard) { rows[8] = '..HSSMMSSH..'; rows[9] = '...HHHHHH...'; }
+    if (mood === 'cheer') { rows[5] = rows[5].replace('SWESSWES', 'SEESSEES'); rows[6] = rows[6].replace('SEESSEES', 'SSSSSSSS'); rows[8] = rows[8].replace('SMMS', 'MMMM'); rows[9] = rows[9].replace('SSSS', 'SMMS'); }
+    if (mood === 'sad') { rows[5] = rows[5].replace('SWESSWES', 'SSSSSSSS'); rows[6] = rows[6].replace('SEESSEES', 'EESSSSEE'); rows[8] = rows[8].replace('SMMS', 'SSSS'); rows[9] = rows[9].replace('SSSS', 'MMMM'); }
+    if (mood === 'focus') rows[8] = rows[8].replace('SMMS', 'SSMS');
     return rows;
   }
   function backHead(av) {
-    return head(av).map(function (r, i) { return i < 5 ? r.replace(/[SEM]/g, 'H') : r.replace(/[EM]/g, 'S'); });
+    return head(av).map(function (r, i) { return i < 8 ? r.replace(/[SsEWCM]/g, 'H') : r.replace(/[EWCM]/g, 'S'); });
   }
-  function pal(av) { return { H: av.hair, S: av.skin, E: '#111111', M: '#8A1F2B', B: av.band || av.hair, J: BLAU, R: GRANA, Y: GOLD }; }
+  function pal(av) {
+    return { H: av.hair, h: shade(av.hair, 0.35), S: av.skin, s: shade(av.skin, -0.18), E: '#111111', W: '#FFFFFF', C: shade(av.skin, -0.08), M: '#8A1F2B',
+      B: av.band || av.hair, D: av.hair, J: BLAU, R: GRANA, Y: GOLD, K: '#111111' };
+  }
   // アイコン用（12×12）：顔＋ユニフォームの肩
-  function face(av, mood) {
-    var rows = ['............'];
-    head(av, mood).forEach(function (r) { rows.push('.' + r + '.'); });
-    rows.push('....SSSS....', '..JJRRJJRR..', '.JJRRJJRRJJ.', '.JJRRJJRRJJ.');
-    return rows;
-  }
+  function face(av, mood) { return head(av, mood).concat(['..JJRRJJRR..', '.JJRRJJRRJJ.']); }
 
-  function fill(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
-  function drawRows(ctx, rows, p, x, y) {
-    for (var r = 0; r < rows.length; r++) for (var c = 0; c < rows[r].length; c++) {
-      var col = p[rows[r][c]]; if (col) fill(ctx, x + c, y + r, 1, 1, col);
+  // 背番号用の小さな数字（3×5）
+  var DIG = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'],
+    5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'] };
+
+  // ちいさな作業用キャンバス（ここに描いてから、ふちどりを付ける）
+  var buf = document.createElement('canvas'); buf.width = 40; buf.height = 46;
+  var bx = buf.getContext('2d');
+  function f(x, y, w, h, c) { bx.fillStyle = c; bx.fillRect(x, y, w, h); }
+  function rows(r, p, x, y) { for (var i = 0; i < r.length; i++) for (var j = 0; j < r[i].length; j++) { var c = p[r[i][j]]; if (c) f(x + j, y + i, 1, 1, c); } }
+  function outline() {
+    var img = bx.getImageData(0, 0, 40, 46), d = img.data, out = bx.createImageData(40, 46), o = out.data;
+    for (var i = 0; i < d.length; i++) o[i] = d[i];
+    for (var y = 0; y < 46; y++) for (var x = 0; x < 40; x++) {
+      var k = (y * 40 + x) * 4; if (d[k + 3]) continue;
+      var near = (x > 0 && d[k - 4 + 3]) || (x < 39 && d[k + 4 + 3]) || (y > 0 && d[k - 160 + 3]) || (y < 45 && d[k + 160 + 3]);
+      if (near) { o[k] = 17; o[k + 1] = 17; o[k + 2] = 24; o[k + 3] = 255; }
     }
+    bx.putImageData(out, 0, 0);
   }
 
-  // 選手を描く。o = { x, foot, av, view:'front'|'back', pose, side, kit:[色1,色2], hands, mood }
-  // pose: stand / run0 / run1 / windup / kick / knee / heel / cheer / sad / keep(キーパーのかまえ)
+  // 選手を描く。o = { x, foot, av, view:'front'|'back', pose, side, kit:[色1,色2], hands, mood, num }
+  // pose: stand / run0 / run1 / windup / kick / knee / heel / cheer / sad / keep / taunt0 / taunt1
   function player(ctx, o) {
-    var av = o.av || DEFAULT, sk = av.skin, x = Math.round(o.x) - 5, y = Math.round(o.foot) - 31;
-    var kit = o.kit || [BLAU, GRANA], hands = o.hands || sk, pose = o.pose || 'stand', s = o.side || 1;
-    var P = pal(av);
-    // うで
+    var av = o.av || DEFAULT, P = pal(av), sk = av.skin, skd = shade(sk, -0.18);
+    var kit = o.kit || [BLAU, GRANA], kd = o.kit ? [shade(kit[0], -0.3), shade(kit[1], -0.3)] : [BLAU_D, GRANA_D];
+    var hands = o.hands || sk, pose = o.pose || 'stand', s = o.side || 1, back = o.view === 'back';
+    var boots = o.kit ? '#222222' : (av.boots || GOLD), sock = o.kit ? '#222222' : GRANA;
+    bx.clearRect(0, 0, 40, 46);
+    var X = 20, Y = 44 - 28; // 足もと(20,44)、頭の上は Y
     function arm(ax, mode, dir) {
-      if (mode === 'up') { fill(ctx, ax, y - 2, 2, 7, sk); fill(ctx, ax, y + 5, 2, 3, kit[0]); fill(ctx, ax, y - 3, 2, 2, hands); }
-      else if (mode === 'out') { fill(ctx, ax + (dir < 0 ? -3 : 0), y + 8, 5, 2, kit[0]); fill(ctx, ax + (dir < 0 ? -5 : 5), y + 7, 2, 3, hands); }
-      else if (mode === 'head') { fill(ctx, ax, y + 2, 2, 7, sk); fill(ctx, ax + (dir < 0 ? 1 : -1), y + 1, 2, 2, sk); }
-      else if (mode === 'back') { fill(ctx, ax, y + 8, 2, 3, kit[0]); fill(ctx, ax + (dir < 0 ? -1 : 1), y + 11, 2, 4, sk); }
-      else { fill(ctx, ax, y + 8, 2, 3, kit[0]); fill(ctx, ax, y + 11, 2, 5, sk); fill(ctx, ax, y + 15, 2, 1, hands); }
+      if (mode === 'up') { f(ax, Y + 3, 2, 8, sk); f(ax, Y + 9, 2, 3, kit[0]); f(ax, Y + 1, 2, 2, hands); }
+      else if (mode === 'out') { f(ax + (dir < 0 ? -3 : 0), Y + 11, 5, 2, kit[0]); f(ax + (dir < 0 ? -5 : 5), Y + 10, 2, 3, hands); }
+      else if (mode === 'head') { f(ax, Y + 4, 2, 8, sk); f(ax + (dir < 0 ? 1 : -1), Y + 2, 2, 2, sk); }
+      else if (mode === 'back') { f(ax, Y + 11, 2, 3, kit[0]); f(ax + (dir < 0 ? -1 : 1), Y + 14, 2, 3, sk); }
+      else { f(ax, Y + 11, 2, 3, kit[0]); f(ax, Y + 14, 2, 3, sk); f(ax, Y + 17, 2, 1, hands); }
     }
-    // あし（up=持ち上げる高さ、out=横へのずれ、short=ひざを曲げて短く）
-    function leg(lx, up, out, short) {
-      var ly = y + 20 - up, h1 = short ? 3 : 5, h2 = short ? 2 : 4;
-      fill(ctx, lx + out, ly, 3, h1, sk);
-      fill(ctx, lx + out, ly + h1, 3, h2, kit === o.kit ? '#111' : GRANA);
-      fill(ctx, lx + out - (out < 0 ? 1 : 0), ly + h1 + h2, 4, 2, '#111');
-      fill(ctx, lx + out + 1, ly + h1 + h2 + 1, 2, 1, o.kit ? '#FFF' : GOLD);
+    function leg(lx, up, out, bent) {
+      var ly = Y + 21 - up, h1 = bent ? 2 : 3, h2 = bent ? 1 : 2;
+      f(lx + out, ly, 3, h1, sk); f(lx + out + 2, ly, 1, h1, skd);
+      f(lx + out, ly + h1, 3, h2, sock);
+      f(lx + out - (out < 0 ? 1 : 0), ly + h1 + h2, 4, 2, boots);
     }
     var aL = 'down', aR = 'down', lL = [0, 0, 0], lR = [0, 0, 0];
     if (pose === 'run0') { aL = 'back'; lL = [3, 0, 1]; }
     if (pose === 'run1') { aR = 'back'; lR = [3, 0, 1]; }
-    if (pose === 'windup') { aL = 'out'; lR = [6, 1, 1]; }
-    if (pose === 'kick') { aL = 'out'; aR = 'back'; if (s > 0) lR = [5, 3, 0]; else lL = [5, -3, 0]; }
-    if (pose === 'knee') { if (s > 0) lR = [7, 0, 1]; else lL = [7, 0, 1]; aL = 'out'; aR = 'out'; }
-    if (pose === 'heel') { if (s > 0) lR = [8, 2, 1]; else lL = [8, -2, 1]; aL = 'out'; aR = 'out'; }
+    if (pose === 'windup') { aL = 'out'; lR = [5, 1, 1]; }
+    if (pose === 'kick') { aL = 'out'; aR = 'back'; if (s > 0) lR = [4, 3, 0]; else lL = [4, -3, 0]; }
+    if (pose === 'knee') { if (s > 0) lR = [6, 0, 1]; else lL = [6, 0, 1]; aL = 'out'; aR = 'out'; }
+    if (pose === 'heel') { if (s > 0) lR = [6, 2, 1]; else lL = [6, -2, 1]; aL = 'out'; aR = 'out'; }
     if (pose === 'cheer') { aL = 'up'; aR = 'up'; }
     if (pose === 'sad') { aL = 'head'; aR = 'head'; }
     if (pose === 'keep') { aL = 'out'; aR = 'out'; lL = [0, -1, 0]; lR = [0, 1, 0]; }
     if (pose === 'taunt0') { aL = 'up'; aR = 'out'; lR = [4, 1, 1]; }
     if (pose === 'taunt1') { aL = 'out'; aR = 'up'; lL = [4, -1, 1]; }
-    // からだ
-    var back = o.view === 'back';
-    drawRows(ctx, back ? backHead(av) : head(av, o.mood), P, x, y);
-    for (var i = 0; i < 5; i++) fill(ctx, x + i * 2, y + 7, 2, 10, i % 2 ? kit[1] : kit[0]);
-    if (back) { fill(ctx, x + 2, y + 9, 1, 5, GOLD); fill(ctx, x + 4, y + 9, 3, 5, GOLD); fill(ctx, x + 5, y + 10, 1, 3, kit[1]); } // 背番号10
-    else fill(ctx, x + 3, y + 7, 4, 1, GOLD); // えり
-    fill(ctx, x, y + 17, 10, 3, o.kit ? '#222' : NAVY);
-    leg(x + 1, lL[0], lL[1], lL[2]); leg(x + 6, lR[0], lR[1], lR[2]);
-    arm(x - 2, aL, -1); arm(x + 10, aR, 1);
+    // からだ（しま模様＋右がわにかげ）
+    for (var i = 0; i < 5; i++) f(X - 5 + i * 2, Y + 10, 2, 8, i % 2 ? kit[1] : kit[0]);
+    f(X + 3, Y + 10, 2, 8, kd[0]);
+    if (back) {
+      var num = String(o.num || 10), nx = X - (num.length === 2 ? 4 : 1);
+      for (var c = 0; c < num.length; c++) { var g = DIG[num[c]]; for (var r = 0; r < 5; r++) for (var q = 0; q < 3; q++) if (g[r][q] === '1') f(nx + c * 4 + q, Y + 11 + r, 1, 1, GOLD); }
+    } else f(X - 2, Y + 10, 4, 1, GOLD); // えり
+    f(X - 5, Y + 18, 10, 3, o.kit ? '#222222' : NAVY); f(X - 5, Y + 18, 10, 1, o.kit ? '#444444' : '#1C2A5A');
+    leg(X - 4, lL[0], lL[1], lL[2]); leg(X + 1, lR[0], lR[1], lR[2]);
+    arm(X - 7, aL, -1); arm(X + 5, aR, 1);
+    rows(back ? backHead(av) : head(av, o.mood), P, X - 6, Y);
+    outline();
+    ctx.drawImage(buf, Math.round(o.x) - 20, Math.round(o.foot) - 44);
   }
 
   // 白黒の丸いボール。ang で回転、r は半径（ドット）
@@ -101,9 +138,9 @@
       if (Math.hypot(dx - cxp, dy - cyp) < r * 0.36) c = '#111111';
       else for (var j = 0; j < 5; j++) if (Math.hypot(dx - pts[j][0], dy - pts[j][1]) < r * 0.3) { c = '#111111'; break; }
       if (d > r - 0.6) c = c === '#111111' ? '#111111' : (dx + dy > 0 ? '#9A9A9A' : '#D8D8D8');
-      fill(ctx, cx + dx, cy + dy, 1, 1, c);
+      ctx.fillStyle = c; ctx.fillRect(cx + dx, cy + dy, 1, 1);
     }
   }
 
-  window.Sprite = { head: head, face: face, pal: pal, player: player, ball: ball, STYLES: STYLES, HAIRS: HAIRS, SKINS: SKINS, BANDS: BANDS, DEFAULT: DEFAULT };
+  window.Sprite = { head: head, face: face, pal: pal, player: player, ball: ball, typeOf: typeOf, STYLES: STYLES, HAIRS: HAIRS, SKINS: SKINS, BANDS: BANDS, BOOTS: BOOTS, TYPES: TYPES, DEFAULT: DEFAULT };
 })();
