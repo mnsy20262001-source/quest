@@ -429,12 +429,19 @@
     h += '<div class="pk-hud"><span>のこり <b class="pix" id="lf-left">' + shown(ll) + '</b> 回</span><span>ベスト <b class="pix" id="lf-best">' + S.lift.best + '</b></span></div>';
     h += '<div class="pk-stage lift-stage"><canvas id="lf-cv" width="180" height="220" aria-label="リフティング"></canvas><div id="lf-msg" class="pk-msg" hidden></div>';
     h += '<button class="lf-side left" data-act="lf-tap" data-v="-1" aria-label="左でける"></button><button class="lf-side right" data-act="lf-tap" data-v="1" aria-label="右でける"></button></div>';
+    if (S.freePlay) { // ためし中：技をすぐ出せるボタン（画面のすぐ下）
+      var SHORT = ['キック', 'もも', 'ヘディング', 'ヒール', 'アラウンド'];
+      h += '<div class="lf-moves">';
+      LiftGame.MOVES.forEach(function (m, i) { h += '<button class="chip" data-act="lf-move" data-v="' + i + '" style="border-color:' + m.col + '">' + SHORT[i] + '</button>'; });
+      h += '</div>';
+    }
     h += '<button class="btn pk-tap" data-act="lf-start" id="lf-btn"' + (ll ? '' : ' disabled') + '>' + (ll ? 'スタート！' : 'また明日') + '</button>';
     h += '<p class="note" style="text-align:center">ボールが金色の帯に来たら、ボールがある側（左か右）をタップ。早すぎると空ぶり、落としたらおわり。</p>';
-    h += '<section class="panel"><h2>わざ（回数の節目で出るよ）</h2><div class="tricks">';
-    LiftGame.MOVES.forEach(function (m) {
+    h += '<section class="panel"><h2>わざ（回数の節目で出るよ）</h2>' + (S.freePlay ? '<p class="note">ためし中は、技をおすと次のタッチでその技が出るよ。</p>' : '') + '<div class="tricks">';
+    LiftGame.MOVES.forEach(function (m, i) {
       var ok = S.freePlay || lv >= m.lv;
-      h += '<div class="trick' + (ok ? '' : ' off') + '"><span>' + (ok ? m.name : '？？？') + '</span><span class="small">' + (ok ? m.at + '回目で出る' + (m.bonus ? '（ボーナス +' + m.bonus + '）' : '') : 'LV' + m.lv + 'でおぼえる') + '</span></div>';
+      var sub = ok ? m.at + '回目で出る（ボーナス +' + m.bonus + '）' + (S.freePlay ? '。ためし中：おすと次のタッチで出る' : '') : 'LV' + m.lv + 'でおぼえる';
+      h += '<' + (S.freePlay ? 'button data-act="lf-move" data-v="' + i + '"' : 'div') + ' class="trick' + (ok ? '' : ' off') + '"><span>' + (ok ? m.name : '？？？') + '</span><span class="small">' + sub + '</span></' + (S.freePlay ? 'button' : 'div') + '>';
     });
     h += '</div></section>';
     h += '<section class="panel"><h2>能力のききめ</h2>';
@@ -884,6 +891,7 @@
     if (act === 'av-done') return goTab(avFrom === 'quest' ? 'quest' : 'card');
     if (act === 'lift') return goTab('lift');
     if (act === 'lf-start') return liftStart();
+    if (act === 'lf-move') { if (liftGame) { if (liftGame.phase() !== 'play') liftStart(); liftGame.queue(Number(v)); } return; }
     if (act === 'lf-tap') { if (liftGame && liftGame.phase() !== 'play') liftStart(); return; }
     if (act === 'pk-tap') return pkTap();
     if (act === 'pk-trick') { if (pkGame && (pkGame.phase() === 'idle' || pkGame.phase() === 'result')) { pkTrick = v; document.querySelectorAll('.trick').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); } return; }

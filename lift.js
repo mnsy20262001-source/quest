@@ -112,6 +112,7 @@
       moves: MOVES,
       phase: function () { return st.phase; },
       count: function () { return st.n + st.bonus; },
+      queue: function (i) { st.queued = MOVES[i] || null; if (st.queued) pop('つぎのタッチで ' + st.queued.name, st.queued.col); },
       start: function () {
         st.n = 0; st.bonus = 0; st.px = 90; st.pop = null; st.cut = null; st.mvNow = null; st.trail = []; st.tEnd = 0;
         st.ball = { x: 90, y: 40, vx: 0, vy: 0, spin: 0 };
@@ -132,7 +133,7 @@
         b.vy = -Math.sqrt(2 * g() * (85 + Math.random() * 20));
         var drift = Math.min(70, 15 + st.n * 2.2);
         b.vx = (Math.random() * 2 - 1) * drift;
-        var mv = MOVES.filter(function (m) { return m.at === st.n && o.level >= m.lv; })[0];
+        var mv = st.queued || MOVES.filter(function (m) { return m.at === st.n && o.level >= m.lv; })[0]; st.queued = null; // 予約した技があればそれを出す
         st.mvNow = null;
         if (mv) {
           // 技：一瞬とまって技の動き → カットイン → ボールが技の色の残像を引いて上がる
