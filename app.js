@@ -219,13 +219,18 @@
   function parseToc(text) {
     var rows = text.split(/\r?\n/).map(function (l) {
       l = l.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[\s　]+/g, ' ').trim();
-      var m = l.match(/(?:[.．・…‥\-－ー─―_ ]{2,}|\s)\s*(?:p\.?\s*)?(\d{1,3})\s*$/i), pg = null;
-      if (m) { pg = Number(m[1]); l = l.slice(0, m.index).replace(/[.．・…‥_ ]+$/, '').trim(); }
-      return { t: l, p: pg };
+      var pg = null, pe = null, m = l.match(/\s(?:p\.?\s*)?(\d{1,3})\s*[-~〜～]\s*(\d{1,3})\s*$/i); // 「46-47」のような範囲
+      if (m) { pg = Number(m[1]); pe = Number(m[2]); l = l.slice(0, m.index).trim(); }
+      else {
+        m = l.match(/(?:[.．・…‥\-－ー─―_ ]{2,}|\s)\s*(?:p\.?\s*)?(\d{1,3})\s*$/i);
+        if (m) { pg = Number(m[1]); l = l.slice(0, m.index).replace(/[.．・…‥_ ]+$/, '').trim(); }
+      }
+      return { t: l, p: pg, e: pe };
     }).filter(function (r) { return r.t && !/^(目次|もくじ|contents)$/i.test(r.t) && !/^[\d\s.]+$/.test(r.t); });
     return rows.map(function (r, i) {
       var t = r.t.slice(0, 34);
       if (r.p == null) return t;
+      if (r.e != null) return t + '（p.' + r.p + (r.e > r.p ? '-' + r.e : '') + '）';
       var nx = rows.slice(i + 1).filter(function (x) { return x.p != null; })[0];
       var end = nx && nx.p > r.p ? nx.p - 1 : null;
       return t + '（p.' + r.p + (end && end > r.p ? '-' + end : end === r.p ? '' : '〜') + '）';
