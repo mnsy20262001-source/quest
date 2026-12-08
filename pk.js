@@ -26,7 +26,7 @@
     // パワーの届く高さ：最初は金色にぎりぎり。シュート力が育つほど高くまで届く（行きすぎると赤＝ふかし）
     function powMax() { return Math.min(1, 0.5 + 0.55 * sk.shoot + (st.trick === 'cannon' ? 0.1 : 0)); }
     function tri(x) { x = x - Math.floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; } // 0→1→0 を一定の速さで
-    var st = { phase: 'idle', spin: 0, run0: 0, aimY: 0.5, t0: 0, aim: 0, pow: 0, trick: 'normal', keeper: { x: 0, h: 0.3, dive: 0, lean: 0 }, ball: null, flash: 0, res: '' };
+    var st = { phase: 'idle', spin: 0, run0: 0, aimY: 0.5, cut0: 0, trail: [], fx: [], t0: 0, aim: 0, pow: 0, trick: 'normal', keeper: { x: 0, h: 0.3, dive: 0, lean: 0 }, ball: null, flash: 0, res: '' };
     var crowd = [];
     for (var i = 0; i < 150; i++) crowd.push({ x: (i * 37) % W, y: 4 + ((i * 53) % 26), c: [BLAU, GRANA, GOLD, '#F4EED8'][(i * 7) % 4] });
 
@@ -88,11 +88,18 @@
       var o = { x: x0, foot: f0, av: o_av, view: 'back', pose: 'stand', num: o_num };
       if (p === 'aim' || p === 'power' || p === 'idle') { o.foot = f0 - (Math.sin(t * 4) > 0.6 ? 1 : 0); }
       if (p === 'runup') {
-        var q = Math.min(1, (t - st.run0) / RUN);
+        var q = Math.min(1, (t - st.run0) / runTime()), hold = false;
+        if (st.trick === 'feint') { if (q < 0.4) q = q / 0.4 * 0.45; else if (q < 0.7) { q = 0.45; hold = true; } else q = 0.45 + (q - 0.7) / 0.3 * 0.55; }
+        if (hold) o.pose = 'windup'; // フェイント：ためて止まる
+        else o.pose = q > 0.8 ? (st.trick === 'cannon' ? 'heel' : 'windup') : (Math.floor(q * 8) % 2 ? 'run0' : 'run1');
         o.x = x0 + (x1 - x0) * q; o.foot = f0 + (f1 - f0) * q;
-        o.pose = q > 0.8 ? 'windup' : (Math.floor(q * 8) % 2 ? 'run0' : 'run1');
+        if (hold) { // 残像
+          ctx.globalAlpha = 0.35; ctx.save(); ctx.translate(Math.round(o.x + 8), Math.round(o.foot)); ctx.scale(2, 2);
+          Sprite.player(ctx, { x: 0, foot: 0, av: o_av, view: 'back', pose: 'kick', num: o_num }); ctx.restore(); ctx.globalAlpha = 1;
+        }
       }
-      if (p === 'fly') { o.x = x1; o.foot = f1; o.pose = 'kick'; o.side = 1; }
+      if (p === 'cutin') { o.pose = 'stand'; }
+      if (p === 'fly') { o.x = x1; o.foot = f1; o.pose = st.trick === 'chip' ? 'knee' : 'kick'; o.side = 1; }
       if (p === 'result') {
         o.x = x1; o.foot = f1;
         if (st.res === 'goal') { o.view = 'front'; o.pose = 'cheer'; o.mood = 'cheer'; o.foot = f1 - Math.abs(Math.sin(t * 8)) * 8; }
@@ -102,6 +109,49 @@
       ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.foot)); ctx.scale(2, 2); o.x = 0; o.foot = 0; Sprite.player(ctx, o); ctx.restore();
     }
 
+    var CUT = 1.0;
+    function runTime() { return st.trick === 'feint' ? 0.85 : st.trick === 'cannon' ? 0.6 : RUN; }
+    var TNAME = { chip: 'ふわりシュート', curve: 'カーブシュート', cannon: 'キャノンシュート', feint: 'フェイント' };
+    var TCOL = { chip: GOLD, curve: '#33E1FF', cannon: '#FF6A00', feint: '#C77DFF' };
+    // 技のカットイン：画面がとまって、顔のアップと技の名前がドン！
+    function drawCutin(t) {
+      var d = t - st.cut0, inn = Math.min(1, d / 0.15), out = d > CUT - 0.15 ? (d - (CUT - 0.15)) / 0.15 : 0;
+      var off = (1 - inn) * -W + out * W, col = TCOL[st.trick] || GOLD;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.translate(off, 0);
+      ctx.fillStyle = BLAU; ctx.beginPath(); ctx.moveTo(0, 74); ctx.lineTo(W, 62); ctx.lineTo(W, 142); ctx.lineTo(0, 154); ctx.fill();
+      ctx.fillStyle = GRANA; ctx.beginPath(); ctx.moveTo(0, 140); ctx.lineTo(W, 128); ctx.lineTo(W, 142); ctx.lineTo(0, 154); ctx.fill();
+      ctx.fillStyle = col; ctx.fillRect(0, 72, W, 2); ctx.fillRect(0, 152, W, 2);
+      for (var i = 0; i < 9; i++) { var lx = ((i * 47 + d * 600) % (W + 40)) - 20; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(W - lx, 80 + i * 7, 18, 1); } // スピード線
+      var rows = Sprite.face(o_av, 'focus'), P = Sprite.pal(o_av), S5 = 5;
+      ctx.fillStyle = '#000'; ctx.fillRect(10, 76, 12 * S5 + 4, 12 * S5 + 4);
+      ctx.fillStyle = col; ctx.fillRect(12, 78, 12 * S5, 12 * S5);
+      for (var r = 0; r < rows.length; r++) for (var c = 0; c < 12; c++) { var cc = P[rows[r][c]]; if (cc) { ctx.fillStyle = cc; ctx.fillRect(12 + c * S5, 78 + r * S5, S5, S5); } }
+      ctx.font = '8px Pix, monospace'; ctx.fillStyle = col; ctx.fillText('SKILL!', 82, 92);
+      ctx.font = ((TNAME[st.trick] || '').length > 6 ? 11 : 14) + 'px Dot, sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(TNAME[st.trick] || '', 83, 118); ctx.fillStyle = '#FFF'; ctx.fillText(TNAME[st.trick] || '', 82, 117);
+      ctx.restore();
+    }
+    // ボールの通り道：技ごとに光・炎・残像・キラキラ
+    function drawTrail(t) {
+      var tr = st.trail, col = TCOL[st.trick] || '#FFFFFF';
+      for (var i = 0; i < tr.length - 1; i++) {
+        var a = (i + 1) / tr.length, q = tr[i];
+        if (st.trick === 'cannon') {
+          var fr = Math.max(2, Math.round(q.r * a * 2.6));
+          ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,106,0,' + a + ')' : 'rgba(255,214,0,' + a + ')';
+          ctx.fillRect(Math.round(q.x - fr / 2 + (Math.random() * 2 - 1)), Math.round(q.y - fr / 2 + (Math.random() * 2 - 1)), fr, fr);
+        } else if (st.trick === 'curve') {
+          if (i % 3 === 0) { ctx.globalAlpha = a * 0.5; Sprite.ball(ctx, q.x, q.y, q.r, st.spin - i); ctx.globalAlpha = 1; }
+          ctx.fillStyle = 'rgba(51,225,255,' + a * 0.8 + ')'; ctx.fillRect(Math.round(q.x), Math.round(q.y), 1, 1);
+        } else if (st.trick === 'chip') {
+          if (i % 2 === 0) { ctx.fillStyle = 'rgba(237,187,0,' + a + ')'; ctx.fillRect(Math.round(q.x + Math.sin(t * 20 + i) * 3), Math.round(q.y + Math.cos(t * 20 + i) * 3), 1, 1); }
+        } else if (st.trick === 'feint') {
+          ctx.fillStyle = 'rgba(199,125,255,' + a * 0.8 + ')'; var fw = Math.max(1, Math.round(q.r * a * 1.4)); ctx.fillRect(Math.round(q.x - fw / 2), Math.round(q.y - fw / 2), fw, fw);
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,' + a * 0.6 + ')'; var w = Math.max(1, Math.round(q.r * a)); ctx.fillRect(Math.round(q.x - w / 2), Math.round(q.y - w / 2), w, w);
+        }
+      }
+    }
     function drawBall(x, y, r) {
       px(x - r + 1, y + r + 1, Math.max(2, r * 2 - 1), 1, 'rgba(0,0,0,0.35)');
       Sprite.ball(ctx, x, y, r, st.spin);
@@ -137,14 +187,20 @@
       if (st.phase === 'power') st.pow = tri(d / powPeriod) * powMax();
       if (st.trick === 'feint' && (st.phase === 'aim' || st.phase === 'power')) st.keeper.lean = st.keeper.x * Math.min(0.35, d * 0.5);
       ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      if (st.trick === 'cannon' && st.phase === 'fly') ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1)); // キャノンで画面がゆれる
       drawScene();
       drawKeeper();
-      if (st.phase === 'runup' && t - st.run0 >= RUN) launch();
+      if (st.phase === 'cutin' && t - st.cut0 >= CUT) { st.phase = 'runup'; st.run0 = t; }
+      if (st.phase === 'runup' && t - st.run0 >= runTime()) launch();
       if (st.phase === 'fly' || st.phase === 'result') {
         var b = st.ball, dur = 0.75 - 0.35 * strength(), p = Math.min(1, (t - b.t0) / dur);
         st.keeper.dive = Math.min(1, p / 0.9);
         if (st.phase === 'fly') st.spin += 0.35;
         var bx = SPOT.x + (b.x - SPOT.x) * p, by = SPOT.y + (b.y - SPOT.y) * p - Math.sin(p * Math.PI) * b.arc;
+        if (st.trick === 'curve') bx += Math.sin(p * Math.PI) * (b.x >= GC ? 1 : -1) * 22; // 外からまいて入る
+        if (st.phase === 'fly') { st.trail.push({ x: bx, y: by, r: 5 - 2.8 * p }); if (st.trail.length > 14) st.trail.shift(); }
+        drawTrail(t);
         if (st.phase === 'result' && b.after) { var q = Math.min(1, (t - b.t1) / 0.4); bx += b.after.x * q; by += b.after.y * q; }
         drawKicker(t);
         drawBall(bx, by, 5 - 2.8 * p);
@@ -154,7 +210,9 @@
         drawBall(SPOT.x, SPOT.y, 5);
       }
       if (st.flash > 0) st.flash -= 1 / 60;
+      ctx.restore();
       drawUI(t);
+      if (st.phase === 'cutin') drawCutin(t);
       requestAnimationFrame(loop);
     }
 
@@ -206,7 +264,9 @@
       else if (st.trick !== 'feint') k.h = Math.random();
       st.res = r;
       st.ball = { x: tx, y: ty, arc: st.trick === 'chip' ? 28 : 6, t0: 0 };
-      st.phase = 'runup'; st.run0 = now(); // 助走してからける
+      st.trail = []; st.fx = [];
+      if (st.trick !== 'normal') { st.phase = 'cutin'; st.cut0 = now(); o.beep && o.beep([392, 523, 659, 784, 1047]); } // 技のカットイン
+      else { st.phase = 'runup'; st.run0 = now(); } // 助走してからける
     }
     function launch() { st.ball.t0 = now(); st.phase = 'fly'; o.beep && o.beep([196]); }
 
