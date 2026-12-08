@@ -39,7 +39,7 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .hud { display: flex; align-items: center; gap: 12px; background: #000; border: 3px solid var(--ink); padding: 8px 10px; }
 .face { display: grid; grid-template-columns: repeat(12, 1fr); padding: 4px; flex-shrink: 0; }
 .face i { display: block; aspect-ratio: 1; }
-.hud .face { width: 60px; height: 60px; background: var(--cyan); }
+.hud .face { width: 60px; height: 60px; background: #5AA9E6; }
 .hud-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .xp { display: flex; gap: 3px; }
@@ -222,9 +222,9 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .pk-hud b { color: var(--gold); font-weight: 400; font-size: 16px; }
 .pk-stage { position: relative; border: 3px solid #000; box-shadow: 4px 4px 0 #000; background: #000; touch-action: manipulation; }
 .pk-stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
-.pk-msg { position: absolute; left: 0; right: 0; top: 50%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: rgba(0,0,0,0.75); text-align: center; animation: zoom .4s steps(5) both; pointer-events: none; }
+.pk-msg { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: rgba(0,0,0,0.75); text-align: center; animation: zoom .4s steps(5) both; pointer-events: none; }
 .pk-msg[hidden] { display: none; }
-.pk-msg .big { font-size: 28px; text-shadow: 3px 3px 0 #000; }
+.pk-msg .big { font-size: 24px; text-shadow: 3px 3px 0 #000; }
 .pk-msg.goal .big { color: var(--gold); }
 .pk-msg.miss .big { color: #FF6FA5; }
 .pk-tap { height: 60px; font-size: 20px; background: var(--gold); }
@@ -248,3 +248,6 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .kabeo b { font-weight: 400; color: #1F7A3A; }
 .face.kabeo-face { width: 48px; height: 48px; flex: none; background: #3DDC5A; border-width: 2px; animation: wobble .25s steps(2) infinite; }
 @keyframes wobble { 50% { transform: rotate(-8deg) translateY(-2px); } }
+.chip.swatch { width: 44px; padding: 4px; }
+.chip.swatch i { display: block; width: 100%; height: 100%; border: 2px solid #000; }
+.chip.swatch.on { background: var(--gold); }

@@ -49,9 +49,10 @@
   var KABEO_SMUG = ['.....GG.....', '....GGGG....', '...SGGGGS...', '..SSSSSSSS..', '.SSSSSSSSSS.', '.SEEESSEEES.', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '.SMMMMMMMMS.', '..SMTTTTMS..', '...SSTTSS...', '....SSSS....'];
   var KABEO_CRY = ['.....GG.....', '....GGGG....', '...SGGGGS...', '..SSSSSSSS..', '.SSSSSSSSSS.', '.SWWSSSSWWS.', '.SEWSSSSWES.', '.LSSSSSSSSL.', '.LSSMMMMSSL.', '.LSMSSSSMSL.', '...SMMMMS...', '....SSSS....'];
 
-  function faceHTML(rows) {
+  function myFace(mood) { return faceHTML(Sprite.face(S.avatar, mood), Sprite.pal(S.avatar)); }
+  function faceHTML(rows, pal) {
     var s = '';
-    rows.join('').split('').forEach(function (ch) { s += '<i style="background:' + (PAL[ch] || 'transparent') + '"></i>'; });
+    rows.join('').split('').forEach(function (ch) { s += '<i style="background:' + ((pal && pal[ch]) || PAL[ch] || 'transparent') + '"></i>'; });
     return s;
   }
 
@@ -86,6 +87,7 @@
       sound: true,
       pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
+      avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044' }, // 自分のキャラ
       freePlay: true                       // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
     };
   }
@@ -264,7 +266,7 @@
 
   function hudHTML() {
     var tt = totals(), level = levelOf(tt.clears), xp = tt.clears % 10, d = new Date();
-    var h = '<header class="hud"><div class="face" role="img" aria-label="プレイヤー">' + faceHTML(KID) + '</div>';
+    var h = '<header class="hud"><div class="face" role="img" aria-label="プレイヤー">' + myFace() + '</div>';
     h += '<div class="hud-main"><div class="row"><span class="pix" style="font-size:11px;color:var(--yellow)">' + esc(S.name || 'PLAYER 1') + '</span>';
     h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div><div class="xp">';
     for (var i = 0; i < 10; i++) h += '<i class="' + (i < xp ? 'on' : '') + '"></i>';
@@ -360,7 +362,7 @@
   }
   function mountPK() {
     var cv = document.getElementById('pk-cv');
-    pkGame = PKGame(cv, { skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
+    pkGame = PKGame(cv, { av: S.avatar, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
   }
   function pkSetBtn(text, enabled) { var b = document.getElementById('pk-btn'); if (b) { b.textContent = text; b.disabled = !enabled; } }
   function pkTap() {
@@ -435,7 +437,7 @@
     return h;
   }
   function mountLift() {
-    liftGame = LiftGame(document.getElementById('lf-cv'), { skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onEnd: liftEnd });
+    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onEnd: liftEnd });
   }
   function liftStart() {
     if (!liftGame || liftGame.phase() === 'play' || !liftsLeft()) return;
@@ -554,7 +556,7 @@
     var tt = totals(), level = levelOf(tt.clears), st = streaks();
     var maxStat = Math.max(10, Math.max.apply(null, Object.keys(tt.stats).map(function (k) { return tt.stats[k]; })));
     var h = '<div class="pcard"><div class="pcard-top"><div><span class="pix ovr">' + level + '</span><span class="pix" style="font-size:9px;display:block">LEVEL</span></div>';
-    h += '<div class="face big" role="img" aria-label="プレイヤー">' + faceHTML(KID) + '</div></div>';
+    h += '<div class="face big" role="img" aria-label="プレイヤー">' + myFace() + '</div></div>';
     h += '<div class="pcard-name pix">' + esc(S.name || 'PLAYER 1') + '</div>';
     h += '<div class="xp" style="margin:0 12px">';
     for (var i = 0; i < 10; i++) h += '<i class="' + (i < tt.clears % 10 ? 'on' : '') + '"></i>';
@@ -565,6 +567,19 @@
       h += '<div class="pstat"><span class="pix lab">' + STATS[k].short + '</span><span class="jp">' + STATS[k].label + '</span><span class="meter"><i style="width:' + Math.round(v / maxStat * 100) + '%;background:' + STATS[k].color + '"></i></span><span class="pix val">' + v + '</span></div>';
     });
     h += '</div></div>';
+
+    // キャラえらび
+    var av = S.avatar;
+    h += '<section class="panel"><h2>キャラをえらぶ</h2><p class="note">ここで選んだキャラが、アイコンとゲームの選手になるよ。</p>';
+    h += '<div class="row small">かみがた</div><div class="chips">';
+    Sprite.STYLES.forEach(function (n, i) { h += '<button class="chip' + (av.style === i ? ' on' : '') + '" data-act="av" data-k="style" data-v="' + i + '">' + n + '</button>'; });
+    h += '</div><div class="row small">かみの色</div><div class="chips">';
+    Sprite.HAIRS.forEach(function (c) { h += '<button class="chip swatch' + (av.hair === c ? ' on' : '') + '" data-act="av" data-k="hair" data-v="' + c + '" aria-label="かみの色"><i style="background:' + c + '"></i></button>'; });
+    h += '</div><div class="row small">はだの色</div><div class="chips">';
+    Sprite.SKINS.forEach(function (c) { h += '<button class="chip swatch' + (av.skin === c ? ' on' : '') + '" data-act="av" data-k="skin" data-v="' + c + '" aria-label="はだの色"><i style="background:' + c + '"></i></button>'; });
+    h += '</div><div class="row small">ヘアバンド</div><div class="chips">';
+    Sprite.BANDS.forEach(function (c) { h += '<button class="chip swatch' + (av.band === c ? ' on' : '') + '" data-act="av" data-k="band" data-v="' + c + '" aria-label="ヘアバンド">' + (c ? '<i style="background:' + c + '"></i>' : 'なし') + '</button>'; });
+    h += '</div></section>';
 
     // ごほうび（トロフィー）
     h += '<section class="panel"><h2>ごほうび・トロフィー</h2>';
@@ -865,6 +880,7 @@
       S.pin = pn; save(); b.textContent = pn ? '番号を保存しました' : 'カギをはずしました'; return;
     }
     if (act === 'sound') { S.sound = !S.sound; save(); }
+    if (act === 'av') { var k = b.dataset.k; S.avatar[k] = k === 'style' ? Number(v) : v; save(); }
     if (act === 'free') { S.freePlay = !S.freePlay; save(); }
     var y = screen.scrollTop; render(); screen.scrollTop = y;
   });

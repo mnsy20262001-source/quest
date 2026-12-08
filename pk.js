@@ -19,13 +19,14 @@
     var ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     var sk = o.skills; // 0〜1：shoot, tech, focus
+    var o_av = o.av, RUN = 0.45; // 自分のキャラ、助走の時間
     var aimPeriod = 1.6 + 1.2 * sk.tech;    // テクニック → ねらいがゆっくり動く
     var powPeriod = 1.7 + 1.0 * sk.focus;   // 集中 → パワーがゆっくり動く
     var sweetLo = 0.45;
     // パワーの届く高さ：最初は金色にぎりぎり。シュート力が育つほど高くまで届く（行きすぎると赤＝ふかし）
     function powMax() { return Math.min(1, 0.5 + 0.55 * sk.shoot + (st.trick === 'cannon' ? 0.1 : 0)); }
     function tri(x) { x = x - Math.floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; } // 0→1→0 を一定の速さで
-    var st = { phase: 'idle', t0: 0, aim: 0, pow: 0, trick: 'normal', keeper: { x: 0, h: 0.3, dive: 0, lean: 0 }, ball: null, flash: 0, res: '' };
+    var st = { phase: 'idle', spin: 0, run0: 0, t0: 0, aim: 0, pow: 0, trick: 'normal', keeper: { x: 0, h: 0.3, dive: 0, lean: 0 }, ball: null, flash: 0, res: '' };
     var crowd = [];
     for (var i = 0; i < 150; i++) crowd.push({ x: (i * 37) % W, y: 4 + ((i * 53) % 26), c: [BLAU, GRANA, GOLD, '#F4EED8'][(i * 7) % 4] });
 
@@ -55,48 +56,54 @@
       px(GL - 3, GT - 3, 3, GB - GT + 3, '#FFF'); px(GR, GT - 3, 3, GB - GT + 3, '#FFF'); px(GL - 3, GT - 3, GR - GL + 6, 3, '#FFF');
     }
 
+    var KEEPER_AV = { style: 4, hair: '#3DDC5A', skin: '#F0B48A', band: '' }, KEEPER_KIT = ['#FF8A00', '#E06F00'];
     function drawKeeper() {
-      var k = st.keeper, x = GC + (k.x * k.dive + k.lean) * GW, jersey = '#3DDC5A', skin = '#F0B48A';
-      if (st.phase === 'result' && (st.res === 'save' || st.res === 'catch') && st.ball && now() - st.ball.t1 > 0.5) {
-        // 止めたあと：まん中でドヤ顔ダンス
-        var tt = now(), dx = Math.sin(tt * 9) * 7, by2 = GB - 28 - Math.abs(Math.sin(tt * 9)) * 5, cx = GC + dx;
-        px(cx - 3, by2, 6, 6, skin); px(cx - 3, by2, 6, 2, '#3DDC5A');
-        px(cx - 6, by2 + 6, 12, 10, jersey);
-        var up = Math.sin(tt * 18) > 0;
-        px(cx - 10, by2 + (up ? -4 : 2), 4, 8, jersey); px(cx + 6, by2 + (up ? 2 : -4), 4, 8, jersey);
-        px(cx - 11, by2 + (up ? -7 : -1), 4, 4, '#FFF'); px(cx + 7, by2 + (up ? -1 : -7), 4, 4, '#FFF');
-        px(cx - 5, by2 + 16, 10, 4, '#111'); px(cx - 5, by2 + 20, 3, 8, skin); px(cx + 2, by2 + 20, 3, 8, skin);
+      var k = st.keeper, x = GC + (k.x * k.dive + k.lean) * GW, t = now();
+      if (st.phase === 'result' && (st.res === 'save' || st.res === 'catch' || st.res === 'over' || st.res === 'wide' || st.res === 'post') && st.ball && t - st.ball.t1 > 0.5) {
+        // 止めた・はずれたあと：まん中でドヤ顔ダンス
+        var dx = Math.sin(t * 9) * 8, hop = Math.abs(Math.sin(t * 9)) * 5;
+        Sprite.player(ctx, { x: GC + dx, foot: GB - hop, av: KEEPER_AV, kit: KEEPER_KIT, hands: '#FFF', pose: Math.sin(t * 18) > 0 ? 'taunt0' : 'taunt1', mood: 'cheer' });
         return;
       }
-      if (k.dive < 0.35 || Math.abs(k.x) < 0.2) { // 立っている
-        var by = GB - 28;
-        px(x - 3, by, 6, 6, skin); px(x - 3, by, 6, 2, '#3A2A1A');
-        px(x - 6, by + 6, 12, 10, jersey); px(x - 10, by + 6, 4, 3, jersey); px(x + 6, by + 6, 4, 3, jersey);
-        px(x - 12, by + 4, 3, 4, '#FFF'); px(x + 9, by + 4, 3, 4, '#FFF');
-        px(x - 5, by + 16, 10, 4, '#111'); px(x - 5, by + 20, 3, 8, skin); px(x + 2, by + 20, 3, 8, skin);
+      if (st.phase === 'result' && st.res === 'goal' && t - st.ball.t1 > 0.6) {
+        // ゴールされたあと：がっくり
+        Sprite.player(ctx, { x: x, foot: GB, av: KEEPER_AV, kit: KEEPER_KIT, hands: '#FFF', pose: 'sad', mood: 'sad' });
+        return;
+      }
+      if (k.dive < 0.35 || Math.abs(k.x) < 0.2) { // かまえ（左右に小さくステップ）
+        var step = (st.phase === 'aim' || st.phase === 'power' || st.phase === 'idle') ? Math.round(Math.sin(t * 6) * 2) : 0;
+        Sprite.player(ctx, { x: x + step, foot: GB, av: KEEPER_AV, kit: KEEPER_KIT, hands: '#FFF', pose: 'keep' });
       } else { // 横っ飛び
         var dir = k.x >= 0 ? 1 : -1, cy = GB - 8 - k.h * 40 * Math.min(1, k.dive);
-        px(x - 13, cy - 5, 26, 10, jersey);
-        px(x + dir * 13 - (dir > 0 ? 0 : 6), cy - 6, 6, 6, skin);
-        px(x + dir * 19 - (dir > 0 ? 0 : 4), cy - 7, 4, 4, '#FFF');
-        px(x - dir * 13 - (dir > 0 ? 8 : 0), cy - 3, 8, 5, '#111');
+        for (var i = 0; i < 5; i++) px(x - 10 + i * 4, cy - 5, 4, 10, i % 2 ? KEEPER_KIT[1] : KEEPER_KIT[0]);
+        px(x + dir * 10 - (dir > 0 ? 0 : 7), cy - 5, 7, 7, '#F0B48A'); px(x + dir * 10 - (dir > 0 ? 0 : 7) + 2, cy - 7, 3, 3, '#3DDC5A');
+        px(x + dir * 17 - (dir > 0 ? 0 : 8), cy - 6, 8, 3, KEEPER_KIT[0]); px(x + dir * 25 - (dir > 0 ? 0 : 4), cy - 8, 4, 5, '#FFF');
+        px(x - dir * 10 - (dir > 0 ? 7 : 0), cy - 3, 7, 4, '#222'); px(x - dir * 17 - (dir > 0 ? 8 : 0), cy - 2, 8, 3, '#F0B48A');
       }
     }
 
-    function drawKicker() {
-      var x = SPOT.x - 16, y = SPOT.y - 22, kick = st.phase === 'fly' ? 1 : 0;
-      px(x + 2, y, 6, 6, '#3A2A1A');                    // うしろ頭
-      px(x, y + 6, 10, 10, BLAU); px(x + 5, y + 6, 5, 10, GRANA); // しまのユニフォーム
-      px(x + 3, y + 8, 4, 5, GOLD);                     // 背番号のつもり
-      px(x, y + 16, 10, 3, '#0A1230');
-      px(x + 1, y + 19, 3, 6, '#F0B48A'); px(x + 6 + kick * 4, y + 19 - kick * 3, 3, 6, '#F0B48A');
+    function drawKicker(t) {
+      var p = st.phase, x0 = SPOT.x - 24, f0 = SPOT.y + 16, x1 = SPOT.x - 7, f1 = SPOT.y + 6;
+      var o = { x: x0, foot: f0, av: o_av, view: 'back', pose: 'stand' };
+      if (p === 'aim' || p === 'power' || p === 'idle') { o.foot = f0 - (Math.sin(t * 4) > 0.6 ? 1 : 0); }
+      if (p === 'runup') {
+        var q = Math.min(1, (t - st.run0) / RUN);
+        o.x = x0 + (x1 - x0) * q; o.foot = f0 + (f1 - f0) * q;
+        o.pose = q > 0.8 ? 'windup' : (Math.floor(q * 8) % 2 ? 'run0' : 'run1');
+      }
+      if (p === 'fly') { o.x = x1; o.foot = f1; o.pose = 'kick'; o.side = 1; }
+      if (p === 'result') {
+        o.x = x1; o.foot = f1;
+        if (st.res === 'goal') { o.view = 'front'; o.pose = 'cheer'; o.mood = 'cheer'; o.foot = f1 - Math.abs(Math.sin(t * 8)) * 8; }
+        else { o.pose = 'sad'; }
+      }
+      // 手前にいるので2倍の大きさで描く
+      ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.foot)); ctx.scale(2, 2); o.x = 0; o.foot = 0; Sprite.player(ctx, o); ctx.restore();
     }
 
     function drawBall(x, y, r) {
-      var s = Math.max(2, Math.round(r * 2));
-      px(x - s / 2, y - s / 2, s, s, '#FFF');
-      if (s >= 5) { px(x - 1, y - 1, 2, 2, '#111'); }
-      px(x - s / 2 + 1, y + s / 2 + 2, s - 1, 1, 'rgba(0,0,0,0.35)');
+      px(x - r + 1, y + r + 1, Math.max(2, r * 2 - 1), 1, 'rgba(0,0,0,0.35)');
+      Sprite.ball(ctx, x, y, r, st.spin);
     }
 
     function drawUI(t) {
@@ -128,17 +135,19 @@
       ctx.clearRect(0, 0, W, H);
       drawScene();
       drawKeeper();
+      if (st.phase === 'runup' && t - st.run0 >= RUN) launch();
       if (st.phase === 'fly' || st.phase === 'result') {
         var b = st.ball, dur = 0.75 - 0.35 * strength(), p = Math.min(1, (t - b.t0) / dur);
         st.keeper.dive = Math.min(1, (t - b.t0) / (dur * 0.8));
+        if (st.phase === 'fly') st.spin += 0.35;
         var bx = SPOT.x + (b.x - SPOT.x) * p, by = SPOT.y + (b.y - SPOT.y) * p - Math.sin(p * Math.PI) * b.arc;
         if (st.phase === 'result' && b.after) { var q = Math.min(1, (t - b.t1) / 0.4); bx += b.after.x * q; by += b.after.y * q; }
-        drawKicker();
-        drawBall(bx, by, 4 - 1.8 * p);
+        drawKicker(t);
+        drawBall(bx, by, 5 - 2.8 * p);
         if (p >= 1 && st.phase === 'fly') finish();
       } else {
-        drawKicker();
-        drawBall(SPOT.x, SPOT.y, 4);
+        drawKicker(t);
+        drawBall(SPOT.x, SPOT.y, 5);
       }
       if (st.flash > 0) st.flash -= 1 / 60;
       drawUI(t);
@@ -186,10 +195,10 @@
       if (r === 'save' || r === 'catch') { tx = GC + k.x * GW + (k.x >= 0 ? 10 : -10) * (r === 'save' ? 1 : 0); ty = GB - 8 - k.h * 40; }
       if (st.trick !== 'feint') { k.h = r === 'save' ? h : Math.random(); }
       st.res = r;
-      st.ball = { x: tx, y: ty, arc: st.trick === 'chip' ? 28 : 6, t0: now() };
-      st.phase = 'fly';
-      o.beep && o.beep([196]);
+      st.ball = { x: tx, y: ty, arc: st.trick === 'chip' ? 28 : 6, t0: 0 };
+      st.phase = 'runup'; st.run0 = now(); // 助走してからける
     }
+    function launch() { st.ball.t0 = now(); st.phase = 'fly'; o.beep && o.beep([196]); }
 
     loop();
     return {
