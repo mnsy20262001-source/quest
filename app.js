@@ -35,7 +35,7 @@
   ];
 
   // ---- ドット絵（12×12）----
-  var PAL = { '.': 'transparent', H: '#3B2416', S: '#F2B48C', E: '#111111', W: '#FFFFFF', M: '#8A1F2B', T: '#FF5C7A', C: '#FF8A7A', B: '#A50044', Y: '#FFC531', O: '#C98A00', K: '#000000', G: '#3DDC5A' };
+  var PAL = { '.': 'transparent', H: '#3B2416', S: '#F2B48C', E: '#111111', W: '#FFFFFF', M: '#8A1F2B', T: '#FF5C7A', C: '#FF8A7A', B: '#A50044', Y: '#FFC531', O: '#C98A00', K: '#000000', G: '#3DDC5A', L: '#7FD4FF' };
   var KID = ['...HHHHHH...', '..HHHHHHHH..', '.HHHHHHHHHH.', '.BBBBBBBBBB.', '.SSSSSSSSSS.', '.SSESSSSESS.', '.SSESSSSESS.', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '..SSMMMMSS..', '...SSSSSS...', '....SSSS....'];
   var DADS = [
     ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', 'SSWWSSSSWWSS', 'SSEWSSSSWESS', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '.SSMMMMMMSS.', '..SSSTTSSS..', '...SSTTSS...'],
@@ -45,6 +45,9 @@
   var DAD_PLAIN = ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', '.SSESSSSESS.', '.SSESSSSESS.', '.SSSSSSSSSS.', '.SSSSSSSSSS.', '..SSMMMMSS..', '...SSSSSS...', '....SSSS....'];
   var TROPHY = ['............', '.YYYYYYYYYY.', 'YYYYYYYYYYYY', 'Y.YYYYYYYY.Y', 'Y.YYYYYYYY.Y', '.YYYYYYYYYY.', '..YYYYYYYY..', '....YYYY....', '.....YY.....', '....OOOO....', '...OOOOOO...', '............'];
   var FACE_BG = ['#004D98', '#EDBB00', '#A50044'];
+  // PKのキーパー「カベオ」（ドヤ顔と泣き顔）
+  var KABEO_SMUG = ['.....GG.....', '....GGGG....', '...SGGGGS...', '..SSSSSSSS..', '.SSSSSSSSSS.', '.SEEESSEEES.', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '.SMMMMMMMMS.', '..SMTTTTMS..', '...SSTTSS...', '....SSSS....'];
+  var KABEO_CRY = ['.....GG.....', '....GGGG....', '...SGGGGS...', '..SSSSSSSS..', '.SSSSSSSSSS.', '.SWWSSSSWWS.', '.SEWSSSSWES.', '.LSSSSSSSSL.', '.LSSMMMMSSL.', '.LSMSSSSMSL.', '...SMMMMS...', '....SSSS....'];
 
   function faceHTML(rows) {
     var s = '';
@@ -81,7 +84,8 @@
       name: 'PLAYER 1',
       pin: '',
       sound: true,
-      pk: { shots: 0, goals: 0, best: 0 } // PK戦の通算記録
+      pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
+      lift: { plays: 0, best: 0 }          // リフティングゲームの記録
     };
   }
   function migrate(d) {
@@ -202,6 +206,7 @@
       ['WIN!', 'はじめてのYOU WIN', S.collection.length >= 1],
       ['BOX10', 'コレクション10こ', S.collection.length >= 10],
       ['PK10', 'PKで10ゴール', S.pk.goals >= 10],
+      ['LIFT30', 'リフティング30回', S.lift.best >= 30],
       ['5HR', '合計5時間', tt.mins >= 300]
     ];
     return list.map(function (b) { return { code: b[0], label: b[1], got: b[2] }; });
@@ -252,6 +257,8 @@
     else if (tab === 'pin') screen.innerHTML = pinHTML();
     else if (tab === 'manage') screen.innerHTML = manageHTML();
     else if (tab === 'pk') { screen.innerHTML = pkHTML(); mountPK(); }
+    else if (tab === 'games') screen.innerHTML = gamesHTML();
+    else if (tab === 'lift') { screen.innerHTML = liftHTML(); mountLift(); }
   }
 
   function hudHTML() {
@@ -302,9 +309,9 @@
       });
       h += '</div>';
     }
-    var kl = kicksLeft();
-    h += '<button class="pkbar' + (kl ? ' ready' : '') + '" data-act="pk"><span class="pix" style="font-size:12px">NIGHT PK</span>';
-    h += '<span class="small">' + (kl ? 'のこり ' + kl + '本 けれるよ！' : (doneIds(todayStr()).length ? '今日はけりおわった' : 'クエストをクリアするとけれる')) + '</span></button>';
+    var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
+    h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
+    h += '<span class="small">' + (any ? 'PK ' + kl + '本・リフティング ' + ll + '回' : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
     return h;
   }
 
@@ -319,14 +326,22 @@
   }
   function kicksLeft() { var r = S.days[todayStr()]; return Math.max(0, kicksMax() - ((r && r.kicks) || 0)); }
   var pkGame = null, pkTrick = 'normal';
-  var PK_MSG = { goal: ['GOOOL!', 'ゴール！'], save: ['SAVE', 'キーパーに止められた'], catch: ['CATCH', 'よまれてキャッチされた'], over: ['OVER', 'ふかしちゃった。パワーは金色で止めよう'], wide: ['MISS', 'わくの外。もう少し内側へ'], post: ['POST!', 'ポストに当たった！おしい'] };
+  var KABEO = {
+    save: ['ハッハッハ！そんなシュート、あくびが出るぜ〜', 'オレ様は鉄壁のカベオ！10年早いわ！', 'ねぇねぇ、今どんな気持ち？どんな気持ち〜？', 'ZZZ…あ、ごめん。寝てても止められたわ', 'もっと練習してから出直してきな〜！', 'おしりで止めてもよかったな〜♪', 'カベオ様の前では、ボールもおじぎするのさ', 'そのシュート、スローモーションかと思ったぜ！', 'パパにも見せてやりたいぜ、オレ様の神セーブ！', 'クエストさぼってない？シュートがへなちょこだぞ〜'],
+    catch: ['ふわっと来ると思ったぜ〜！お見通しだ！', 'はい、キャッチ〜。かわいいシュートだね〜', 'オレ様は動かない。なぜなら最強だから！'],
+    over: ['どこけってんだ〜？宇宙か？', 'ボールが星になったぞ〜！ナイス流れ星！', 'あーあ、ボール取りに行くのオマエな！'],
+    wide: ['え、ゴールここだよ？見えてる〜？', 'オレ様にビビってはずしたな？'],
+    post: ['ポストくん、ナイスセーブ！オレ様の相棒だぜ', 'あぶね〜…じゃなくて、計算どおりだ！'],
+    goal: ['ば、ばかな…！今のはたまたまだ！たまたま！', 'うわーん！ママー！', 'ちょ、ちょっと油断しただけだし！', 'なかなかやるな…でも次は止める！絶対！', 'い、今のはゴールじゃない！…ゴールです…']
+  };
+  var PK_MSG = { goal: ['GOOOL!', 'ゴール！'], save: ['SAVE', 'シュート力を育てると、止められにくくなるよ'], catch: ['CATCH', 'よまれてキャッチされた'], over: ['OVER', 'ふかしちゃった。パワーは金色で止めよう'], wide: ['MISS', 'わくの外。もう少し内側へ'], post: ['POST!', 'ポストに当たった！おしい'] };
   function pkHTML() {
     var lv = levelOf(totals().clears), sk = pkSkills(), r = S.days[todayStr()] || {}, kl = kicksLeft();
     var h = '<h1 class="title-banner pk-title">NIGHT PK</h1>';
     h += '<div class="pk-hud"><span>のこり <b class="pix" id="pk-left">' + kl + '</b> 本</span><span>今日 <b class="pix" id="pk-today">' + (r.pkGoals || 0) + '</b> ゴール</span></div>';
     h += '<div class="pk-stage" data-act="pk-tap"><canvas id="pk-cv" width="180" height="220" aria-label="PK戦"></canvas><div id="pk-msg" class="pk-msg" hidden></div></div>';
     h += '<button class="btn pk-tap" data-act="pk-tap" id="pk-btn"' + (kl ? '' : ' disabled') + '>' + (kl ? 'けりにいく！' : 'また明日') + '</button>';
-    h += '<p class="note" id="pk-help" style="text-align:center">' + (kl ? '1回目のタップでねらう場所、2回目でパワー（金色で止める）' : (doneIds(todayStr()).length ? '今日の分はけりおわったよ。また明日クエストをクリアしてけろう！' : 'クエストを1つクリアすると2本けれるよ')) + '</p>';
+    h += '<p class="note" id="pk-help" style="text-align:center">' + (kl ? '1回目のタップでねらう場所、2回目でパワー。金色で止めると強いシュート。最初は金色まで届きにくいけど、シュート力が育つと届くようになるよ（行きすぎの赤はふかし）' : (doneIds(todayStr()).length ? '今日の分はけりおわったよ。また明日クエストをクリアしてけろう！' : 'クエストを1つクリアすると2本けれるよ')) + '</p>';
     h += '<section class="panel"><h2>わざ</h2><div class="tricks">';
     PKGame.TRICKS.forEach(function (t) {
       var ok = lv >= t.lv;
@@ -334,11 +349,11 @@
     });
     h += '</div></section>';
     h += '<section class="panel"><h2>能力のききめ</h2>';
-    [['shoot', 'パワーの当たり（金色）が広くなる'], ['tech', 'ねらいがゆっくり動く'], ['focus', 'パワーがゆっくり動く'], ['stamina', 'けれる本数が増える']].forEach(function (a) {
+    [['shoot', 'パワーが高くまで届く・シュートが速くなる'], ['tech', 'ねらいがゆっくり動く'], ['focus', 'パワーがゆっくり動く'], ['stamina', 'けれる本数が増える']].forEach(function (a) {
       h += '<div class="pstat"><span class="pix lab">' + STATS[a[0]].short + '</span><span class="jp small">' + a[1] + '</span><span class="meter"><i style="width:' + Math.round(sk[a[0]] * 100) + '%;background:' + STATS[a[0]].color + '"></i></span></div>';
     });
     h += '<p class="note">クエストをこなすほど能力が育って、PKがうまくなるよ。通算 ' + S.pk.goals + ' ゴール／' + S.pk.shots + ' 本。1日のさいこう ' + S.pk.best + ' ゴール。</p></section>';
-    h += '<button class="btn sub" data-act="back">もどる</button>';
+    h += '<button class="btn sub" data-act="games">もどる</button>';
     return h;
   }
   function mountPK() {
@@ -368,8 +383,10 @@
     S.pk.best = Math.max(S.pk.best, r.pkGoals || 0);
     save();
     var m = document.getElementById('pk-msg');
-    m.innerHTML = '<span class="pix big">' + PK_MSG[res][0] + '</span><span>' + PK_MSG[res][1] + '</span>';
+    var lines = KABEO[res], line = lines[Math.floor(Math.random() * lines.length)];
+    m.innerHTML = '<span class="pix big">' + PK_MSG[res][0] + '</span><div class="kabeo"><div class="face kabeo-face" role="img" aria-label="キーパーのカベオ">' + faceHTML(goal ? KABEO_CRY : KABEO_SMUG) + '</div><p><b>カベオ</b>「' + line + '」</p></div>' + (goal ? '' : '<span class="small">' + PK_MSG[res][1] + '</span>');
     m.className = 'pk-msg ' + (goal ? 'goal' : 'miss'); m.hidden = false;
+    if (!goal) setTimeout(function () { beep([784, 659, 784, 659, 523]); }, 450); // カベオの笑い声
     document.getElementById('pk-left').textContent = kicksLeft();
     document.getElementById('pk-today').textContent = r.pkGoals || 0;
     document.querySelectorAll('.trick').forEach(function (b) { b.classList.remove('lock'); });
@@ -378,6 +395,65 @@
       pkSetBtn(left ? 'つぎをける！' : 'また明日', !!left);
       if (!left) document.getElementById('pk-help').textContent = '今日の分はおわり！ 今日は ' + (r.pkGoals || 0) + ' ゴール。また明日！';
     }, 700);
+  }
+
+
+  // ---- サッカーゲーム：ゲームのえらび画面とリフティング ----
+  function liftsMax() { var n = doneIds(todayStr()).length; return n ? n + Math.floor(pkSkills().stamina * 2) : 0; }
+  function liftsLeft() { var r = S.days[todayStr()]; return Math.max(0, liftsMax() - ((r && r.lifts) || 0)); }
+  function gamesHTML() {
+    var kl = kicksLeft(), ll = liftsLeft(), r = S.days[todayStr()] || {};
+    var h = '<h1 class="title-banner pk-title">NIGHT GAME</h1>';
+    h += '<p class="note" style="text-align:center">クエストをクリアした分だけあそべるよ。クエストをこなすほど能力が育って、うまくなる！</p>';
+    h += '<button class="game-card' + (kl ? ' ready' : '') + '" data-act="pk"><span class="pix gc-title">PK</span><span>キーパーと1対1。ねらって、けりこめ！</span><span class="small">のこり ' + kl + '本・通算 ' + S.pk.goals + 'ゴール</span></button>';
+    h += '<button class="game-card' + (ll ? ' ready' : '') + '" data-act="lift"><span class="pix gc-title">LIFTING</span><span>ボールを落とさず、何回つづけられるか！</span><span class="small">のこり ' + ll + '回・自己ベスト ' + S.lift.best + '回' + (r.liftBest ? '・今日 ' + r.liftBest + '回' : '') + '</span></button>';
+    h += '<button class="btn sub" data-act="back">もどる</button>';
+    return h;
+  }
+  var liftGame = null;
+  function liftHTML() {
+    var ll = liftsLeft(), lv = levelOf(totals().clears), sk = pkSkills(), r = S.days[todayStr()] || {};
+    var h = '<h1 class="title-banner pk-title">LIFTING</h1>';
+    h += '<div class="pk-hud"><span>のこり <b class="pix" id="lf-left">' + ll + '</b> 回</span><span>ベスト <b class="pix" id="lf-best">' + S.lift.best + '</b></span></div>';
+    h += '<div class="pk-stage lift-stage"><canvas id="lf-cv" width="180" height="220" aria-label="リフティング"></canvas><div id="lf-msg" class="pk-msg" hidden></div>';
+    h += '<button class="lf-side left" data-act="lf-tap" data-v="-1" aria-label="左でける"></button><button class="lf-side right" data-act="lf-tap" data-v="1" aria-label="右でける"></button></div>';
+    h += '<button class="btn pk-tap" data-act="lf-start" id="lf-btn"' + (ll ? '' : ' disabled') + '>' + (ll ? 'スタート！' : 'また明日') + '</button>';
+    h += '<p class="note" style="text-align:center">ボールが金色の帯に来たら、ボールがある側（左か右）をタップ。早すぎると空ぶり、落としたらおわり。</p>';
+    h += '<section class="panel"><h2>わざ（回数の節目で出るよ）</h2><div class="tricks">';
+    LiftGame.MOVES.forEach(function (m) {
+      var ok = lv >= m.lv;
+      h += '<div class="trick' + (ok ? '' : ' off') + '"><span>' + (ok ? m.name : '？？？') + '</span><span class="small">' + (ok ? m.at + '回目で出る' + (m.bonus ? '（ボーナス +' + m.bonus + '）' : '') : 'LV' + m.lv + 'でおぼえる') + '</span></div>';
+    });
+    h += '</div></section>';
+    h += '<section class="panel"><h2>能力のききめ</h2>';
+    [['tech', '金色の帯が広くなる'], ['focus', 'ボールがゆっくり落ちる'], ['stamina', 'あそべる回数が増える']].forEach(function (a) {
+      h += '<div class="pstat"><span class="pix lab">' + STATS[a[0]].short + '</span><span class="jp small">' + a[1] + '</span><span class="meter"><i style="width:' + Math.round(sk[a[0]] * 100) + '%;background:' + STATS[a[0]].color + '"></i></span></div>';
+    });
+    h += '</section><button class="btn sub" data-act="games">もどる</button>';
+    return h;
+  }
+  function mountLift() {
+    liftGame = LiftGame(document.getElementById('lf-cv'), { skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onEnd: liftEnd });
+  }
+  function liftStart() {
+    if (!liftGame || liftGame.phase() === 'play' || !liftsLeft()) return;
+    var r = dayRec(todayStr()); r.lifts = (r.lifts || 0) + 1; S.lift.plays++; save();
+    document.getElementById('lf-left').textContent = liftsLeft();
+    document.getElementById('lf-msg').hidden = true;
+    var b = document.getElementById('lf-btn'); b.textContent = 'プレー中…'; b.disabled = true;
+    liftGame.start();
+  }
+  function liftEnd(total) {
+    var r = dayRec(todayStr()), rec = total > S.lift.best;
+    r.liftBest = Math.max(r.liftBest || 0, total);
+    if (rec) S.lift.best = total;
+    save();
+    var m = document.getElementById('lf-msg'); if (!m) return;
+    m.innerHTML = '<span class="pix big">' + total + '</span><span>' + (rec ? '自己ベスト更新！' : '回つづいた！') + '</span>';
+    m.className = 'pk-msg ' + (rec ? 'goal' : 'miss'); m.hidden = false;
+    document.getElementById('lf-best').textContent = S.lift.best;
+    var left = liftsLeft();
+    setTimeout(function () { var b = document.getElementById('lf-btn'); if (b) { b.textContent = left ? 'もう1回！' : 'また明日'; b.disabled = !left; } }, 600);
   }
 
   // ---- 機能2：きろく ----
@@ -560,6 +636,7 @@
     h += '<div class="row"><span>今日</span><span>' + doneIds(todayStr()).length + ' / ' + todays().length + ' クリア</span></div>';
     h += '<div class="row"><span>つづけた日数</span><span>' + st.current + '日（さいこう ' + st.best + '日）</span></div>';
     h += '<div class="row"><span>合計クリア / 合計時間</span><span>' + tt.clears + '回 / ' + Math.floor(tt.mins / 60) + '時間' + (tt.mins % 60) + '分</span></div>';
+    h += '<div class="row"><span>リフティング（ゲーム）</span><span>今日 ' + (pr.liftBest || 0) + '回 / ベスト ' + S.lift.best + '回</span></div>';
     h += '<div class="row"><span>今日のPK</span><span>' + (pr.pkGoals || 0) + 'ゴール / ' + (pr.kicks || 0) + '本</span></div>';
     h += '<div class="row"><span>レベル</span><span>' + levelOf(tt.clears) + '</span></div></section>';
 
@@ -709,12 +786,21 @@
 
   function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
 
+  // リフティングは反応を速くするため、指がふれた瞬間に受けつける
+  screen.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('[data-act="lf-tap"]');
+    if (b && liftGame && liftGame.phase() === 'play') { e.preventDefault(); liftGame.tap(Number(b.dataset.v)); }
+  });
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'go-card') return goTab('card');
     if (act === 'pk') return goTab('pk');
+    if (act === 'games') return goTab('games');
+    if (act === 'lift') return goTab('lift');
+    if (act === 'lf-start') return liftStart();
+    if (act === 'lf-tap') { if (liftGame && liftGame.phase() !== 'play') liftStart(); return; }
     if (act === 'pk-tap') return pkTap();
     if (act === 'pk-trick') { if (pkGame && (pkGame.phase() === 'idle' || pkGame.phase() === 'result')) { pkTrick = v; document.querySelectorAll('.trick').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); } return; }
     if (act === 'manage') { pinBuf = ''; return goTab(S.pin && !pinOk ? 'pin' : 'manage'); }

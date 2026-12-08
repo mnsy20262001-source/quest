@@ -11,7 +11,7 @@
     { id: 'normal', name: 'ふつうのシュート', lv: 1, tip: 'まずはこれ。すみをねらおう' },
     { id: 'chip', name: 'ふわりシュート', lv: 3, tip: 'キーパーが飛んだら、まん中にふわっと。動かないとキャッチされる' },
     { id: 'curve', name: 'カーブシュート', lv: 5, tip: 'ポストぎりぎりでも、まいてゴールに入る' },
-    { id: 'cannon', name: 'キャノンシュート', lv: 8, tip: 'パワーの当たりが広い。決まればキーパーは止められない' },
+    { id: 'cannon', name: 'キャノンシュート', lv: 8, tip: 'パワーがさらに上まで届いて、シュートが速い' },
     { id: 'feint', name: 'フェイント', lv: 12, tip: 'キーパーが先に動く。逆をつけ！' }
   ];
 
@@ -19,15 +19,19 @@
     var ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     var sk = o.skills; // 0〜1：shoot, tech, focus
-    var aimPeriod = 1.1 + 1.4 * sk.tech;    // テクニック → ねらいがゆっくり動く
-    var powPeriod = 0.9 + 1.1 * sk.focus;   // 集中 → パワーがゆっくり動く
-    var sweetLo = 0.5;
+    var aimPeriod = 1.6 + 1.2 * sk.tech;    // テクニック → ねらいがゆっくり動く
+    var powPeriod = 1.7 + 1.0 * sk.focus;   // 集中 → パワーがゆっくり動く
+    var sweetLo = 0.45;
+    // パワーの届く高さ：最初は金色にぎりぎり。シュート力が育つほど高くまで届く（行きすぎると赤＝ふかし）
+    function powMax() { return Math.min(1, 0.5 + 0.55 * sk.shoot + (st.trick === 'cannon' ? 0.1 : 0)); }
     function tri(x) { x = x - Math.floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; } // 0→1→0 を一定の速さで
     var st = { phase: 'idle', t0: 0, aim: 0, pow: 0, trick: 'normal', keeper: { x: 0, h: 0.3, dive: 0, lean: 0 }, ball: null, flash: 0, res: '' };
     var crowd = [];
     for (var i = 0; i < 150; i++) crowd.push({ x: (i * 37) % W, y: 4 + ((i * 53) % 26), c: [BLAU, GRANA, GOLD, '#F4EED8'][(i * 7) % 4] });
 
-    function sweetHi() { return Math.min(0.95, 0.78 + 0.14 * sk.shoot + (st.trick === 'cannon' ? 0.06 : 0)); }
+    function sweetHi() { return 0.8; }
+    // シュートの強さ（シュート力が育つほど強く、速くなる）
+    function strength() { return Math.min(1, 0.3 + 0.7 * sk.shoot + (st.trick === 'cannon' ? 0.15 : 0)); }
     function now() { return performance.now() / 1000; }
     function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
 
@@ -53,6 +57,17 @@
 
     function drawKeeper() {
       var k = st.keeper, x = GC + (k.x * k.dive + k.lean) * GW, jersey = '#3DDC5A', skin = '#F0B48A';
+      if (st.phase === 'result' && (st.res === 'save' || st.res === 'catch') && st.ball && now() - st.ball.t1 > 0.5) {
+        // 止めたあと：まん中でドヤ顔ダンス
+        var tt = now(), dx = Math.sin(tt * 9) * 7, by2 = GB - 28 - Math.abs(Math.sin(tt * 9)) * 5, cx = GC + dx;
+        px(cx - 3, by2, 6, 6, skin); px(cx - 3, by2, 6, 2, '#3DDC5A');
+        px(cx - 6, by2 + 6, 12, 10, jersey);
+        var up = Math.sin(tt * 18) > 0;
+        px(cx - 10, by2 + (up ? -4 : 2), 4, 8, jersey); px(cx + 6, by2 + (up ? 2 : -4), 4, 8, jersey);
+        px(cx - 11, by2 + (up ? -7 : -1), 4, 4, '#FFF'); px(cx + 7, by2 + (up ? -1 : -7), 4, 4, '#FFF');
+        px(cx - 5, by2 + 16, 10, 4, '#111'); px(cx - 5, by2 + 20, 3, 8, skin); px(cx + 2, by2 + 20, 3, 8, skin);
+        return;
+      }
       if (k.dive < 0.35 || Math.abs(k.x) < 0.2) { // 立っている
         var by = GB - 28;
         px(x - 3, by, 6, 6, skin); px(x - 3, by, 6, 2, '#3A2A1A');
@@ -98,6 +113,8 @@
         px(X, Y0, 6, HH * (1 - hi), GRANA);                       // ふかしゾーン
         px(X, Y0 + HH * (1 - hi), 6, HH * (hi - sweetLo), GOLD);  // 当たりゾーン
         px(X, Y0 + HH * (1 - sweetLo), 6, HH * sweetLo, '#24407A');
+        var top = powMax(); // まだ届かないところは暗く
+        if (top < 1) { px(X, Y0, 6, HH * (1 - top), 'rgba(0,0,0,0.7)'); for (var yy = Y0; yy < Y0 + HH * (1 - top); yy += 3) px(X, yy, 6, 1, 'rgba(255,255,255,0.15)'); }
         px(X - 3, Y0 + HH * (1 - st.pow) - 1, 12, 2, '#FFF');
       }
     }
@@ -106,14 +123,14 @@
       if (!cv.isConnected) return; // 画面を離れたら止める
       var t = now(), d = t - st.t0;
       if (st.phase === 'aim') st.aim = (tri(d / aimPeriod + 0.25) * 2 - 1) * 1.1;
-      if (st.phase === 'power') st.pow = tri(d / powPeriod);
+      if (st.phase === 'power') st.pow = tri(d / powPeriod) * powMax();
       if (st.trick === 'feint' && (st.phase === 'aim' || st.phase === 'power')) st.keeper.lean = st.keeper.x * Math.min(0.35, d * 0.5);
       ctx.clearRect(0, 0, W, H);
       drawScene();
       drawKeeper();
       if (st.phase === 'fly' || st.phase === 'result') {
-        var b = st.ball, p = Math.min(1, (t - b.t0) / 0.45);
-        st.keeper.dive = Math.min(1, (t - b.t0) / 0.35);
+        var b = st.ball, dur = 0.75 - 0.35 * strength(), p = Math.min(1, (t - b.t0) / dur);
+        st.keeper.dive = Math.min(1, (t - b.t0) / (dur * 0.8));
         var bx = SPOT.x + (b.x - SPOT.x) * p, by = SPOT.y + (b.y - SPOT.y) * p - Math.sin(p * Math.PI) * b.arc;
         if (st.phase === 'result' && b.after) { var q = Math.min(1, (t - b.t1) / 0.4); bx += b.after.x * q; by += b.after.y * q; }
         drawKicker();
@@ -129,11 +146,11 @@
     }
 
     function decide() {
-      var aim = st.aim, p = st.pow, hi = sweetHi(), k = st.keeper, trick = st.trick;
-      var h = Math.min(1, p / hi), q = p >= sweetLo ? 1 : 0.3 + 0.7 * p / sweetLo;
-      var reach = (0.40 + 0.01 * Math.min(15, o.level)) * (1.3 - 0.5 * q);
-      if (trick === 'cannon' && q === 1) reach *= 0.55;
-      if (h > 0.75 && Math.abs(aim) > 0.55) reach *= 0.6; // 上のすみは取りにくい
+      var aim = st.aim, p = st.pow, hi = sweetHi(), k = st.keeper, trick = st.trick, S = strength();
+      var h = Math.min(1, p / hi), q = p >= sweetLo ? 1 : 0.6;
+      // キーパーの手の届く広さ：最初は広い。シュートが強くなるほどせまくなる
+      var reach = (0.3 + 0.45 * (1 - S)) / q;
+      if (h > 0.75 && Math.abs(aim) > 0.55) reach *= 0.7; // 上のすみは取りにくい
       if (p > hi) return 'over';
       var a = Math.abs(aim);
       if (trick === 'curve') { if (a > 1.06) return 'wide'; aim = Math.max(-1, Math.min(1, aim)); a = Math.abs(aim); }
@@ -157,6 +174,8 @@
     }
 
     function shoot() {
+      // キーパーがコースを読む（シュートが弱いほど読まれやすい）
+      if (st.trick !== 'feint' && st.trick !== 'chip' && Math.random() < 0.6 - 0.4 * strength()) st.keeper.x = Math.max(-1, Math.min(1, st.aim + (Math.random() * 0.4 - 0.2)));
       var r = decide(), k = st.keeper, aim = Math.max(-1.1, Math.min(1.1, st.aim)), hi = sweetHi();
       if (st.trick === 'curve') aim = Math.max(-0.95, Math.min(0.95, aim));
       var h = Math.min(1, st.pow / hi);
