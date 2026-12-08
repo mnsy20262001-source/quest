@@ -114,23 +114,7 @@
     var TNAME = { chip: 'ふわりシュート', curve: 'カーブシュート', cannon: 'キャノンシュート', feint: 'フェイント' };
     var TCOL = { chip: GOLD, curve: '#33E1FF', cannon: '#FF6A00', feint: '#C77DFF' };
     // 技のカットイン：画面がとまって、顔のアップと技の名前がドン！
-    function drawCutin(t) {
-      var d = t - st.cut0, inn = Math.min(1, d / 0.15), out = d > CUT - 0.15 ? (d - (CUT - 0.15)) / 0.15 : 0;
-      var off = (1 - inn) * -W + out * W, col = TCOL[st.trick] || GOLD;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.translate(off, 0);
-      ctx.fillStyle = BLAU; ctx.beginPath(); ctx.moveTo(0, 74); ctx.lineTo(W, 62); ctx.lineTo(W, 142); ctx.lineTo(0, 154); ctx.fill();
-      ctx.fillStyle = GRANA; ctx.beginPath(); ctx.moveTo(0, 140); ctx.lineTo(W, 128); ctx.lineTo(W, 142); ctx.lineTo(0, 154); ctx.fill();
-      ctx.fillStyle = col; ctx.fillRect(0, 72, W, 2); ctx.fillRect(0, 152, W, 2);
-      for (var i = 0; i < 9; i++) { var lx = ((i * 47 + d * 600) % (W + 40)) - 20; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(W - lx, 80 + i * 7, 18, 1); } // スピード線
-      var rows = Sprite.face(o_av, 'focus'), P = Sprite.pal(o_av), S5 = 5;
-      ctx.fillStyle = '#000'; ctx.fillRect(10, 76, 12 * S5 + 4, 12 * S5 + 4);
-      ctx.fillStyle = col; ctx.fillRect(12, 78, 12 * S5, 12 * S5);
-      for (var r = 0; r < rows.length; r++) for (var c = 0; c < 12; c++) { var cc = P[rows[r][c]]; if (cc) { ctx.fillStyle = cc; ctx.fillRect(12 + c * S5, 78 + r * S5, S5, S5); } }
-      ctx.font = '8px Pix, monospace'; ctx.fillStyle = col; ctx.fillText('SKILL!', 82, 92);
-      ctx.font = ((TNAME[st.trick] || '').length > 6 ? 11 : 14) + 'px Dot, sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(TNAME[st.trick] || '', 83, 118); ctx.fillStyle = '#FFF'; ctx.fillText(TNAME[st.trick] || '', 82, 117);
-      ctx.restore();
-    }
+    function drawCutin(t) { Sprite.cutin(ctx, W, H, t - st.cut0, CUT, o_av, TNAME[st.trick] || '', TCOL[st.trick] || GOLD); }
     // ボールの通り道：技ごとに光・炎・残像・キラキラ
     function drawTrail(t) {
       var tr = st.trail, col = TCOL[st.trick] || '#FFFFFF';

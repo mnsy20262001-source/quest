@@ -109,6 +109,7 @@
     if (pose === 'knee') { if (s > 0) lR = [6, 0, 1]; else lL = [6, 0, 1]; aL = 'out'; aR = 'out'; }
     if (pose === 'heel') { if (s > 0) lR = [6, 2, 1]; else lL = [6, -2, 1]; aL = 'out'; aR = 'out'; }
     if (pose === 'cheer') { aL = 'up'; aR = 'up'; }
+    if (pose === 'header') { aL = 'out'; aR = 'out'; lL = [2, 0, 1]; lR = [2, 0, 1]; }
     if (pose === 'sad') { aL = 'head'; aR = 'head'; }
     if (pose === 'keep') { aL = 'out'; aR = 'out'; lL = [0, -1, 0]; lR = [0, 1, 0]; }
     if (pose === 'taunt0') { aL = 'up'; aR = 'out'; lR = [4, 1, 1]; }
@@ -145,5 +146,29 @@
     }
   }
 
-  window.Sprite = { head: head, face: face, pal: pal, player: player, ball: ball, typeOf: typeOf, STYLES: STYLES, HAIRS: HAIRS, SKINS: SKINS, BANDS: BANDS, BOOTS: BOOTS, TYPES: TYPES, DEFAULT: DEFAULT };
+
+  // 技のカットイン：画面がとまって、顔のアップと技の名前がドン！（d=始まってからの秒、dur=長さ）
+  function cutin(ctx, W, H, d, dur, av, name, col) {
+    var inn = Math.min(1, d / 0.15), out = d > dur - 0.15 ? (d - (dur - 0.15)) / 0.15 : 0, off = (1 - inn) * -W + out * W;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(off, 0);
+    var y0 = Math.round(H / 2 - 40);
+    ctx.fillStyle = BLAU; ctx.beginPath(); ctx.moveTo(0, y0 + 4); ctx.lineTo(W, y0 - 8); ctx.lineTo(W, y0 + 72); ctx.lineTo(0, y0 + 84); ctx.fill();
+    ctx.fillStyle = GRANA; ctx.beginPath(); ctx.moveTo(0, y0 + 70); ctx.lineTo(W, y0 + 58); ctx.lineTo(W, y0 + 72); ctx.lineTo(0, y0 + 84); ctx.fill();
+    ctx.fillStyle = col; ctx.fillRect(0, y0 + 2, W, 2); ctx.fillRect(0, y0 + 82, W, 2);
+    for (var i = 0; i < 9; i++) { var lx = ((i * 47 + d * 600) % (W + 40)) - 20; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(W - lx, y0 + 10 + i * 7, 18, 1); }
+    var rows = face(av, 'focus'), P = pal(av), S5 = 5;
+    ctx.fillStyle = '#000'; ctx.fillRect(10, y0 + 6, 12 * S5 + 4, 12 * S5 + 4);
+    ctx.fillStyle = col; ctx.fillRect(12, y0 + 8, 12 * S5, 12 * S5);
+    for (var r = 0; r < rows.length; r++) for (var c = 0; c < 12; c++) { var cc = P[rows[r][c]]; if (cc) { ctx.fillStyle = cc; ctx.fillRect(12 + c * S5, y0 + 8 + r * S5, S5, S5); } }
+    ctx.font = '8px Pix, monospace'; ctx.fillStyle = col; ctx.fillText('SKILL!', 82, y0 + 22);
+    var lines = [name], cut = name.indexOf('・', 3);
+    if (name.length > 9 && cut > 0) lines = [name.slice(0, cut + 1), name.slice(cut + 1)]; // 長い名前は2行に
+    var fs = lines.length > 1 ? 12 : name.length > 6 ? 11 : 14;
+    ctx.font = fs + 'px Dot, sans-serif';
+    lines.forEach(function (ln, i) { var yy = y0 + (lines.length > 1 ? 40 + i * 15 : 48); ctx.fillStyle = '#000'; ctx.fillText(ln, 83, yy + 1); ctx.fillStyle = '#FFF'; ctx.fillText(ln, 82, yy); });
+    ctx.restore();
+  }
+
+  window.Sprite = { cutin: cutin, head: head, face: face, pal: pal, player: player, ball: ball, typeOf: typeOf, STYLES: STYLES, HAIRS: HAIRS, SKINS: SKINS, BANDS: BANDS, BOOTS: BOOTS, TYPES: TYPES, DEFAULT: DEFAULT };
 })();

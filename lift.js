@@ -5,11 +5,11 @@
 
   // 技（レベルでおぼえる）。回数の節目で出て、ボーナスがつく
   var MOVES = [
-    { lv: 1, at: 10, name: 'インステップ', bonus: 0 },
-    { lv: 2, at: 20, name: 'ももリフト', bonus: 2 },
-    { lv: 4, at: 30, name: 'ヘディング', bonus: 3 },
-    { lv: 6, at: 40, name: 'ヒールリフト', bonus: 4 },
-    { lv: 9, at: 50, name: 'アラウンド・ザ・ワールド', bonus: 5 }
+    { lv: 1, at: 10, name: 'インステップ', bonus: 1, pose: 'kick', col: '#FFFFFF', y: 0 },
+    { lv: 2, at: 20, name: 'ももリフト', bonus: 2, pose: 'knee', col: GOLD, y: -14 },
+    { lv: 4, at: 30, name: 'ヘディング', bonus: 3, pose: 'header', col: '#33E1FF', y: -52, jump: 8 },
+    { lv: 6, at: 40, name: 'ヒールリフト', bonus: 4, pose: 'heel', col: '#FF6A00', y: -2, back: true },
+    { lv: 9, at: 50, name: 'アラウンド・ザ・ワールド', bonus: 5, pose: 'knee', col: '#C77DFF', y: -4, ring: true }
   ];
 
   function LiftGame(cv, o) {
@@ -18,7 +18,7 @@
     var sk = o.skills;
     var zone = 20 + 16 * sk.tech;            // テクニック → 金色ゾーンが広い
     var g0 = 240 * (1.15 - 0.35 * sk.focus); // 集中 → ボールがゆっくり落ちる
-    var st = { phase: 'idle', pose: 'stand', side: 1, ring: 0, best: false, n: 0, bonus: 0, ball: { x: 90, y: 60, vx: 0, vy: 0, spin: 0 }, px: 90, kick: 0, pop: null, last: 0 };
+    var st = { phase: 'idle', pose: 'stand', side: 1, ring: 0, best: false, cut: null, trail: [], tcol: '', tEnd: 0, n: 0, bonus: 0, ball: { x: 90, y: 60, vx: 0, vy: 0, spin: 0 }, px: 90, kick: 0, pop: null, last: 0 };
     var crowd = [];
     var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (var i = 0; i < 140; i++) crowd.push({ x: (rnd() * W) | 0, y: 4 + ((rnd() * 26) | 0), c: [BLAU, GRANA, GOLD, '#F4EED8'][(rnd() * 4) | 0] });
@@ -41,7 +41,7 @@
     }
     function drawPlayer() {
       var t = now(), o2 = { x: st.px, foot: FOOT + 12, av: o.av, pose: 'stand', side: st.side };
-      if (st.phase === 'play' && st.kick > 0) o2.pose = st.pose;
+      if (st.phase === 'play' && st.kick > 0) { o2.pose = st.pose; if (st.mvNow) { if (st.mvNow.jump) o2.foot -= st.mvNow.jump; if (st.mvNow.back) o2.view = 'back'; if (st.mvNow.pose === 'header') o2.mood = 'cheer'; } }
       else if (st.phase === 'play') { o2.pose = 'stand'; o2.mood = 'focus'; o2.foot -= Math.sin(t * 8) > 0.7 ? 2 : 0; }
       if (st.phase === 'over') {
         if (st.best) { o2.pose = 'cheer'; o2.mood = 'cheer'; o2.foot -= Math.abs(Math.sin(t * 8)) * 10; }
@@ -64,18 +64,25 @@
       if (!cv.isConnected) return;
       var t = now(), dt = Math.min(0.05, t - prev); prev = t;
       var b = st.ball;
-      if (st.phase === 'play') {
+      var frozen = st.cut && t - st.cut.t0 < CUT;
+      if (st.phase === 'play' && !frozen) {
+        if (st.cut && !st.cut.go) { st.cut.go = true; st.kick = 0.35; }
         b.vy += g() * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.spin += dt * (4 + Math.abs(b.vx) * 0.08);
         if (st.ring > 0) st.ring -= dt * 1.2;
+        if (t < st.tEnd) { st.trail.push({ x: b.x, y: b.y }); if (st.trail.length > 12) st.trail.shift(); } else st.trail = [];
         if (b.x < 30) { b.x = 30; b.vx = Math.abs(b.vx); }
         if (b.x > 150) { b.x = 150; b.vx = -Math.abs(b.vx); }
         st.px += (Math.max(40, Math.min(140, b.x - 12 * Math.sign(b.x - 90))) - st.px) * Math.min(1, dt * 4);
         if (b.y > FOOT + 16) { st.best = st.n + st.bonus > (o.getBest ? o.getBest() : 0); st.phase = 'over'; o.beep && o.beep([392, 330, 262]); o.onEnd && o.onEnd(st.n + st.bonus, st.n); }
       }
       if (st.phase === 'over' && b.y < FOOT + 8) b.y += 60 * dt;
-      if (st.kick > 0) st.kick -= dt;
+      if (st.kick > 0 && !frozen) st.kick -= dt;
       ctx.clearRect(0, 0, W, H);
-      drawScene(); drawPlayer(); drawBall();
+      drawScene(); drawPlayer(); drawTrail(); drawBall();
+      if (frozen) { // 技の動き中：ボールのまわりがキラッ
+        var a = (t - st.cut.t0) * 8; ctx.fillStyle = st.cut.mv.col;
+        for (var k = 0; k < 6; k++) ctx.fillRect(Math.round(b.x + Math.cos(a + k) * 11), Math.round(b.y + Math.sin(a + k) * 5), 2, 2);
+      }
       // 回数
       ctx.fillStyle = '#000'; ctx.fillRect(4, 38, 44, 16);
       ctx.fillStyle = GOLD; ctx.font = '10px Pix, monospace'; ctx.fillText(String(st.n + st.bonus), 8, 51);
@@ -84,9 +91,18 @@
         ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - w / 2, 62, w, 18);
         ctx.fillStyle = st.pop.c; ctx.font = '10px Dot, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(st.pop.text, W / 2, 75); ctx.textAlign = 'left';
       }
+      if (frozen && t - st.cut.t0 > 0.35) Sprite.cutin(ctx, W, H, t - st.cut.t0 - 0.35, CUT - 0.35, o.av, st.cut.mv.name, st.cut.mv.col);
       requestAnimationFrame(loop);
     }
 
+    var CUT = 1.25; // 技の動きを見せる0.35秒＋カットイン
+    function drawTrail() {
+      for (var i = 0; i < st.trail.length; i++) {
+        var q = st.trail[i], a = (i + 1) / st.trail.length;
+        ctx.globalAlpha = a * 0.6; ctx.fillStyle = st.tcol; var w = Math.max(2, Math.round(a * 8)); ctx.fillRect(Math.round(q.x - w / 2), Math.round(q.y - w / 2), w, w);
+      }
+      ctx.globalAlpha = 1;
+    }
     function pop(text, c) { st.pop = { text: text, c: c, t: now() }; }
 
     loop();
@@ -96,7 +112,7 @@
       phase: function () { return st.phase; },
       count: function () { return st.n + st.bonus; },
       start: function () {
-        st.n = 0; st.bonus = 0; st.px = 90; st.pop = null;
+        st.n = 0; st.bonus = 0; st.px = 90; st.pop = null; st.cut = null; st.mvNow = null; st.trail = []; st.tEnd = 0;
         st.ball = { x: 90, y: 40, vx: 0, vy: 0, spin: 0 };
         st.phase = 'play'; prev = now(); st.last = 0;
       },
@@ -104,6 +120,7 @@
       tap: function (side) {
         if (st.phase !== 'play') return;
         var b = st.ball, t = now();
+        if (st.cut && t - st.cut.t0 < CUT + 0.1) return; // 技の演出中はタップしない
         if (t - st.last < 0.18) return; st.last = t; // 連打よけ
         if (b.y < FOOT - zone || b.vy < 0) { st.kick = 0.12; st.pose = 'kick'; st.side = side || 1; return; } // 早すぎ：空ぶり（落とさない）
         var bs = Math.abs(b.x - 90) < 14 ? 0 : (b.x < 90 ? -1 : 1);
@@ -114,8 +131,15 @@
         var drift = Math.min(70, 15 + st.n * 2.2);
         b.vx = (Math.random() * 2 - 1) * drift;
         var mv = MOVES.filter(function (m) { return m.at === st.n && o.level >= m.lv; })[0];
-        if (mv) { st.pose = { 'ももリフト': 'knee', 'ヘディング': 'cheer', 'ヒールリフト': 'heel', 'アラウンド・ザ・ワールド': 'knee' }[mv.name] || 'kick'; if (mv.name === 'アラウンド・ザ・ワールド') st.ring = 1; st.kick = 0.4;
-          st.bonus += mv.bonus; pop(mv.name + (mv.bonus ? ' +' + mv.bonus : ''), GOLD); o.beep && o.beep([523, 784, 1047]); }
+        st.mvNow = null;
+        if (mv) {
+          // 技：一瞬とまって技の動き → カットイン → ボールが技の色の残像を引いて上がる
+          st.mvNow = mv; st.pose = mv.pose; st.kick = 9; if (mv.ring) st.ring = 1.5;
+          b.y = FOOT + mv.y; b.x = st.px + (mv.back ? -6 : st.side * 8) * (mv.pose === 'header' ? 0 : 1);
+          b.vy = -Math.sqrt(2 * g() * Math.max(40, 100 + mv.y));
+          st.cut = { mv: mv, t0: t }; st.tcol = mv.col; st.tEnd = t + CUT + 1.0; st.trail = [];
+          st.bonus += mv.bonus; pop(mv.name + ' +' + mv.bonus, mv.col); o.beep && o.beep([523, 659, 784, 1047, 1319]);
+        }
         else if (perfect) { pop('PERFECT', GOLD); o.beep && o.beep([1047]); }
         else o.beep && o.beep([660]);
       }
