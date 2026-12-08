@@ -11,6 +11,15 @@
     task: { label: '課題', color: '#22B8CF' },
     practice: { label: '練習', color: '#3DDC5A' }
   };
+  // 選手カードの能力。やることの種類ごとに、育つ能力が決まっている
+  var STATS = {
+    smart: { label: 'かしこさ', short: 'SMT', color: '#FFC531' },
+    focus: { label: 'しゅうちゅう', short: 'FOC', color: '#22B8CF' },
+    shoot: { label: 'シュート', short: 'SHT', color: '#E8384F' },
+    stamina: { label: 'スタミナ', short: 'STA', color: '#3DDC5A' },
+    tech: { label: 'テクニック', short: 'TEC', color: '#F08C78' }
+  };
+  var CAT_STATS = { homework: ['smart'], task: ['focus', 'smart'], practice: ['shoot', 'stamina', 'tech'] };
   var DOW = ['日', '月', '火', '水', '木', '金', '土'];
   var DEFAULT_CODES = [
     'きょうのキミはチームのエースだ！',
@@ -26,13 +35,15 @@
   ];
 
   // ---- ドット絵（12×12）----
-  var PAL = { '.': 'transparent', H: '#3B2416', S: '#F2B48C', E: '#111111', W: '#FFFFFF', M: '#8A1F2B', T: '#FF5C7A', C: '#FF8A7A', B: '#E8384F' };
+  var PAL = { '.': 'transparent', H: '#3B2416', S: '#F2B48C', E: '#111111', W: '#FFFFFF', M: '#8A1F2B', T: '#FF5C7A', C: '#FF8A7A', B: '#E8384F', Y: '#FFC531', O: '#C98A00', K: '#000000', G: '#3DDC5A' };
   var KID = ['...HHHHHH...', '..HHHHHHHH..', '.HHHHHHHHHH.', '.BBBBBBBBBB.', '.SSSSSSSSSS.', '.SSESSSSESS.', '.SSESSSSESS.', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '..SSMMMMSS..', '...SSSSSS...', '....SSSS....'];
   var DADS = [
     ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', 'SSWWSSSSWWSS', 'SSEWSSSSWESS', '.SSSSSSSSSS.', '.SCSSSSSSCS.', '.SSMMMMMMSS.', '..SSSTTSSS..', '...SSTTSS...'],
     ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', 'SWWWSSSSWWWS', 'SWWESSSSEWWS', '.SSSSSSSSSS.', '.SSSSSSSSSS.', '.SSSSMMSSSS.', '..SSSMMSSS..', '...SSSSSS...'],
     ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', 'SSSSSSSSSSSS', 'SEEESSSSEEES', 'SSSSSSSSSSSS', 'SSSSSSSSSSSS', 'CCCSSSSSSCCC', 'CCCSSMMSSCCC', '.SSSSSSSSSS.', '...SSSSSS...']
   ];
+  var DAD_PLAIN = ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HSSSSSSSSH.', '.SSSSSSSSSS.', '.SSESSSSESS.', '.SSESSSSESS.', '.SSSSSSSSSS.', '.SSSSSSSSSS.', '..SSMMMMSS..', '...SSSSSS...', '....SSSS....'];
+  var TROPHY = ['............', '.YYYYYYYYYY.', 'YYYYYYYYYYYY', 'Y.YYYYYYYY.Y', 'Y.YYYYYYYY.Y', '.YYYYYYYYYY.', '..YYYYYYYY..', '....YYYY....', '.....YY.....', '....OOOO....', '...OOOOOO...', '............'];
   var FACE_BG = ['#22B8CF', '#FFC531', '#F08C78'];
 
   function faceHTML(rows) {
@@ -41,63 +52,168 @@
     return s;
   }
 
-  // ---- 保存と読み込み ----
-  function todayStr(d) {
-    d = d || new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
+  // ---- 日付の道具 ----
+  function ds(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function todayStr() { return ds(new Date()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ds(d); }
+  function mondayOf(s) { var d = parse(s); var w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return ds(d); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // ---- 保存と読み込み ----
   function defaults() {
     return {
+      v: 2,
       tasks: [
-        { id: uid(), title: '算数ドリル', cat: 'homework', repeat: 'daily', days: [], date: '' },
-        { id: uid(), title: '漢字ノート 1ページ', cat: 'homework', repeat: 'daily', days: [], date: '' },
-        { id: uid(), title: 'リフティング 50回', cat: 'practice', repeat: 'daily', days: [], date: '' },
-        { id: uid(), title: '走り込み 15分', cat: 'practice', repeat: 'days', days: [1, 3, 5], date: '' }
+        { id: uid(), title: '算数ドリル', cat: 'homework', stat: 'smart', mins: 20, repeat: 'daily', days: [], date: '' },
+        { id: uid(), title: '漢字ノート 1ページ', cat: 'homework', stat: 'smart', mins: 15, repeat: 'daily', days: [], date: '' },
+        { id: uid(), title: 'リフティング 50回', cat: 'practice', stat: 'tech', mins: 10, repeat: 'daily', days: [], date: '' },
+        { id: uid(), title: '走り込み 15分', cat: 'practice', stat: 'stamina', mins: 15, repeat: 'days', days: [1, 3, 5], date: '' }
       ],
-      log: {},          // { '2026-12-08': [クリアしたやることのid, ...] }
+      days: {},         // { '2026-12-08': { planned: 3, done: { id: {title, cat, stat, mins} } } }
       collection: [],   // [{ date, msg, face }]
       codes: DEFAULT_CODES.slice(),
-      totalClears: 0,
+      achievements: [], // できるようになったこと [{ id, date, text }]
+      msgs: [],         // パパからのメッセージ [{ id, date, text, read }]
+      rewards: [],      // ごほうび [{ id, level, text }]
+      seenLevel: 1,
+      name: 'PLAYER 1',
+      pin: '',
       sound: true
     };
+  }
+  function migrate(d) {
+    // 1つ前の形（log: { 日付: [id...] }）から引っ越し
+    if (d.log && !d.days) {
+      d.days = {};
+      Object.keys(d.log).forEach(function (date) {
+        var done = {};
+        (d.log[date] || []).forEach(function (id) {
+          var t = (d.tasks || []).filter(function (k) { return k.id === id; })[0];
+          done[id] = t ? { title: t.title, cat: t.cat, stat: t.stat || CAT_STATS[t.cat][0], mins: t.mins || 0 } : { title: '', cat: 'task', stat: 'focus', mins: 0 };
+        });
+        d.days[date] = { planned: (d.log[date] || []).length, done: done };
+      });
+      delete d.log; delete d.totalClears;
+    }
+    (d.tasks || []).forEach(function (t) { if (!t.stat) t.stat = CAT_STATS[t.cat] ? CAT_STATS[t.cat][0] : 'focus'; if (t.mins == null) t.mins = 0; });
+    return d;
   }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return defaults();
-      var d = JSON.parse(raw);
+      var d = migrate(JSON.parse(raw));
       var base = defaults();
       Object.keys(base).forEach(function (k) { if (d[k] === undefined) d[k] = base[k]; });
+      d.v = 2;
       return d;
     } catch (e) { return defaults(); }
   }
   var S = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 容量不足など */ } }
-
-  // ブラウザに「消さないでね」とお願いする（ホーム画面に追加すると効きやすい）
   if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 
   // ---- 今日のクエスト ----
-  function todays() {
-    var t = todayStr(), dow = new Date().getDay();
+  function plannedOn(dateStr) {
+    var dow = parse(dateStr).getDay();
     return S.tasks.filter(function (k) {
       if (k.repeat === 'daily') return true;
       if (k.repeat === 'days') return k.days.indexOf(dow) >= 0;
-      if (k.repeat === 'once') return k.date === t;
+      if (k.repeat === 'once') return k.date === dateStr;
       return false;
     });
   }
-  function doneList() { return S.log[todayStr()] || []; }
+  function todays() { return plannedOn(todayStr()); }
+  function dayRec(date) {
+    if (!S.days[date]) S.days[date] = { planned: 0, done: {} };
+    return S.days[date];
+  }
+  function doneIds(date) { return Object.keys((S.days[date] || { done: {} }).done); }
+  function notePlanned() {
+    var t = todayStr(), n = todays().length, r = dayRec(t);
+    if (r.planned !== n) { r.planned = n; save(); }
+  }
 
+  // ---- 集計（機能2・3）----
+  function allDone() {
+    var out = [];
+    Object.keys(S.days).forEach(function (date) {
+      var dn = S.days[date].done;
+      Object.keys(dn).forEach(function (id) { out.push({ date: date, rec: dn[id] }); });
+    });
+    return out;
+  }
+  function totals() {
+    var list = allDone(), mins = 0, stats = { smart: 0, focus: 0, shoot: 0, stamina: 0, tech: 0 }, cats = { homework: 0, task: 0, practice: 0 };
+    list.forEach(function (x) {
+      mins += Number(x.rec.mins) || 0;
+      if (stats[x.rec.stat] != null) stats[x.rec.stat] += 1;
+      if (cats[x.rec.cat] != null) cats[x.rec.cat] += 1;
+    });
+    return { clears: list.length, mins: mins, stats: stats, cats: cats };
+  }
+  function activeDays() { return Object.keys(S.days).filter(function (d) { return Object.keys(S.days[d].done).length > 0; }).sort(); }
+  function streaks() {
+    var act = activeDays(), set = {};
+    act.forEach(function (d) { set[d] = 1; });
+    var best = 0, run = 0, prev = null;
+    act.forEach(function (d) { run = (prev && addDays(prev, 1) === d) ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+    var t = todayStr(), cur = 0, start = set[t] ? t : addDays(t, -1);
+    while (set[start]) { cur++; start = addDays(start, -1); }
+    var last = act.length ? act[act.length - 1] : null;
+    var comeback = !!last && !set[t] && last < addDays(t, -1); // 2日以上あいた
+    return { current: cur, best: best, days: act.length, last: last, comeback: comeback };
+  }
+  function levelOf(clears) { return Math.floor(clears / 10) + 1; }
+
+  // 1週間＝1試合（月曜〜日曜）。達成率でゴール数が決まる
+  var RIVAL = 2;
+  function matchOf(monday) {
+    var planned = 0, done = 0, t = todayStr();
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
+      if (d > t) break;
+      var r = S.days[d];
+      var dn = r ? Object.keys(r.done).length : 0;
+      var pl = r && r.planned ? r.planned : (d === t ? todays().length : dn);
+      planned += Math.max(pl, dn); done += dn;
+    }
+    var rate = planned ? done / planned : 0;
+    var goals = Math.round(rate * 5);
+    var res = goals > RIVAL ? 'WIN' : goals === RIVAL ? 'DRAW' : 'LOSE';
+    return { monday: monday, planned: planned, done: done, rate: rate, goals: goals, rival: RIVAL, res: res };
+  }
+
+  // バッジ
+  function badges() {
+    var tt = totals(), st = streaks(), wins = 0, t = todayStr(), mon = mondayOf(t);
+    for (var w = 1; w <= 26; w++) { var m = matchOf(addDays(mon, -7 * w)); if (m.planned && m.res === 'WIN') wins++; }
+    var list = [
+      ['FIRST', 'はじめてのクリア', tt.clears >= 1],
+      ['3DAYS', '3日つづけた', st.best >= 3],
+      ['7DAYS', '7日つづけた', st.best >= 7],
+      ['14DAYS', '14日つづけた', st.best >= 14],
+      ['30DAYS', '30日つづけた', st.best >= 30],
+      ['30', 'クリア30回', tt.clears >= 30],
+      ['100', 'クリア100回', tt.clears >= 100],
+      ['300', 'クリア300回', tt.clears >= 300],
+      ['WIN!', 'はじめてのYOU WIN', S.collection.length >= 1],
+      ['BOX10', 'コレクション10こ', S.collection.length >= 10],
+      ['MATCH', '試合に勝った', wins >= 1],
+      ['5HR', '合計5時間', tt.mins >= 300]
+    ];
+    return list.map(function (b) { return { code: b[0], label: b[1], got: b[2] }; });
+  }
+
+  // ---- 暗号 ----
   function dayNumber() { var d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
   function todaysCode() {
     var list = (S.codes || []).filter(function (c) { return c.trim(); });
     if (!list.length) list = DEFAULT_CODES;
     return list[dayNumber() % list.length].trim();
   }
-  // 日付から決まる「文字が見える順番」
   function revealOrder(n) {
     var a = [], seed = dayNumber() * 9301 + 49297;
     for (var i = 0; i < n; i++) a.push(i);
@@ -105,7 +221,7 @@
     return a;
   }
 
-  // ---- 音（ピコピコ音。外部ファイルなし）----
+  // ---- 音 ----
   var actx = null;
   function beep(notes) {
     if (!S.sound) return;
@@ -121,36 +237,43 @@
     } catch (e) { /* 音が出せない環境では何もしない */ }
   }
 
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-
   // ---- 画面 ----
   var tab = 'quest';
   var screen = document.getElementById('screen');
   var pop = document.getElementById('pop');
+  var pinOk = false;
 
   function render() {
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
-    if (tab === 'quest') screen.innerHTML = questHTML();
+    if (tab === 'quest') { notePlanned(); screen.innerHTML = questHTML(); }
+    else if (tab === 'record') screen.innerHTML = recordHTML();
+    else if (tab === 'card') screen.innerHTML = cardHTML();
     else if (tab === 'box') screen.innerHTML = boxHTML();
-    else if (tab === 'study') screen.innerHTML = studyHTML();
+    else if (tab === 'pin') screen.innerHTML = pinHTML();
     else if (tab === 'manage') screen.innerHTML = manageHTML();
   }
 
-  function questHTML() {
-    var list = todays(), done = doneList();
-    var doneCount = list.filter(function (k) { return done.indexOf(k.id) >= 0; }).length;
-    var level = Math.floor(S.totalClears / 10) + 1, xp = S.totalClears % 10;
-    var d = new Date();
-    var h = '';
-    h += '<header class="hud"><div class="face" role="img" aria-label="プレイヤー">' + faceHTML(KID) + '</div>';
-    h += '<div class="hud-main"><div class="row"><span class="pix" style="font-size:11px;color:var(--yellow)">PLAYER 1</span>';
-    h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div>';
-    h += '<div class="xp">';
+  function hudHTML() {
+    var tt = totals(), level = levelOf(tt.clears), xp = tt.clears % 10, d = new Date();
+    var h = '<header class="hud"><div class="face" role="img" aria-label="プレイヤー">' + faceHTML(KID) + '</div>';
+    h += '<div class="hud-main"><div class="row"><span class="pix" style="font-size:11px;color:var(--yellow)">' + esc(S.name || 'PLAYER 1') + '</span>';
+    h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div><div class="xp">';
     for (var i = 0; i < 10; i++) h += '<i class="' + (i < xp ? 'on' : '') + '"></i>';
     h += '</div><div class="row"><span class="small">' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + DOW[d.getDay()] + '）</span>';
     h += '<button class="gear" data-act="manage">パパ用</button></div></div></header>';
+    return h;
+  }
 
-    // 暗号
+  function questHTML() {
+    var list = todays(), done = doneIds(todayStr());
+    var doneCount = list.filter(function (k) { return done.indexOf(k.id) >= 0; }).length;
+    var h = hudHTML();
+    var st = streaks();
+    if (st.comeback && !doneCount) {
+      h += '<div class="notice">おかえり！ また始めよう。<br><span class="small">これまでの記録（合計 ' + totals().clears + ' 回）はちゃんと残ってるよ</span></div>';
+    } else if (st.current >= 2) {
+      h += '<div class="notice small-notice"><span class="pix" style="font-size:10px;color:var(--green)">' + st.current + ' DAYS</span>　' + st.current + '日つづけてるよ！</div>';
+    }
     var msg = Array.from(todaysCode());
     var showN = list.length ? Math.round(msg.length * doneCount / list.length) : 0;
     var order = revealOrder(msg.length).slice(0, showN);
@@ -163,21 +286,137 @@
       else h += '<span class="hide" style="background:' + blocks[idx % blocks.length] + '">' + fakes[(idx * 7) % fakes.length] + '</span>';
     });
     h += '</div><span class="small" style="color:#9FD9AE">パパからの暗号。クエストをクリアすると少しずつ読める</span></section>';
-
     h += '<div class="row"><span class="pix" style="font-size:12px">TODAY\'S QUEST</span><span class="pix" style="font-size:11px;color:var(--yellow)">' + doneCount + '/' + list.length + '</span></div>';
     if (!list.length) {
       h += '<div class="empty">今日のクエストはまだないよ。<br>パパに登録してもらおう</div>';
     } else {
       h += '<div class="quests">';
       list.forEach(function (k) {
-        var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task;
+        var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
         h += '<button class="quest' + (isDone ? ' done' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
         h += '<span class="tag" style="color:' + (isDone ? 'var(--muted)' : c.color) + '">' + c.label + '</span>';
-        h += '<span class="name">' + esc(k.title) + '</span><span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '') + '</span></span>';
+        h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
     }
+    // 今週の試合
+    var m = matchOf(mondayOf(todayStr()));
+    h += '<button class="matchbar" data-act="go-card"><span class="pix" style="font-size:9px;color:var(--muted)">THIS WEEK</span>';
+    h += '<span class="pix score">YOU ' + m.goals + ' - ' + m.rival + ' CPU</span></button>';
+    return h;
+  }
+
+  // ---- 機能2：きろく ----
+  var calMonth = null;
+  function recordHTML() {
+    var tt = totals(), st = streaks(), t = todayStr();
+    var h = '<h1 class="title-banner" style="background:var(--cyan);color:#000;text-shadow:none">RECORD</h1>';
+    h += '<div class="stats3">';
+    h += '<div class="stat"><span class="pix big" style="color:var(--green)">' + st.current + '</span><span>つづけた日数</span><span class="small">さいこう ' + st.best + '日</span></div>';
+    h += '<div class="stat"><span class="pix big" style="color:var(--yellow)">' + tt.clears + '</span><span>合計クリア</span><span class="small">' + st.days + '日やった</span></div>';
+    h += '<div class="stat"><span class="pix big" style="color:var(--salmon)">' + (Math.floor(tt.mins / 60)) + '<small>h</small>' + (tt.mins % 60) + '<small>m</small></span><span>合計時間</span><span class="small">目安の時間</span></div>';
+    h += '</div>';
+    if (st.comeback) h += '<p class="note">少し休んだ日があってもだいじょうぶ。合計の記録は消えないよ。また始めよう！</p>';
+
+    // 7日グラフ
+    var bars = [], max = 1;
+    for (var i = 6; i >= 0; i--) { var d = addDays(t, -i); var n = doneIds(d).length; bars.push({ d: d, n: n }); max = Math.max(max, n); }
+    h += '<section class="panel"><h2>この7日間</h2><div class="bars">';
+    bars.forEach(function (b) {
+      var pd = parse(b.d);
+      h += '<div class="vbar"><span class="pix n">' + (b.n || '') + '</span><i style="height:' + Math.round(b.n / max * 100) + '%"></i><span class="small">' + DOW[pd.getDay()] + '</span></div>';
+    });
+    h += '</div></section>';
+
+    // カレンダー
+    var base = calMonth ? parse(calMonth + '-01') : parse(t.slice(0, 7) + '-01');
+    var y = base.getFullYear(), mo = base.getMonth();
+    var first = new Date(y, mo, 1), daysIn = new Date(y, mo + 1, 0).getDate();
+    h += '<section class="panel"><div class="row"><button class="chip" data-act="cal" data-v="-1" aria-label="前の月">◀</button><h2>' + y + '年' + (mo + 1) + '月</h2><button class="chip" data-act="cal" data-v="1" aria-label="次の月">▶</button></div>';
+    h += '<div class="cal">';
+    DOW.forEach(function (w) { h += '<span class="dow small">' + w + '</span>'; });
+    for (var b0 = 0; b0 < first.getDay(); b0++) h += '<span></span>';
+    for (var day = 1; day <= daysIn; day++) {
+      var key = ds(new Date(y, mo, day)), r = S.days[key], n2 = r ? Object.keys(r.done).length : 0, pl = r ? Math.max(r.planned, n2) : 0;
+      var cls = n2 === 0 ? '' : (pl && n2 >= pl ? 'full' : 'part');
+      h += '<span class="cell ' + cls + (key === t ? ' today' : '') + '">' + day + '</span>';
+    }
+    h += '</div><p class="note"><i class="key full"></i>ぜんぶクリア　<i class="key part"></i>いくつかクリア</p></section>';
+
+    // 種類ごと
+    h += '<section class="panel"><h2>しゅるいべつ</h2>';
+    Object.keys(CATS).forEach(function (c) {
+      h += '<div class="row"><span>' + CATS[c].label + '</span><span class="pix" style="font-size:11px;color:' + CATS[c].color + '">' + tt.cats[c] + '回</span></div>';
+    });
+    h += '</section>';
+
+    // できるようになったことリスト
+    h += '<section class="panel"><h2>できるようになったこと</h2>';
+    h += '<div class="addrow"><input id="f-ach" maxlength="40" placeholder="れい：リフティング50回できた"><button class="btn mini" data-act="ach-add">追加</button></div>';
+    if (!S.achievements.length) h += '<p class="note">できるようになったことを書いておこう。あとで見返すと、成長がわかるよ。</p>';
+    S.achievements.slice().reverse().forEach(function (a) {
+      h += '<div class="item"><span class="pix" style="font-size:9px;color:var(--yellow)">' + esc(a.date.slice(5).replace('-', '/')) + '</span><span class="name">' + esc(a.text) + '</span>';
+      h += '<button class="del' + (sure === a.id ? ' sure' : '') + '" data-act="ach-del" data-id="' + a.id + '">' + (sure === a.id ? 'ほんとに消す' : '消す') + '</button></div>';
+    });
+    h += '</section>';
+    h += '<div class="crt small-crt"><span class="pix" style="font-size:11px">STUDY MODE</span><span>わからない所を写真で教えてくれる「家庭教師モード」を準備中！</span></div>';
+    return h;
+  }
+
+  // ---- 機能3：選手カード ----
+  function cardHTML() {
+    var tt = totals(), level = levelOf(tt.clears), st = streaks();
+    var maxStat = Math.max(10, Math.max.apply(null, Object.keys(tt.stats).map(function (k) { return tt.stats[k]; })));
+    var h = '<div class="pcard"><div class="pcard-top"><div><span class="pix ovr">' + level + '</span><span class="pix" style="font-size:9px;display:block">LEVEL</span></div>';
+    h += '<div class="face big" role="img" aria-label="プレイヤー">' + faceHTML(KID) + '</div></div>';
+    h += '<div class="pcard-name pix">' + esc(S.name || 'PLAYER 1') + '</div>';
+    h += '<div class="xp" style="margin:0 12px">';
+    for (var i = 0; i < 10; i++) h += '<i class="' + (i < tt.clears % 10 ? 'on' : '') + '"></i>';
+    h += '</div><span class="small" style="text-align:center;color:#000">つぎのレベルまで あと ' + (10 - tt.clears % 10) + ' クリア</span>';
+    h += '<div class="pstats">';
+    Object.keys(STATS).forEach(function (k) {
+      var v = tt.stats[k];
+      h += '<div class="pstat"><span class="pix lab">' + STATS[k].short + '</span><span class="jp">' + STATS[k].label + '</span><span class="meter"><i style="width:' + Math.round(v / maxStat * 100) + '%;background:' + STATS[k].color + '"></i></span><span class="pix val">' + v + '</span></div>';
+    });
+    h += '</div></div>';
+
+    // 今週の試合
+    var mon = mondayOf(todayStr()), m = matchOf(mon);
+    h += '<section class="panel match"><h2>今週の試合（月〜日）</h2>';
+    h += '<div class="scoreboard"><div><span class="pix" style="font-size:10px">YOU</span><span class="pix big">' + m.goals + '</span></div><span class="pix">-</span><div><span class="pix" style="font-size:10px">CPU</span><span class="pix big">' + m.rival + '</span></div></div>';
+    h += '<p class="note" style="text-align:center">達成率 ' + Math.round(m.rate * 100) + '%（' + m.done + '/' + m.planned + '）。達成率が高いほどゴールが決まる！<br>3点以上で勝ち</p>';
+    var past = '', lost = false;
+    for (var w = 1; w <= 4; w++) {
+      var pm = matchOf(addDays(mon, -7 * w));
+      if (!pm.planned) continue;
+      if (pm.res === 'LOSE') lost = true;
+      var col = pm.res === 'WIN' ? 'var(--green)' : pm.res === 'DRAW' ? 'var(--yellow)' : 'var(--muted)';
+      past += '<div class="row"><span class="small">' + pm.monday.slice(5).replace('-', '/') + 'の週</span><span class="pix" style="font-size:10px;color:' + col + '">' + pm.res + ' ' + pm.goals + '-' + pm.rival + '</span></div>';
+    }
+    if (past) h += '<div class="past">' + past + '</div>' + (lost ? '<p class="note">負けた週は、次の試合でとりかえそう！</p>' : '');
+    h += '</section>';
+
+    // ごほうび（トロフィー）
+    h += '<section class="panel"><h2>ごほうび・トロフィー</h2>';
+    var rw = S.rewards.slice().sort(function (a, b) { return a.level - b.level; });
+    if (!rw.length) h += '<p class="note">パパがごほうびを決めると、ここに出るよ。</p>';
+    rw.forEach(function (r) {
+      var got = level >= r.level;
+      h += '<div class="reward' + (got ? ' got' : '') + '"><div class="face tiny">' + faceHTML(got ? TROPHY : TROPHY.map(function (row) { return row.replace(/[YO]/g, '.'); })) + '</div>';
+      h += '<div class="name"><span class="pix" style="font-size:9px;color:' + (got ? 'var(--yellow)' : 'var(--muted)') + '">LV ' + r.level + '</span><br>' + esc(r.text) + '</div>';
+      h += '<span class="small">' + (got ? 'たっせい！' : 'あと' + Math.max(0, (r.level - 1) * 10 - tt.clears) + 'クリア') + '</span></div>';
+    });
+    h += '</section>';
+
+    // バッジ
+    var bs = badges();
+    h += '<section class="panel"><h2>バッジ（' + bs.filter(function (b) { return b.got; }).length + '/' + bs.length + '）</h2><div class="badges">';
+    bs.forEach(function (b) {
+      h += '<div class="badge' + (b.got ? ' got' : '') + '"><span class="pix">' + (b.got ? b.code : '???') + '</span><span class="small">' + b.label + '</span></div>';
+    });
+    h += '</div></section>';
     return h;
   }
 
@@ -193,29 +432,66 @@
         var bg = FACE_BG[it.face % 3];
         h += '<div class="tile" style="background:' + bg + '"><div class="pic"><div class="face" role="img" aria-label="パパの変顔">' + faceHTML(DADS[it.face % 3]) + '</div></div>';
         h += '<div class="cap"><span class="pix" style="color:' + bg + '">' + esc(it.date.slice(5).replace('-', '/')) + '</span><span>' + esc(it.msg) + '</span></div></div>';
-      } else {
-        h += '<div class="tile lock">???</div>';
-      }
+      } else h += '<div class="tile lock">???</div>';
     }
     h += '</div>';
     if (!items.length) h += '<p class="note">その日のクエストを全部クリアすると、暗号とパパの変顔がここにたまっていくよ。</p>';
+    if (S.msgs.length) {
+      h += '<section class="panel"><h2>パパからのメッセージ</h2>';
+      S.msgs.slice().reverse().forEach(function (m) {
+        h += '<div class="item"><span class="pix" style="font-size:9px;color:var(--salmon)">' + esc(m.date.slice(5).replace('-', '/')) + '</span><span class="name">' + esc(m.text) + '</span></div>';
+      });
+      h += '</section>';
+    }
     return h;
   }
 
-  function studyHTML() {
-    return '<div class="crt"><div class="row"><span class="pix" style="font-size:16px">STUDY MODE</span><span class="pix" style="font-size:9px;background:#5CFF8F;color:#04210F;padding:5px 6px">COMING SOON</span></div>' +
-      '<span style="font-size:18px">わからない問題をうつして教えてもらう、声で質問する、わからなかった所をためてテストにする…</span>' +
-      '<span>そんな「べんきょうモード」を準備中！</span></div>';
+  // ---- 機能4：パパ用 ----
+  var pinBuf = '';
+  function pinHTML() {
+    var h = '<h1 class="title-banner" style="background:var(--salmon);color:#000;text-shadow:none">PAPA ONLY</h1>';
+    h += '<p style="text-align:center">パパ用の番号（4けた）を入れてね</p>';
+    h += '<div class="pin-dots">';
+    for (var i = 0; i < 4; i++) h += '<i class="' + (i < pinBuf.length ? 'on' : '') + '"></i>';
+    h += '</div><div class="keypad">';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '←'].forEach(function (k) { h += '<button class="btn sub" data-act="pin" data-v="' + k + '">' + k + '</button>'; });
+    h += '</div><button class="btn sub" data-act="back">もどる</button>';
+    return h;
   }
 
-  var form = { title: '', cat: 'homework', repeat: 'daily', days: [], sure: '' };
+  var form = { title: '', cat: 'homework', stat: 'smart', mins: '', repeat: 'daily', days: [] };
+  var sure = '';
   function manageHTML() {
+    var tt = totals(), st = streaks(), m = matchOf(mondayOf(todayStr()));
     var h = '<h1 class="title-banner" style="background:var(--salmon);color:#000;text-shadow:none">PAPA MENU</h1>';
+
+    // 確認
+    h += '<section class="panel"><h2>がんばりの確認</h2>';
+    h += '<div class="row"><span>今日</span><span>' + doneIds(todayStr()).length + ' / ' + todays().length + ' クリア</span></div>';
+    h += '<div class="row"><span>つづけた日数</span><span>' + st.current + '日（さいこう ' + st.best + '日）</span></div>';
+    h += '<div class="row"><span>合計クリア / 合計時間</span><span>' + tt.clears + '回 / ' + Math.floor(tt.mins / 60) + '時間' + (tt.mins % 60) + '分</span></div>';
+    h += '<div class="row"><span>今週の試合</span><span>' + m.goals + ' - ' + m.rival + '（達成率 ' + Math.round(m.rate * 100) + '%）</span></div>';
+    h += '<div class="row"><span>レベル</span><span>' + levelOf(tt.clears) + '</span></div></section>';
+
+    // ほめるメッセージ
+    h += '<section class="panel"><h2>ほめるメッセージを送る</h2>';
+    h += '<p class="note">次に息子さんがアプリを開いたとき、PAPA.EXEの窓で表示されます。</p>';
+    h += '<label class="field"><textarea id="f-msg" rows="3" maxlength="120" placeholder="れい：きょうの練習、見てたぞ！ナイスシュート！"></textarea></label>';
+    h += '<button class="btn" data-act="msg">メッセージを送る</button>';
+    var unread = S.msgs.filter(function (x) { return !x.read; }).length;
+    if (unread) h += '<p class="note">まだ読まれていないメッセージ：' + unread + '件</p>';
+    h += '</section>';
+
+    // やること追加
     h += '<section class="panel"><h2>やることを追加</h2>';
     h += '<label class="field">なにをする？<input id="f-title" maxlength="30" placeholder="れい：算数ドリル p.24" value="' + esc(form.title) + '"></label>';
     h += '<div class="field">しゅるい<div class="chips">';
     Object.keys(CATS).forEach(function (c) { h += '<button class="chip' + (form.cat === c ? ' on' : '') + '" data-act="cat" data-v="' + c + '">' + CATS[c].label + '</button>'; });
-    h += '</div></div><div class="field">いつやる？<div class="chips">';
+    h += '</div></div><div class="field">育つ能力<div class="chips">';
+    CAT_STATS[form.cat].forEach(function (s) { h += '<button class="chip' + (form.stat === s ? ' on' : '') + '" data-act="stat" data-v="' + s + '">' + STATS[s].label + '</button>'; });
+    h += '</div></div>';
+    h += '<label class="field">目安の時間（分・なくてもOK）<input id="f-mins" inputmode="numeric" maxlength="3" placeholder="れい：15" value="' + esc(form.mins) + '"></label>';
+    h += '<div class="field">いつやる？<div class="chips">';
     [['daily', '毎日'], ['days', '曜日をえらぶ'], ['once', '今日だけ']].forEach(function (r) { h += '<button class="chip' + (form.repeat === r[0] ? ' on' : '') + '" data-act="rep" data-v="' + r[0] + '">' + r[1] + '</button>'; });
     h += '</div>';
     if (form.repeat === 'days') {
@@ -229,8 +505,19 @@
     if (!S.tasks.length) h += '<p class="note">まだありません。</p>';
     S.tasks.forEach(function (k) {
       var when = k.repeat === 'daily' ? '毎日' : k.repeat === 'once' ? k.date.slice(5).replace('-', '/') + 'だけ' : k.days.map(function (i) { return DOW[i]; }).join('・');
-      h += '<div class="item"><span class="name">' + esc(k.title) + '<br><span class="small">' + (CATS[k.cat] || CATS.task).label + '　' + when + '</span></span>';
-      h += '<button class="del' + (form.sure === k.id ? ' sure' : '') + '" data-act="del" data-id="' + k.id + '">' + (form.sure === k.id ? 'ほんとに消す' : '消す') + '</button></div>';
+      h += '<div class="item"><span class="name">' + esc(k.title) + '<br><span class="small">' + (CATS[k.cat] || CATS.task).label + '・' + (STATS[k.stat] || STATS.focus).label + '　' + when + (k.mins ? '　' + k.mins + '分' : '') + '</span></span>';
+      h += '<button class="del' + (sure === k.id ? ' sure' : '') + '" data-act="del" data-id="' + k.id + '">' + (sure === k.id ? 'ほんとに消す' : '消す') + '</button></div>';
+    });
+    h += '<p class="note">消しても、これまでのクリアの記録は消えません。</p></section>';
+
+    // ごほうび
+    h += '<section class="panel"><h2>ごほうびの設定</h2>';
+    h += '<p class="note">レベルが上がったときのごほうびを決めます。息子さんの「せんしゅ」画面にトロフィーとして出ます。</p>';
+    h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="3" placeholder="LV" style="width:70px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
+    h += '<button class="btn" data-act="rw-add">ごほうびを追加</button>';
+    S.rewards.slice().sort(function (a, b) { return a.level - b.level; }).forEach(function (r) {
+      h += '<div class="item"><span class="pix" style="font-size:9px;color:var(--yellow)">LV' + r.level + '</span><span class="name">' + esc(r.text) + '</span>';
+      h += '<button class="del' + (sure === r.id ? ' sure' : '') + '" data-act="rw-del" data-id="' + r.id + '">' + (sure === r.id ? 'ほんとに消す' : '消す') + '</button></div>';
     });
     h += '</section>';
 
@@ -240,6 +527,10 @@
     h += '<button class="btn" data-act="codes">暗号を保存</button></section>';
 
     h += '<section class="panel"><h2>その他</h2>';
+    h += '<label class="field">選手の名前（ローマ字がかっこいい）<input id="f-name" maxlength="12" value="' + esc(S.name || '') + '"></label>';
+    h += '<button class="btn sub" data-act="name">名前を保存</button>';
+    h += '<label class="field">パパ用の番号（4けた。空にするとカギなし）<input id="f-pin" inputmode="numeric" maxlength="4" value="' + esc(S.pin || '') + '"></label>';
+    h += '<button class="btn sub" data-act="setpin">番号を保存</button>';
     h += '<button class="btn sub" data-act="sound">クリア音：' + (S.sound ? 'ON' : 'OFF') + '</button>';
     h += '<p class="note">記録はこのiPhoneの中だけに保存されます。インターネットには送りません。<br>Safariの「履歴とWebサイトデータを消去」をすると記録も消えるので注意してください。</p></section>';
     h += '<button class="btn sub" data-act="back">もどる</button>';
@@ -248,93 +539,144 @@
 
   // ---- ポップアップ ----
   var popFace = 0;
-  function showPop(isWin, left) {
+  function openPop(h, notes) { pop.innerHTML = h; pop.hidden = false; if (notes) beep(notes); }
+  function showPop(isWin, left, levelUp) {
     popFace = (popFace + 1) % 3;
-    var h = '';
-    if (isWin) h += '<div class="banner win">YOU WIN!!!</div>';
-    else h += '<div class="banner bonus">BONUS!</div>';
+    var h = isWin ? '<div class="banner win">YOU WIN!!!</div>' : '<div class="banner bonus">BONUS!</div>';
     h += '<div class="win98"><div class="bar"><i></i><i></i><i></i><b>PAPA.EXE</b></div><div class="body">';
     h += '<div class="face" style="background:' + FACE_BG[popFace] + '" role="img" aria-label="パパの変顔">' + faceHTML(DADS[popFace]) + '</div>';
     h += '<span style="font-size:17px">' + (isWin ? '暗号ぜんぶ解けた！<br>コレクションに入ったよ' : '暗号が少し解けた！<br>あと ' + left + ' クエスト') + '</span>';
     h += '<span class="okbtn">[ OK ]</span></div></div>';
-    if (isWin) h += '<div class="banner lvl">ALL CLEAR!!</div>';
-    pop.innerHTML = h;
-    pop.hidden = false;
-    beep(isWin ? [523, 659, 784, 1047, 784, 1047] : [660, 880, 1320]);
+    if (levelUp) h += '<div class="banner lvl">LEVEL UP!! LV' + levelUp + '</div>';
+    openPop(h, levelUp ? [523, 659, 784, 1047, 1319, 1568] : isWin ? [523, 659, 784, 1047, 784, 1047] : [660, 880, 1320]);
   }
-  pop.addEventListener('click', function () { pop.hidden = true; pop.innerHTML = ''; });
+  function showMessage(m) {
+    var h = '<div class="banner bonus" style="background:var(--salmon);color:#000;text-shadow:none;font-size:18px">MESSAGE</div>';
+    h += '<div class="win98"><div class="bar"><i></i><i></i><i></i><b>PAPA.EXE</b></div><div class="body">';
+    h += '<div class="face" style="background:#22B8CF;animation:none" role="img" aria-label="パパ">' + faceHTML(DAD_PLAIN) + '</div>';
+    h += '<span style="font-size:17px;line-height:1.5">' + esc(m.text) + '</span><span class="small" style="color:#6B6455">パパより</span>';
+    h += '<span class="okbtn">[ OK ]</span></div></div>';
+    openPop(h, [784, 988, 1175]);
+  }
+  pop.addEventListener('click', function () {
+    pop.hidden = true; pop.innerHTML = '';
+    setTimeout(checkMessages, 200);
+  });
+  function checkMessages() {
+    if (tab !== 'quest' || !pop.hidden) return;
+    var m = S.msgs.filter(function (x) { return !x.read; })[0];
+    if (!m) return;
+    m.read = true; save();
+    showMessage(m);
+  }
 
   // ---- 操作 ----
   function toggle(id) {
-    var t = todayStr();
-    var done = (S.log[t] || []).slice();
-    var at = done.indexOf(id);
-    if (at >= 0) {
-      done.splice(at, 1);
-      S.totalClears = Math.max(0, S.totalClears - 1);
-      S.log[t] = done; save(); render();
-      return;
-    }
-    done.push(id);
-    S.log[t] = done;
-    S.totalClears += 1;
+    var t = todayStr(), r = dayRec(t);
+    var before = levelOf(totals().clears);
+    if (r.done[id]) { delete r.done[id]; save(); render(); return; }
+    var k = S.tasks.filter(function (x) { return x.id === id; })[0];
+    if (!k) return;
+    r.done[id] = { title: k.title, cat: k.cat, stat: k.stat, mins: Number(k.mins) || 0 };
     var list = todays();
-    var n = list.filter(function (k) { return done.indexOf(k.id) >= 0; }).length;
+    r.planned = list.length;
+    var n = list.filter(function (x) { return r.done[x.id]; }).length;
     var win = n === list.length;
-    if (win && !S.collection.some(function (c) { return c.date === t; })) {
-      S.collection.push({ date: t, msg: todaysCode(), face: (popFace + 1) % 3 });
-    }
+    if (win && !S.collection.some(function (c) { return c.date === t; })) S.collection.push({ date: t, msg: todaysCode(), face: (popFace + 1) % 3 });
+    var after = levelOf(totals().clears), lv = 0;
+    if (after > before && after > (S.seenLevel || 1)) { lv = after; S.seenLevel = after; }
     save(); render();
-    showPop(win, list.length - n);
+    showPop(win, list.length - n, lv);
   }
+
+  function goTab(t) { tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    tab = b.dataset.tab; render(); screen.scrollTop = 0;
+    goTab(b.dataset.tab);
   });
 
   screen.addEventListener('input', function (e) {
     if (e.target.id === 'f-title') form.title = e.target.value;
+    if (e.target.id === 'f-mins') form.mins = e.target.value.replace(/[^0-9]/g, '');
   });
+
+  function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
 
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
     if (act === 'toggle') return toggle(b.dataset.id);
-    if (act === 'manage') { tab = 'manage'; form.sure = ''; render(); screen.scrollTop = 0; return; }
-    if (act === 'back') { tab = 'quest'; render(); return; }
-    if (act === 'cat') form.cat = v;
+    if (act === 'go-card') return goTab('card');
+    if (act === 'manage') { pinBuf = ''; return goTab(S.pin && !pinOk ? 'pin' : 'manage'); }
+    if (act === 'back') { pinOk = false; return goTab('quest'); }
+    if (act === 'pin') {
+      if (v === 'C') pinBuf = ''; else if (v === '←') pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 4) pinBuf += v;
+      if (pinBuf.length === 4) {
+        if (pinBuf === S.pin) { pinOk = true; return goTab('manage'); }
+        pinBuf = '';
+      }
+    }
+    if (act === 'cal') {
+      var cur = calMonth ? parse(calMonth + '-01') : parse(todayStr().slice(0, 7) + '-01');
+      cur.setMonth(cur.getMonth() + Number(v));
+      calMonth = ds(cur).slice(0, 7);
+    }
+    if (act === 'ach-add') {
+      var tx = val('f-ach'); if (!tx) return;
+      S.achievements.push({ id: uid(), date: todayStr(), text: tx }); save(); beep([660, 990]);
+    }
+    if (act === 'ach-del') {
+      if (sure === b.dataset.id) { S.achievements = S.achievements.filter(function (a) { return a.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
+    }
+    if (act === 'cat') { form.cat = v; form.stat = CAT_STATS[v][0]; }
+    if (act === 'stat') form.stat = v;
     if (act === 'rep') form.repeat = v;
     if (act === 'dow') { var i = Number(v), p = form.days.indexOf(i); if (p >= 0) form.days.splice(p, 1); else form.days.push(i); form.days.sort(); }
     if (act === 'add') {
       var title = form.title.trim();
       if (!title) { var inp = document.getElementById('f-title'); if (inp) inp.focus(); return; }
       if (form.repeat === 'days' && !form.days.length) return;
-      S.tasks.push({ id: uid(), title: title, cat: form.cat, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
-      save();
-      form.title = ''; form.days = [];
+      S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
+      save(); form.title = ''; form.mins = ''; form.days = [];
     }
     if (act === 'del') {
-      if (form.sure === b.dataset.id) {
-        S.tasks = S.tasks.filter(function (k) { return k.id !== b.dataset.id; });
-        form.sure = ''; save();
-      } else form.sure = b.dataset.id;
+      if (sure === b.dataset.id) { S.tasks = S.tasks.filter(function (k) { return k.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
+    }
+    if (act === 'msg') {
+      var mt = val('f-msg'); if (!mt) return;
+      S.msgs.push({ id: uid(), date: todayStr(), text: mt, read: false }); save();
+      b.textContent = '送りました'; document.getElementById('f-msg').value = ''; return;
+    }
+    if (act === 'rw-add') {
+      var lv = parseInt(val('f-rlv'), 10), rt = val('f-rtx');
+      if (!lv || lv < 1 || !rt) return;
+      S.rewards.push({ id: uid(), level: lv, text: rt }); save();
+    }
+    if (act === 'rw-del') {
+      if (sure === b.dataset.id) { S.rewards = S.rewards.filter(function (r) { return r.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
     }
     if (act === 'codes') {
-      var ta = document.getElementById('f-codes');
-      S.codes = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 100);
+      S.codes = val('f-codes').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 100);
       save(); b.textContent = '保存しました'; return;
+    }
+    if (act === 'name') { S.name = val('f-name') || 'PLAYER 1'; save(); b.textContent = '保存しました'; return; }
+    if (act === 'setpin') {
+      var pn = val('f-pin');
+      if (pn && !/^\d{4}$/.test(pn)) { b.textContent = '4けたの数字にしてね'; return; }
+      S.pin = pn; save(); b.textContent = pn ? '番号を保存しました' : 'カギをはずしました'; return;
     }
     if (act === 'sound') { S.sound = !S.sound; save(); }
     var y = screen.scrollTop; render(); screen.scrollTop = y;
   });
 
-  // 日付が変わったら（アプリを開き直したとき）表示を更新
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && tab === 'quest') render(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && tab === 'quest') { render(); checkMessages(); }
+  });
 
   render();
+  setTimeout(checkMessages, 400);
 
-  // オフラインでも開けるようにする仕組み（サービスワーカー）
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }

@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリのファイルをiPhoneにしまっておく仕組み
-const CACHE = 'quest-v1';
+const CACHE = 'quest-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'fonts/DotGothic16.ttf', 'fonts/PressStart2P.ttf', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
