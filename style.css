@@ -252,3 +252,14 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .chip.swatch i { display: block; width: 100%; height: 100%; border: 2px solid #000; }
 .chip.swatch.on { background: var(--gold); }
 .types { display: flex; flex-direction: column; gap: 6px; }
+/* ===== キャラ設定 ===== */
+.face-btn { border: none; cursor: pointer; }
+.av-stage { border: 3px solid #000; box-shadow: 4px 4px 0 #000; background: #000; }
+.av-stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.av-rows { display: flex; flex-direction: column; gap: 6px; }
+.av-row { display: grid; grid-template-columns: 88px 52px 1fr 52px; align-items: center; gap: 6px; background: #000; border: 2px solid #24407A; padding: 6px; }
+.av-lab { font-size: 14px; color: var(--muted); }
+.av-val { text-align: center; font-size: 16px; display: flex; justify-content: center; align-items: center; min-height: 36px; }
+.av-val .sw { display: block; width: 60px; height: 28px; border: 2px solid #fff; }
+.av-arrow { height: 44px; background: var(--blau); border: 2px solid #000; box-shadow: 2px 2px 0 #000; color: var(--gold); font-size: 18px; }
+.av-arrow:active { transform: translate(2px, 2px); box-shadow: none; }

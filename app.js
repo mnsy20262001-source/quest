@@ -262,12 +262,13 @@
     else if (tab === 'manage') screen.innerHTML = manageHTML();
     else if (tab === 'pk') { screen.innerHTML = pkHTML(); mountPK(); }
     else if (tab === 'games') screen.innerHTML = gamesHTML();
+    else if (tab === 'avatar') { screen.innerHTML = avatarHTML(); mountAvatar(); }
     else if (tab === 'lift') { screen.innerHTML = liftHTML(); mountLift(); }
   }
 
   function hudHTML() {
     var tt = totals(), level = levelOf(tt.clears), xp = tt.clears % 10, d = new Date();
-    var h = '<header class="hud"><div class="face" role="img" aria-label="プレイヤー">' + myFace() + '</div>';
+    var h = '<header class="hud"><button class="face face-btn" data-act="avatar" aria-label="キャラをかえる">' + myFace() + '</button>';
     h += '<div class="hud-main"><div class="row"><span class="pix" style="font-size:11px;color:var(--yellow)">' + esc(S.name || 'PLAYER 1') + '</span>';
     h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div><div class="xp">';
     for (var i = 0; i < 10; i++) h += '<i class="' + (i < xp ? 'on' : '') + '"></i>';
@@ -467,6 +468,71 @@
     setTimeout(function () { var b = document.getElementById('lf-btn'); if (b) { b.textContent = left ? 'もう1回！' : 'また明日'; b.disabled = !left; } }, 600);
   }
 
+
+  // ---- キャラ設定（ゲームのキャラメイク画面ふう） ----
+  var avFrom = 'card';
+  var AV_ROWS = [
+    { k: 'type', label: 'タイプ', list: function () { return Sprite.TYPES.map(function (t) { return t.id; }); }, show: function (v) { var t = Sprite.typeOf({ type: v }); return t.name + ' #' + t.num; } },
+    { k: 'style', label: 'かみがた', list: function () { return Sprite.STYLES.map(function (n, i) { return i; }); }, show: function (v) { return Sprite.STYLES[v]; } },
+    { k: 'hair', label: 'かみの色', list: function () { return Sprite.HAIRS; }, color: true },
+    { k: 'skin', label: 'はだの色', list: function () { return Sprite.SKINS; }, color: true },
+    { k: 'boots', label: 'スパイク', list: function () { return Sprite.BOOTS; }, color: true },
+    { k: 'beard', label: 'ひげ', list: function () { return [false, true]; }, show: function (v) { return v ? 'あり' : 'なし'; } },
+    { k: 'band', label: 'ヘアバンド', list: function () { return Sprite.BANDS; }, color: true, none: 'なし' }
+  ];
+  function avatarHTML() {
+    var av = S.avatar, ty = Sprite.typeOf(av);
+    var h = '<h1 class="title-banner pk-title">CHARACTER</h1>';
+    h += '<div class="av-stage"><canvas id="av-cv" width="180" height="110" aria-label="キャラのプレビュー"></canvas></div>';
+    h += '<p class="note" style="text-align:center">' + ty.name + '：' + ty.tip + '</p>';
+    h += '<div class="av-rows">';
+    AV_ROWS.forEach(function (r) {
+      var v = av[r.k], val;
+      if (r.color) val = v ? '<i class="sw" style="background:' + v + '"></i>' : r.none;
+      else val = r.show(v);
+      h += '<div class="av-row"><span class="av-lab">' + r.label + '</span>';
+      h += '<button class="av-arrow" data-act="av-step" data-k="' + r.k + '" data-v="-1" aria-label="' + r.label + 'をもどす">◀</button>';
+      h += '<span class="av-val">' + val + '</span>';
+      h += '<button class="av-arrow" data-act="av-step" data-k="' + r.k + '" data-v="1" aria-label="' + r.label + 'をすすめる">▶</button></div>';
+    });
+    h += '</div><p class="note" style="text-align:center">タイプを変えると、見た目もそのタイプのおすすめになるよ。そのあと好きに変えてOK。</p>';
+    h += '<button class="btn pk-tap" data-act="av-done">けってい！</button>';
+    return h;
+  }
+  function avStep(k, d) {
+    var row = AV_ROWS.filter(function (r) { return r.k === k; })[0]; if (!row) return;
+    var list = row.list(), i = list.indexOf(S.avatar[k]); if (i < 0) i = 0;
+    var nv = list[(i + d + list.length) % list.length];
+    if (k === 'type') { var ty = Sprite.typeOf({ type: nv }); S.avatar.type = nv; Object.keys(ty.look).forEach(function (k2) { S.avatar[k2] = ty.look[k2]; }); }
+    else S.avatar[k] = nv;
+    save(); beep([660]);
+  }
+  function mountAvatar() {
+    var cv = document.getElementById('av-cv'), ctx = cv.getContext('2d'), t0 = performance.now();
+    ctx.imageSmoothingEnabled = false;
+    (function loop() {
+      if (!cv.isConnected) return;
+      var t = (performance.now() - t0) / 1000, av = S.avatar, num = Sprite.typeOf(av).num;
+      ctx.clearRect(0, 0, 180, 110);
+      // ステージ（スポットライト）
+      ctx.fillStyle = '#0A1230'; ctx.fillRect(0, 0, 180, 110);
+      for (var i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? 'rgba(165,0,68,0.25)' : 'rgba(0,77,152,0.3)'; ctx.fillRect(i * 30, 0, 30, 110); }
+      ctx.fillStyle = 'rgba(237,187,0,0.12)'; ctx.beginPath(); ctx.ellipse(62, 100, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1F7A3A'; ctx.fillRect(0, 100, 180, 10);
+      // 正面（3倍）：ボールをちょんちょん
+      var up = Math.abs(Math.sin(t * 3.2)), kick = up < 0.25;
+      ctx.save(); ctx.translate(62, 101); ctx.scale(3, 3);
+      Sprite.player(ctx, { x: 0, foot: 0, av: av, pose: kick ? 'kick' : 'stand', side: 1, mood: Math.sin(t * 0.7) > 0.85 ? 'cheer' : '' });
+      ctx.restore();
+      Sprite.ball(ctx, 76, 95 - up * 40, 5, t * 6);
+      // うしろ姿（2倍）：背番号
+      ctx.save(); ctx.translate(140, 101); ctx.scale(2, 2);
+      Sprite.player(ctx, { x: 0, foot: 0, av: av, view: 'back', pose: 'stand', num: num });
+      ctx.restore();
+      requestAnimationFrame(loop);
+    })();
+  }
+
   // ---- 機能2：きろく ----
   var calMonth = null;
   function recordHTML() {
@@ -575,24 +641,7 @@
     });
     h += '</div></div>';
 
-    // キャラえらび
-    var av = S.avatar;
-    h += '<section class="panel"><h2>キャラをえらぶ</h2><p class="note">ここで選んだキャラが、アイコンとゲームの選手になるよ。</p>';
-    h += '<div class="row small">タイプ（えらぶと見た目もおすすめに変わるよ）</div><div class="types">';
-    Sprite.TYPES.forEach(function (t) { h += '<button class="trick' + (av.type === t.id ? ' on' : '') + '" data-act="av-type" data-v="' + t.id + '"><span>' + t.name + '　<span class="pix" style="font-size:10px">#' + t.num + '</span></span><span class="small">' + t.tip + '</span></button>'; });
-    h += '</div>';
-    h += '<div class="row small">かみがた</div><div class="chips">';
-    Sprite.STYLES.forEach(function (n, i) { h += '<button class="chip' + (av.style === i ? ' on' : '') + '" data-act="av" data-k="style" data-v="' + i + '">' + n + '</button>'; });
-    h += '</div><div class="row small">かみの色</div><div class="chips">';
-    Sprite.HAIRS.forEach(function (c) { h += '<button class="chip swatch' + (av.hair === c ? ' on' : '') + '" data-act="av" data-k="hair" data-v="' + c + '" aria-label="かみの色"><i style="background:' + c + '"></i></button>'; });
-    h += '</div><div class="row small">はだの色</div><div class="chips">';
-    Sprite.SKINS.forEach(function (c) { h += '<button class="chip swatch' + (av.skin === c ? ' on' : '') + '" data-act="av" data-k="skin" data-v="' + c + '" aria-label="はだの色"><i style="background:' + c + '"></i></button>'; });
-    h += '</div><div class="row small">スパイク</div><div class="chips">';
-    Sprite.BOOTS.forEach(function (c) { h += '<button class="chip swatch' + (av.boots === c ? ' on' : '') + '" data-act="av" data-k="boots" data-v="' + c + '" aria-label="スパイクの色"><i style="background:' + c + '"></i></button>'; });
-    h += '</div><div class="row small">ひげ</div><div class="chips"><button class="chip' + (!av.beard ? ' on' : '') + '" data-act="av" data-k="beard" data-v="">なし</button><button class="chip' + (av.beard ? ' on' : '') + '" data-act="av" data-k="beard" data-v="1">あり</button>';
-    h += '</div><div class="row small">ヘアバンド</div><div class="chips">';
-    Sprite.BANDS.forEach(function (c) { h += '<button class="chip swatch' + (av.band === c ? ' on' : '') + '" data-act="av" data-k="band" data-v="' + c + '" aria-label="ヘアバンド">' + (c ? '<i style="background:' + c + '"></i>' : 'なし') + '</button>'; });
-    h += '</div></section>';
+    h += '<button class="btn" data-act="avatar">キャラをかえる</button>';
 
     // ごほうび（トロフィー）
     h += '<section class="panel"><h2>ごほうび・トロフィー</h2>';
@@ -829,6 +878,9 @@
     if (act === 'go-card') return goTab('card');
     if (act === 'pk') return goTab('pk');
     if (act === 'games') return goTab('games');
+    if (act === 'avatar') { avFrom = tab === 'avatar' ? avFrom : tab; return goTab('avatar'); }
+    if (act === 'av-step') { avStep(b.dataset.k, Number(v)); }
+    if (act === 'av-done') return goTab(avFrom === 'quest' ? 'quest' : 'card');
     if (act === 'lift') return goTab('lift');
     if (act === 'lf-start') return liftStart();
     if (act === 'lf-tap') { if (liftGame && liftGame.phase() !== 'play') liftStart(); return; }
