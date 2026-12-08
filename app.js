@@ -355,7 +355,7 @@
   var pinOk = false;
 
   function render() {
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab || (b.dataset.tab === 'settings' && (tab === 'manage' || tab === 'pin'))); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     if (tab === 'quest') { notePlanned(); screen.innerHTML = questHTML(); }
     else if (tab === 'record') screen.innerHTML = recordHTML();
     else if (tab === 'card') screen.innerHTML = cardHTML();
@@ -375,7 +375,7 @@
     h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div><div class="xp">';
     for (var i = 0; i < 10; i++) h += '<i class="' + (i < xp ? 'on' : '') + '"></i>';
     h += '</div><div class="row"><span class="small">' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + DOW[d.getDay()] + '）</span>';
-    h += '<span><button class="gear" data-act="sound" aria-label="音のオンオフ">' + (S.sound ? '音 ON' : '音 OFF') + '</button> <button class="gear" data-act="manage">パパ用</button></span></div></div></header>';
+    h += '<span><button class="gear" data-act="sound" aria-label="音のオンオフ">' + (S.sound ? '音 ON' : '音 OFF') + '</button> <button class="gear gear-ico" data-act="manage" aria-label="設定（パパ用）"><svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v2h2v1h1v-1h2v2h-1v1h1v2h2v2h-2v2h-1v1h1v2h-2v-1h-1v1H9v2H7v-2H5v-1H4v1H2v-2h1v-1H2V9H0V7h2V5h1V4H2V2h2v1h1V2h2zM6 6v4h4V6z"/></svg></button></span></div></div></header>';
     return h;
   }
 
@@ -1097,7 +1097,6 @@
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tab === 'settings') { pinBuf = ''; return goTab(S.pin && !pinOk ? 'pin' : 'manage'); } // 設定＝パパ用メニュー
     goTab(b.dataset.tab);
   });
 

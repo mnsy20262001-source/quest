@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリのファイルをiPhoneにしまっておく仕組み
-const CACHE = 'quest-v24';
+const CACHE = 'quest-v25';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sprite.js', 'pk.js', 'lift.js', 'manifest.webmanifest',
   'fonts/DotGothic16.ttf', 'fonts/PressStart2P.ttf', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
@@ -12,7 +12,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    // ブラウザの古い控えを使わず、いつも最新をとりにいく（同じサイトのファイルだけ）
+    fetch(e.request.url.startsWith(self.location.origin) ? new Request(e.request.url, { cache: 'no-cache' }) : e.request).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
