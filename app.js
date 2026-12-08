@@ -356,7 +356,7 @@
     h += '<section class="panel"><h2>わざ</h2><div class="tricks">';
     var sig = Sprite.typeOf(S.avatar).sig;
     PKGame.TRICKS.forEach(function (t) {
-      var need = t.id === sig ? Math.ceil(t.lv / 2) : t.lv, ok = lv >= need; // タイプの得意技は早くおぼえる
+      var need = t.id === sig ? Math.ceil(t.lv / 2) : t.lv, ok = S.freePlay || lv >= need; // ためし中は全部使える // タイプの得意技は早くおぼえる
       h += '<button class="trick' + (pkTrick === t.id ? ' on' : '') + '"' + (ok ? ' data-act="pk-trick" data-v="' + t.id + '"' : ' disabled') + '><span>' + (ok ? t.name : '？？？') + '</span><span class="small">' + (ok ? t.tip : 'LV' + need + 'でおぼえる') + (t.id === sig ? '（とくい技）' : '') + '</span></button>';
     });
     h += '</div></section>';
@@ -433,7 +433,7 @@
     h += '<p class="note" style="text-align:center">ボールが金色の帯に来たら、ボールがある側（左か右）をタップ。早すぎると空ぶり、落としたらおわり。</p>';
     h += '<section class="panel"><h2>わざ（回数の節目で出るよ）</h2><div class="tricks">';
     LiftGame.MOVES.forEach(function (m) {
-      var ok = lv >= m.lv;
+      var ok = S.freePlay || lv >= m.lv;
       h += '<div class="trick' + (ok ? '' : ' off') + '"><span>' + (ok ? m.name : '？？？') + '</span><span class="small">' + (ok ? m.at + '回目で出る' + (m.bonus ? '（ボーナス +' + m.bonus + '）' : '') : 'LV' + m.lv + 'でおぼえる') + '</span></div>';
     });
     h += '</div></section>';
@@ -445,7 +445,7 @@
     return h;
   }
   function mountLift() {
-    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onEnd: liftEnd });
+    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelOf(totals().clears), beep: beep, onEnd: liftEnd });
   }
   function liftStart() {
     if (!liftGame || liftGame.phase() === 'play' || !liftsLeft()) return;
