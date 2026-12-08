@@ -31,10 +31,13 @@
       px(0, 0, W, 34, '#0A1230');
       crowd.forEach(function (p) { px(p.x, p.y, 2, 2, p.c); });
       for (var y = 34; y < H; y += 12) px(0, y, W, 12, ((y / 12) | 0) % 2 ? '#1F7A3A' : '#24883F');
-      // 金色ゾーン（ここに来たらタップ）
-      ctx.fillStyle = 'rgba(237,187,0,0.18)'; ctx.fillRect(0, FOOT - zone, W, zone + 4);
-      px(0, FOOT - zone, W, 1, 'rgba(237,187,0,0.8)');
-      px(89, FOOT - zone, 1, zone + 4, 'rgba(255,255,255,0.25)'); // まん中の線
+      // 金色の帯（ボールがここに来たらタップ）
+      var inZone = st.phase === 'play' && st.ball.vy > 0 && st.ball.y >= FOOT - zone;
+      ctx.fillStyle = inZone ? 'rgba(237,187,0,0.55)' : 'rgba(237,187,0,0.3)'; ctx.fillRect(0, FOOT - zone, W, zone + 12);
+      px(0, FOOT - zone - 2, W, 2, GOLD); px(0, FOOT + 10, W, 2, GOLD);
+      for (var yy = FOOT - zone; yy < FOOT + 10; yy += 4) px(89, yy, 2, 2, 'rgba(255,255,255,0.7)'); // まん中の点線
+      ctx.font = '8px Dot, sans-serif'; ctx.fillStyle = '#FFF';
+      ctx.fillText('◀ ひだり', 6, FOOT + 22); ctx.textAlign = 'right'; ctx.fillText('みぎ ▶', W - 6, FOOT + 22); ctx.textAlign = 'left';
     }
     function drawPlayer() {
       var x = st.px, y = FOOT - 44, k = st.kick > 0 ? 1 : 0, side = st.ball.x >= x ? 1 : -1;
