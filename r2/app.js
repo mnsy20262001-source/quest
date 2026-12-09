@@ -1524,9 +1524,10 @@
       // 4択は答えの箱とキーはなし
     } else if (p.type === 'frac') {
       var fr = dr.fr, box = function (k, ph) { return '<button class="frbox' + (dr.phase === 'q' && fr.f === k ? ' on' : '') + '" data-act="frbox" data-v="' + k + '">' + (fr[k] ? esc(fr[k]) : '<span class="small">' + ph + '</span>') + '</button>'; };
-      h += '<div class="dans frans' + jc + '">' + box('w', '整数') + '<span class="frcol">' + box('n', '分子') + '<i></i>' + box('d', '分母') + '</span></div>';
-      if (dr.phase === 'q') h += '<p class="small">箱をタップして入れる（帯分数は「整数」も）。約分してね</p>';
-    } else {
+      var frHTML = '<div class="dans frans' + jc + (dr.phase === 'q' ? ' dock-fr' : '') + '">' + box('w', '整数') + '<span class="frcol">' + box('n', '分子') + '<i></i>' + box('d', '分母') + '</span></div>';
+      if (dr.phase !== 'q') h += frHTML;
+      else h += '<p class="small">下の箱をタップして入れる（帯分数は「整数」も）。約分してね</p>';
+    } else if (dr.phase !== 'q') {
       h += '<div class="dans' + jc + '">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>';
     }
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
@@ -1535,7 +1536,7 @@
       var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
       else {
-        h += '<div class="dr-dock"><div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
+        h += '<div class="dr-dock">' + (p.type === 'frac' ? frHTML : '') + (p.type !== 'frac' ? '<div class="dans dock-ans">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>' : '') + '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
         h += '<div class="dkeys">';
         drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
         h += '</div></div>';

@@ -541,3 +541,13 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .memo-open { min-height: 38px; font-size: 14px; }
 .hintbox p { margin: 4px 0; }
 .omakase { padding-top: 18px; }
+
+/* 答えの欄はキーのすぐ上（ヒントや問題がかくれないように） */
+.dock-ans { min-height: 46px; font-size: 26px; padding: 4px 12px; margin-bottom: 8px; }
+.dr-dock .dk { height: 46px; }
+.dr-dock .dr-act .btn { height: 46px; }
+.dr-dock .dkeys { margin-top: 6px; gap: 5px; }
+
+.dock-fr { min-height: 0; padding: 4px 10px; margin-bottom: 8px; }
+.dock-fr .frbox { min-height: 34px; height: 34px; padding: 0 10px; }
+.dock-fr .frcol { gap: 2px; }
