@@ -377,7 +377,24 @@
     var comeback = !!last && !set[t] && last < addDays(t, -1); // 2日以上あいた
     return { current: cur, best: best, days: act.length, last: last, comeback: comeback };
   }
-  function levelOf(clears) { return Math.floor(clears / 10) + 1; }
+  // レベル：EXP（クエスト1つ=1、特訓=1〜3）で上がる。上のレベルほど少しずつ多く必要（LV1→2は8、1つ上がるごとに+2、最大30）
+  function lvNeed(n) { return Math.min(8 + 2 * (n - 1), 30); }
+  function lvInfo(xp) { var lv = 1, base = 0; while (xp >= base + lvNeed(lv)) { base += lvNeed(lv); lv++; } return { level: lv, into: xp - base, need: lvNeed(lv) }; }
+  function xpAt(level) { var b = 0; for (var n = 1; n < level; n++) b += lvNeed(n); return b; }
+  function totalXP() { var x = totals().clears; Object.keys(S.days).forEach(function (d) { x += S.days[d].tk || 0; }); return x; }
+  function levelNow() { return lvInfo(totalXP()).level; }
+  function xpPerDay() { // 最近7日のペース（記録がなければ1日6でめやす）
+    var t = todayStr(), x = 0;
+    for (var i = 1; i <= 7; i++) { var r = S.days[addDays(t, -i)]; if (r) x += Object.keys(r.done).length + (r.tk || 0); }
+    return x ? x / 7 : 6;
+  }
+  function nextReward() { var lv = levelNow(); return (S.rewards || []).filter(function (r) { return r.level > lv; }).sort(function (a, b) { return a.level - b.level; })[0]; }
+  function rewardAt(lv) { return (S.rewards || []).filter(function (r) { return r.level === lv; }); }
+  function lvBanner(lv) {
+    var h = '<div class="banner lvl">LEVEL UP!! LV' + lv + '</div>';
+    rewardAt(lv).forEach(function (r) { h += '<div class="rw-get"><span class="small">ごほうびゲット！ パパに見せよう</span><br><b>' + esc(r.text) + '</b></div>'; });
+    return h;
+  }
   // 「どうだった？」の答えを、やることの名前ごとにまとめる
   function resultsByTitle(before) {
     var map = {}, order = [];
@@ -472,7 +489,7 @@
   }
 
   function hudHTML() {
-    var tt = totals(), level = levelOf(tt.clears), xp = tt.clears % 10, d = new Date();
+    var tt = totals(), level = levelNow(), li = lvInfo(totalXP()), xp = Math.floor(li.into / li.need * 10), d = new Date();
     var h = '<header class="hud"><button class="face face-btn" data-act="avatar" aria-label="キャラをかえる">' + myFace() + '</button>';
     h += '<div class="hud-main"><div class="row"><span class="pix" style="font-size:11px;color:var(--yellow)">' + esc(S.name || 'PLAYER 1') + '</span>';
     h += '<span class="pix" style="font-size:11px;color:var(--green)">LV ' + String(level).padStart(2, '0') + '</span></div><div class="xp">';
@@ -518,6 +535,9 @@
       else h += '<span class="hide" style="background:' + blocks[idx % blocks.length] + '">' + fakes[(idx * 7) % fakes.length] + '</span>';
     });
     h += '</div><span class="small" style="color:#9FD9AE">パパからの暗号。クエストをクリアすると少しずつ読める</span></section>';
+    var qnr = nextReward();
+    if (qnr) { var qx = totalXP(), qneed = xpAt(qnr.level) - qx;
+      h += '<div class="plan-bar"><div class="row"><span class="pix" style="font-size:10px;color:var(--gold)">NEXT REWARD</span><span class="small">LV' + qnr.level + ' まで あと<b>' + qneed + '</b> EXP</span></div><div class="row"><span>' + esc(qnr.text) + '</span><span class="small">めやす ' + Math.max(1, Math.ceil(qneed / xpPerDay())) + '日</span></div></div>'; }
     h += '<div class="row"><span class="pix" style="font-size:12px">TODAY\'S QUEST</span><span class="pix" style="font-size:11px;color:var(--yellow)">' + doneCount + '/' + list.length + '</span></div>';
     if (!list.length) {
       h += '<div class="empty">今日のクエストはまだないよ。<br>パパに登録してもらおう</div>';
@@ -540,7 +560,7 @@
       h += '</section>';
     }
     var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
-    h += '<button class="pkbar drillbar" data-act="drill"><span class="pix" style="font-size:12px">MATH DRILL</span><span class="small">じゆう練習（好きな種類をえらべる）</span></button>';
+    h += '<button class="pkbar drillbar" data-act="drill"><span class="pix" style="font-size:12px">特訓</span><span class="small">やるほどレベルアップ' + ((S.days[todayStr()] || {}).tk ? '・今日 +' + S.days[todayStr()].tk + ' EXP' : '') + '</span></button>';
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
     h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
     return h;
@@ -573,7 +593,7 @@
   };
   var PK_MSG = { goal: ['GOOOL!', 'ゴール！'], save: ['SAVE', 'シュート力を育てると、止められにくくなるよ'], catch: ['CATCH', 'よまれてキャッチされた'], over: ['OVER', 'ふかしちゃった。パワーは金色で止めよう'], wide: ['MISS', 'わくの外。もう少し内側へ'], post: ['POST!', 'ポストに当たった！おしい'] };
   function pkHTML() {
-    var lv = levelOf(totals().clears), sk = pkSkills(), r = S.days[todayStr()] || {}, kl = kicksLeft();
+    var lv = levelNow(), sk = pkSkills(), r = S.days[todayStr()] || {}, kl = kicksLeft();
     var h = '<h1 class="title-banner pk-title">NIGHT PK</h1>';
     h += '<div class="pk-hud"><span>のこり <b class="pix" id="pk-left">' + shown(kl) + '</b> 本</span><span>今日 <b class="pix" id="pk-today">' + (r.pkGoals || 0) + '</b> ゴール</span></div>';
     h += '<div class="pk-stage" data-act="pk-tap"><canvas id="pk-cv" width="180" height="220" aria-label="PK戦"></canvas><div id="pk-msg" class="pk-msg" hidden></div></div>';
@@ -596,7 +616,7 @@
   }
   function mountPK() {
     var cv = document.getElementById('pk-cv');
-    pkGame = PKGame(cv, { av: S.avatar, kickFoot: S.avatar.foot, num: Sprite.typeOf(S.avatar).num, skills: pkSkills(), level: levelOf(totals().clears), beep: beep, onResult: pkResult });
+    pkGame = PKGame(cv, { av: S.avatar, kickFoot: S.avatar.foot, num: Sprite.typeOf(S.avatar).num, skills: pkSkills(), level: levelNow(), beep: beep, onResult: pkResult });
   }
   function pkSetBtn(text, enabled) { var b = document.getElementById('pk-btn'); if (b) { b.textContent = text; b.disabled = !enabled; } }
   function pkTap() {
@@ -650,7 +670,7 @@
   }
   var liftGame = null;
   function liftHTML() {
-    var ll = liftsLeft(), lv = levelOf(totals().clears), sk = pkSkills(), r = S.days[todayStr()] || {};
+    var ll = liftsLeft(), lv = levelNow(), sk = pkSkills(), r = S.days[todayStr()] || {};
     var h = '<h1 class="title-banner pk-title">LIFTING</h1>';
     h += '<div class="pk-hud"><span>のこり <b class="pix" id="lf-left">' + shown(ll) + '</b> 回</span><span>ベスト <b class="pix" id="lf-best">' + S.lift.best + '</b></span></div>';
     h += '<div class="pk-stage lift-stage"><canvas id="lf-cv" width="180" height="220" aria-label="リフティング"></canvas><div id="lf-msg" class="pk-msg" hidden></div>';
@@ -678,7 +698,7 @@
     return h;
   }
   function mountLift() {
-    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelOf(totals().clears), beep: beep, onEnd: liftEnd });
+    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelNow(), beep: beep, onEnd: liftEnd });
   }
   function liftStart() {
     if (!liftGame || liftGame.phase() === 'play' || !liftsLeft()) return;
@@ -870,14 +890,15 @@
 
   // ---- 機能3：選手カード ----
   function cardHTML() {
-    var tt = totals(), level = levelOf(tt.clears), st = streaks();
+    var tt = totals(), level = levelNow(), st = streaks();
     var maxStat = Math.max(10, Math.max.apply(null, Object.keys(tt.stats).map(function (k) { return tt.stats[k]; })));
     var h = '<div class="pcard"><div class="pcard-top"><div><span class="pix ovr">' + level + '</span><span class="pix" style="font-size:9px;display:block">LEVEL</span></div>';
     h += '<div class="face big" role="img" aria-label="プレイヤー">' + myFace() + '</div></div>';
     h += '<div class="pcard-name pix">' + esc(S.name || 'PLAYER 1') + '</div>';
     h += '<div class="xp" style="margin:0 12px">';
-    for (var i = 0; i < 10; i++) h += '<i class="' + (i < tt.clears % 10 ? 'on' : '') + '"></i>';
-    h += '</div><span class="small" style="text-align:center;color:#000">つぎのレベルまで あと ' + (10 - tt.clears % 10) + ' クリア</span>';
+    var cli = lvInfo(totalXP());
+    for (var i = 0; i < 10; i++) h += '<i class="' + (i < Math.floor(cli.into / cli.need * 10) ? 'on' : '') + '"></i>';
+    h += '</div><span class="small" style="text-align:center;color:#000">つぎのレベルまで あと ' + (cli.need - cli.into) + ' EXP</span>';
     h += '<div class="pstats">';
     Object.keys(STATS).forEach(function (k) {
       var v = tt.stats[k];
@@ -895,7 +916,19 @@
       var got = level >= r.level;
       h += '<div class="reward' + (got ? ' got' : '') + '"><div class="face tiny">' + faceHTML(got ? TROPHY : TROPHY.map(function (row) { return row.replace(/[YO]/g, '.'); })) + '</div>';
       h += '<div class="name"><span class="pix" style="font-size:9px;color:' + (got ? 'var(--yellow)' : 'var(--muted)') + '">LV ' + r.level + '</span><br>' + esc(r.text) + '</div>';
-      h += '<span class="small">' + (got ? 'たっせい！' : 'あと' + Math.max(0, (r.level - 1) * 10 - tt.clears) + 'クリア') + '</span></div>';
+      h += '<span class="small">' + (got ? 'たっせい！' : 'あと' + Math.max(0, xpAt(r.level) - totalXP()) + 'EXP') + '</span></div>';
+    });
+    h += '</section>';
+
+    // ほしいものリスト：子供が書く → パパがOKしてレベルを決める
+    h += '<section class="panel"><h2>ほしいものリスト</h2>';
+    h += '<p class="note">ほしいものを書いてパパにおねがいしよう。パパがOKすると、そのレベルのごほうびになるよ。いいものほど、高いレベルになるかも。</p>';
+    h += '<div class="addrow"><input id="f-wish" maxlength="30" placeholder="れい：新しいサッカーボール"></div><button class="btn sub" data-act="wish-add">パパにおねがいする</button>';
+    (S.wishes || []).forEach(function (w) {
+      var stt = w.st === 'ok' ? 'OK！ LV' + w.lv + 'でゲット' : w.st === 'no' ? '今回はなし' : 'パパのへんじまち';
+      h += '<div class="item"><span class="name">' + esc(w.text) + '<br><span class="small" style="color:' + (w.st === 'ok' ? 'var(--green)' : w.st === 'no' ? 'var(--muted)' : 'var(--gold)') + '">' + stt + '</span></span>';
+      if (w.st !== 'ok') h += '<button class="del' + (sure === w.id ? ' sure' : '') + '" data-act="wish-del" data-id="' + w.id + '">' + (sure === w.id ? 'ほんとに消す' : '消す') + '</button>';
+      h += '</div>';
     });
     h += '</section>';
 
@@ -1006,7 +1039,7 @@
     var wq = 0, wo = 0, wk0 = addDays(todayStr(), -6);
     Object.keys(S.days).forEach(function (d) { if (d >= wk0) { wq += S.days[d].drillQ || 0; wo += S.days[d].drillOk || 0; } });
     h += '<div class="row"><span>アプリの問題（この7日）</span><span>' + wo + ' / ' + wq + ' 問正解' + (wq ? '（' + Math.round(wo / wq * 100) + '%）' : '') + '</span></div>';
-    h += '<div class="row"><span>レベル</span><span>' + levelOf(tt.clears) + '</span></div></section>';
+    h += '<div class="row"><span>レベル</span><span>' + levelNow() + '</span></div></section>';
 
     // つまずきレポート（スマホの中のデータだけで集計）
     var weakP = weakItems(), whyCount = {}, since = addDays(todayStr(), -30);
@@ -1120,6 +1153,18 @@
     // ごほうび
     h += '<section class="panel" id="pm-reward"><h2>ごほうびの設定</h2>';
     h += '<p class="note">レベルが上がったときのごほうびを決めます。息子さんの「せんしゅ」画面にトロフィーとして出ます。</p>';
+    var wx = totalXP(), wl = levelNow(), wp = xpPerDay();
+    h += '<p class="note">いまLV' + wl + '（' + wx + ' EXP）。最近のペースは1日 約' + (Math.round(wp * 10) / 10) + ' EXP。めやす：';
+    [2, 5, 10, 20].forEach(function (k, i) { var tl = wl + k, need = xpAt(tl) - wx; h += (i ? '、' : '') + 'LV' + tl + ' ≈ ' + Math.max(1, Math.ceil(need / wp)) + '日'; });
+    h += '<br>レベルは上に行くほど必要なEXPがふえます（LV1→2は8、1つごとに+2、最大30）。高いもの・大きなものほど高いレベルにすると、特訓をたくさんがんばる目標になります。</p>';
+    var wwait = (S.wishes || []).filter(function (w) { return w.st === 'wait'; });
+    if (wwait.length) {
+      h += '<p style="color:var(--gold)">おねがいが来ています</p>';
+      wwait.forEach(function (w) {
+        h += '<div class="item" style="flex-wrap:wrap"><span class="name">' + esc(w.text) + '</span><input id="wl-' + w.id + '" inputmode="numeric" maxlength="3" placeholder="LV" style="width:60px">';
+        h += '<button class="chip on" data-act="wish-ok" data-id="' + w.id + '">OK</button><button class="chip" data-act="wish-no" data-id="' + w.id + '">今回はなし</button></div>';
+      });
+    }
     h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="3" placeholder="LV" style="width:70px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
     h += '<button class="btn" data-act="rw-add">ごほうびを追加</button>';
     S.rewards.slice().sort(function (a, b) { return a.level - b.level; }).forEach(function (r) {
@@ -1161,7 +1206,7 @@
       h += '<button data-res="good" class="res good">バッチリできた！</button><button data-res="hard" class="res hard">ちょっとむずかしい</button><button data-res="ng" class="res ng">できなかった</button>';
       h += '<button data-res="skip" class="res-skip">あとで</button></div>';
     } else h += '<span class="okbtn">[ OK ]</span></div></div>';
-    if (levelUp) h += '<div class="banner lvl">LEVEL UP!! LV' + levelUp + '</div>';
+    if (levelUp) h += lvBanner(levelUp);
     openPop(h, levelUp ? [523, 659, 784, 1047, 1319, 1568] : isWin ? [523, 659, 784, 1047, 784, 1047] : [660, 880, 1320]);
   }
   function showMessage(m) {
@@ -1235,7 +1280,7 @@
   // ---- 操作 ----
   function toggle(id, opts) {
     var t = todayStr(), r = dayRec(t);
-    var before = levelOf(totals().clears);
+    var before = levelNow();
     if (r.done[id]) { delete r.done[id]; save(); render(); return; }
     var k = todays().filter(function (x) { return x.id === id; })[0];
     if (!k) return;
@@ -1253,7 +1298,7 @@
     var n = list.filter(function (x) { return r.done[x.id]; }).length;
     var win = n === list.length;
     if (win && !S.collection.some(function (c) { return c.date === t; })) S.collection.push({ date: t, msg: todaysCode(), face: (popFace + 1) % 3 });
-    var after = levelOf(totals().clears), lv = 0;
+    var after = levelNow(), lv = 0;
     if (after > before && after > (S.seenLevel || 1)) { lv = after; S.seenLevel = after; }
     save(); render();
     showPop(win, list.length - n, lv, opts ? null : { date: t, id: id, title: k.title, cat: k.cat });
@@ -1283,6 +1328,12 @@
       h += '<p style="text-align:center;font-size:18px">' + (sc >= 4 ? 'ナイス！ このたんげんはバッチリ！' : sc >= 2 ? 'おしい！ とき方を見たから次はいける' : 'だいじょうぶ！ 何度でもチャレンジできるよ') + '</p>';
       if (dr.rev) h += '<p style="text-align:center">リベンジ ' + dr.revOk + ' / ' + dr.rev + ' 問せいかい' + (dr.revOk ? '（とき方を使って自分でとけた！）' : '') + '</p>';
       h += '<p class="small" style="text-align:center">' + dr.ids.map(function (i) { return Drill.name(i); }).join('・') + '</p>';
+      if (dr.gain) {
+        var gt = dr.gain.base + dr.gain.weak + dr.gain.good;
+        h += '<p class="pix" style="text-align:center;color:var(--green);font-size:16px">+' + gt + ' EXP</p><p class="small" style="text-align:center">特訓 +1' + (dr.gain.weak ? '・にがて/はじめて +1' : '') + (dr.gain.good ? '・4問以上正解 +1' : '') + '</p>';
+        var nr = nextReward(), gli = lvInfo(totalXP());
+        h += '<p class="small" style="text-align:center">LV' + gli.level + '　つぎのレベルまで あと ' + (gli.need - gli.into) + ' EXP' + (nr ? '<br>ごほうび「' + esc(nr.text) + '」（LV' + nr.level + '）まで あと ' + (xpAt(nr.level) - totalXP()) + ' EXP' : '') + '</p>';
+      }
       if (dr.task) h += '<button class="btn" data-act="dr-finish">クエストクリア！</button>';
       else h += '<button class="btn" data-act="dr-again">もう一度（新しい問題）</button><button class="btn sub" data-act="drill">もどる</button>';
       return h + '</section>';
@@ -1359,6 +1410,14 @@
   }
   function drillDone() { // 記録する
     var sc = dr.ok.filter(Boolean).length, t = todayStr(), r = dayRec(t);
+    if (!dr.task) { // 特訓：やった分だけEXP。にがて・はじめての種類 +1、4問以上正解 +1
+      var stx = S.drill || {}, weakOrNew = dr.ids.some(function (id) { var x = stx[id]; return !x || (x.last && x.last.length && x.last[x.last.length - 1] <= 3); });
+      var before = levelNow();
+      dr.gain = { base: 1, weak: weakOrNew ? 1 : 0, good: sc >= 4 ? 1 : 0 };
+      r.tk = (r.tk || 0) + dr.gain.base + dr.gain.weak + dr.gain.good; r.tkN = (r.tkN || 0) + 1;
+      var after = levelNow();
+      if (after > before && after > (S.seenLevel || 1)) { S.seenLevel = after; dr.lvUp = after; }
+    }
     r.drillQ = (r.drillQ || 0) + dr.probs.length; r.drillOk = (r.drillOk || 0) + sc;
     S.drill = S.drill || {};
     dr.ids.forEach(function (id) {
@@ -1368,12 +1427,15 @@
     save();
   }
   function drillMenuHTML() {
-    var h = '<h1 class="title-banner" style="background:#004D98">MATH DRILL</h1>';
-    h += '<p class="note">アプリが毎回ちがう問題を出すよ。まちがえたら、とき方を見てから、数字をかえた同じ形の問題にリベンジ。1回5問。</p>';
+    var h = '<h1 class="title-banner" style="background:#004D98">特訓 MATH DRILL</h1>';
+    var tr = S.days[todayStr()] || {}, mli = lvInfo(totalXP()), mnr = nextReward();
+    h += '<section class="panel"><div class="row"><span class="pix" style="font-size:11px;color:var(--green)">LV ' + mli.level + '</span><span class="small">今日の特訓 ' + (tr.tkN || 0) + '回・+' + (tr.tk || 0) + ' EXP</span></div>';
+    h += '<p class="small" style="margin:6px 0 0">つぎのレベルまで あと <b>' + (mli.need - mli.into) + '</b> EXP' + (mnr ? '<br>ごほうび「' + esc(mnr.text) + '」（LV' + mnr.level + '）まで あと <b>' + (xpAt(mnr.level) - totalXP()) + '</b> EXP' : '') + '</p></section>';
+    h += '<p class="note">1回5問でEXP +1。<b>にがて・はじめての種類は +1</b>、<b>4問以上正解で +1</b>（最大 +3）。やればやるほどレベルが上がるよ。まちがえたら、とき方を見てから数字ちがいでリベンジ。</p>';
     var weakIds = [];
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
     if (weakIds.length) {
-      h += '<section class="panel"><h2>にがてから</h2>';
+      h += '<section class="panel"><h2>にがてから（+1 EXP）</h2>';
       weakIds.forEach(function (id) { h += drillRow(id, true); });
       h += '</section>';
     }
@@ -1387,7 +1449,7 @@
   function drillRow(id, weak) {
     var st = (S.drill || {})[id], stars = st ? st.best : 0, sh = '';
     for (var i = 0; i < 5; i++) sh += i < stars ? '★' : '☆';
-    return '<button class="dr-row' + (weak ? ' weak' : '') + '" data-act="dr-start" data-v="' + id + '"><span>' + esc(Drill.name(id)) + '<br><span class="small">' + Drill.G[id].grade + (st ? '　' + st.n + '回' : '') + '</span></span><span class="dr-stars">' + sh + '</span></button>';
+    return '<button class="dr-row' + (weak ? ' weak' : '') + '" data-act="dr-start" data-v="' + id + '"><span>' + esc(Drill.name(id)) + '<br><span class="small">' + Drill.G[id].grade + (st ? '　' + st.n + '回' : '') + (!st ? '　<b style="color:var(--green)">はじめて +1</b>' : '') + '</span></span><span class="dr-stars">' + sh + '</span></button>';
   }
 
   function goTab(t) { tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
@@ -1456,7 +1518,7 @@
     }
     if (act === 'dr-next' && dr) {
       dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0;
-      if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); } else dr.phase = 'q';
+      if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); if (dr.lvUp) { var lvu = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(lvu) + '<div class="win98"><div class="body"><span style="font-size:17px">特訓でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); } } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-finish' && dr && dr.task) {
@@ -1567,13 +1629,29 @@
       S.msgs.push({ id: uid(), date: todayStr(), text: mt, read: false }); save();
       b.textContent = '送りました'; document.getElementById('f-msg').value = ''; return;
     }
+    if (act === 'wish-add') {
+      var wt = val('f-wish'); if (!wt) return;
+      S.wishes = S.wishes || []; S.wishes.push({ id: uid(), text: wt, st: 'wait', date: todayStr() }); save(); beep([660, 880]);
+    }
+    if (act === 'wish-del') {
+      if (sure === b.dataset.id) { S.wishes = (S.wishes || []).filter(function (w) { return w.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
+    }
+    if (act === 'wish-ok' || act === 'wish-no') {
+      var ww = (S.wishes || []).filter(function (w) { return w.id === b.dataset.id; })[0]; if (!ww) return;
+      if (act === 'wish-ok') {
+        var wlv = parseInt(val('wl-' + ww.id), 10);
+        if (!wlv || wlv <= levelNow()) { var wi = document.getElementById('wl-' + ww.id); if (wi) { wi.placeholder = 'LV' + (levelNow() + 1) + '〜'; wi.value = ''; wi.focus(); } return; }
+        ww.st = 'ok'; ww.lv = wlv; S.rewards.push({ id: uid(), level: wlv, text: ww.text, wish: ww.id });
+      } else ww.st = 'no';
+      save();
+    }
     if (act === 'rw-add') {
       var lv = parseInt(val('f-rlv'), 10), rt = val('f-rtx');
       if (!lv || lv < 1 || !rt) return;
       S.rewards.push({ id: uid(), level: lv, text: rt }); save();
     }
     if (act === 'rw-del') {
-      if (sure === b.dataset.id) { S.rewards = S.rewards.filter(function (r) { return r.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
+      if (sure === b.dataset.id) { var rwx = S.rewards.filter(function (r) { return r.id === b.dataset.id; })[0]; if (rwx && rwx.wish) (S.wishes || []).forEach(function (w) { if (w.id === rwx.wish) w.st = 'no'; }); S.rewards = S.rewards.filter(function (r) { return r.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
     }
     if (act === 'codes') {
       S.codes = val('f-codes').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 100);
