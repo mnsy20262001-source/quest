@@ -1110,7 +1110,7 @@
   }
 
   // ---- 機能4：パパ用 ----
-  var pinBuf = '';
+  var pinBuf = '', rwDone = '';
   function pinHTML() {
     var h = '<h1 class="title-banner" style="background:var(--gold);color:#000;text-shadow:none">PAPA ONLY</h1>';
     h += '<p style="text-align:center">パパ用の番号（4けた）を入れてね</p>';
@@ -1309,6 +1309,7 @@
     }
     h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="6" placeholder="LV 数字" style="width:84px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
     h += '<button class="btn" data-act="rw-add">ごほうびを追加</button>';
+    if (rwDone) { h += '<p style="color:#5ee07a;margin:6px 0;font-size:15px">' + esc(rwDone) + '</p>'; rwDone = ''; }
     S.rewards.slice().sort(function (a, b) { return a.level - b.level; }).forEach(function (r) {
       h += '<div class="item"><span class="pix" style="font-size:9px;color:var(--yellow)">LV' + r.level + '</span><span class="name">' + esc(r.text) + '</span>';
       h += '<button class="del' + (sure === r.id ? ' sure' : '') + '" data-act="rw-del" data-id="' + r.id + '">' + (sure === r.id ? 'ほんとに消す' : '消す') + '</button></div>';
@@ -2036,7 +2037,7 @@
     if (act === 'rw-add') {
       var lv = lvVal('f-rlv'), rt = val('f-rtx');
       if (!lv || lv < 1 || !rt) { warn(b, !lv ? 'LVを数字で入れてね（れい：12）' : 'ごほうびの中身を書いてね'); return; }
-      S.rewards.push({ id: uid(), level: lv, text: rt }); save();
+      S.rewards.push({ id: uid(), level: lv, text: rt }); save(); rwDone = 'LV' + lv + '「' + rt + '」を追加しました！';
     }
     if (act === 'rw-del') {
       if (sure === b.dataset.id) { var rwx = S.rewards.filter(function (r) { return r.id === b.dataset.id; })[0]; if (rwx && rwx.wish) (S.wishes || []).forEach(function (w) { if (w.id === rwx.wish) w.st = 'no'; }); S.rewards = S.rewards.filter(function (r) { return r.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
