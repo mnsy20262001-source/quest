@@ -1,0 +1,278 @@
+// アプリが作る算数・数学の問題（スマホの中だけで作る。外には何も送らない）
+// 1つの問題 = { q: 問題文(HTML), a: 正しい答え(文字), type: 答えの形, unit: 単位, steps: [ときかた(HTML)], p: 照合用の数 }
+(function () {
+  'use strict';
+  function R(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function lcm(a, b) { return a / gcd(a, b) * b; }
+  function red(n, d) { if (d < 0) { n = -n; d = -d; } var g = gcd(n, d) || 1; return [n / g, d / g]; }
+  // 分数の見た目
+  function F(n, d) {
+    if (d === 1) return String(n);
+    var s = n < 0 ? '−' : ''; n = Math.abs(n);
+    return s + '<span class="fr"><b>' + n + '</b><b>' + d + '</b></span>';
+  }
+  function fa(n, d) { var r = red(n, d); return r[1] === 1 ? String(r[0]) : r[0] + '/' + r[1]; } // 答えの文字
+  function S(n) { return n < 0 ? '−' + Math.abs(n) : String(n); } // −の表示
+  function P(n) { return n < 0 ? '(−' + Math.abs(n) + ')' : '(+' + n + ')'; } // (+3) (−5)
+  function dec(intVal, places) { // 整数と小数点の位置から小数の文字を作る（誤差なし）
+    var neg = intVal < 0, s = String(Math.abs(intVal));
+    if (places > 0) { while (s.length <= places) s = '0' + s; s = s.slice(0, s.length - places) + '.' + s.slice(s.length - places); s = s.replace(/0+$/, '').replace(/\.$/, ''); }
+    return (neg ? '-' : '') + s;
+  }
+  function D(intVal, places) { return dec(intVal, places).replace('-', '−'); }
+  // 1次式 ax+b を正しい形の文字に（a=1→x, a=-1→-x, b=0→なし）
+  function lin(a, b) {
+    var s = '';
+    if (a !== 0) s = (a === 1 ? '' : a === -1 ? '-' : String(a)) + 'x';
+    if (b !== 0) s += (s ? (b > 0 ? '+' : '-') + Math.abs(b) : String(b));
+    return s || '0';
+  }
+  function linShow(a, b) { return lin(a, b).replace(/-/g, '−'); }
+  function cx(n) { return (n === 1 ? '' : n === -1 ? '−' : S(n)) + 'x'; } // 係数つきの x
+  function term(n, isX, first) { // 式の中の1つの項（+ / − つき）
+    var body = isX ? (Math.abs(n) === 1 ? 'x' : Math.abs(n) + 'x') : String(Math.abs(n));
+    if (first) return (n < 0 ? '−' : '') + body;
+    return (n < 0 ? ' − ' : ' + ') + body;
+  }
+
+  var G = {};
+
+  // ===== 小学校 =====
+  G.frac_mul = { name: '分数のかけ算', grade: '小6', type: 'frac', gen: function () {
+    var b = R(2, 9), d = R(2, 9), a = R(1, 9), c = R(1, 9);
+    if (a % b === 0 || c % d === 0 || gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+    var n = a * c, dd = b * d, r = red(n, dd);
+    var st = ['分数×分数は、<b>分子どうし・分母どうし</b>をかけるよ。', F(a, b) + ' × ' + F(c, d) + ' = <span class="fr"><b>' + a + '×' + c + '</b><b>' + b + '×' + d + '</b></span> = ' + F(n, dd)];
+    if (r[1] !== dd || r[0] !== n) st.push('約分すると ' + F(r[0], r[1]) + '（とちゅうで約分すると計算が楽だよ）');
+    return { q: F(a, b) + ' × ' + F(c, d) + ' = ?', a: fa(n, dd), steps: st, p: { k: 'mul', a: a, b: b, c: c, d: d } };
+  } };
+  G.frac_div = { name: '分数のわり算', grade: '小6', type: 'frac', gen: function () {
+    var b = R(2, 9), d = R(2, 9), a = R(1, 9), c = R(1, 9);
+    if (a % b === 0 || c % d === 0 || gcd(a, b) !== 1 || gcd(c, d) !== 1 || (a === c && b === d)) return null;
+    var n = a * d, dd = b * c, r = red(n, dd);
+    var st = ['分数でわるときは、<b>わる数をひっくり返して（逆数にして）かける</b>よ。', F(a, b) + ' ÷ ' + F(c, d) + ' = ' + F(a, b) + ' × ' + F(d, c), '= <span class="fr"><b>' + a + '×' + d + '</b><b>' + b + '×' + c + '</b></span> = ' + F(n, dd)];
+    if (r[1] !== dd || r[0] !== n) st.push('約分すると ' + F(r[0], r[1]));
+    return { q: F(a, b) + ' ÷ ' + F(c, d) + ' = ?', a: fa(n, dd), steps: st, p: { k: 'div', a: a, b: b, c: c, d: d } };
+  } };
+  G.frac_add = { name: '分数のたし算・ひき算', grade: '小5', type: 'frac', gen: function () {
+    var b = R(2, 9), d = R(2, 9); if (b === d) return null;
+    var a = R(1, b - 1), c = R(1, d - 1), plus = Math.random() < 0.5;
+    if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
+    if (!plus && a * d <= c * b) { var t = a; a = c; c = t; t = b; b = d; d = t; }
+    if (!plus && a * d <= c * b) return null;
+    var L = lcm(b, d), A = a * (L / b), C = c * (L / d), n = plus ? A + C : A - C;
+    var st = ['分母がちがうので、まず<b>通分</b>（分母を同じにする）。' + b + 'と' + d + 'の最小公倍数は ' + L + '。',
+      F(a, b) + ' = ' + F(A, L) + '、 ' + F(c, d) + ' = ' + F(C, L),
+      F(A, L) + (plus ? ' + ' : ' − ') + F(C, L) + ' = ' + F(n, L)];
+    var r = red(n, L); if (r[1] !== L) st.push('約分すると ' + F(r[0], r[1]));
+    return { q: F(a, b) + (plus ? ' + ' : ' − ') + F(c, d) + ' = ?', a: fa(n, L), steps: st, p: { k: plus ? 'add' : 'sub', a: a, b: b, c: c, d: d } };
+  } };
+  G.dec_mul = { name: '小数のかけ算', grade: '小5', type: 'num', gen: function () {
+    var x = R(11, 99), y = R(2, 99), px = 1, py = pick([0, 1]);
+    if (x % 10 === 0 || (py && y % 10 === 0)) return null;
+    var prod = x * y, pl = px + py;
+    return { q: D(x, px) + ' × ' + D(y, py) + ' = ?', a: dec(prod, pl),
+      steps: ['小数点をとって、整数として計算：' + x + ' × ' + y + ' = ' + prod, 'かけられる数とかける数の、小数点より右のけた数の合計は ' + pl + 'けた。', '答えの小数点を右から' + pl + 'けた動かして ' + D(prod, pl)], p: { k: 'dmul', x: x, px: px, y: y, py: py } };
+  } };
+  G.dec_div = { name: '小数のわり算', grade: '小5', type: 'num', gen: function () {
+    var q = R(2, 60), y = R(2, 19); if (y % 10 === 0) return null; // 答え q（整数）、わる数 y/10
+    var x = q * y; // わられる数 x/10
+    return { q: D(x, 1) + ' ÷ ' + D(y, 1) + ' = ?', a: String(q),
+      steps: ['わる数 ' + D(y, 1) + ' を整数にするため、わる数とわられる数の<b>両方を10倍</b>する。', D(x, 1) + ' ÷ ' + D(y, 1) + ' = ' + x + ' ÷ ' + y, x + ' ÷ ' + y + ' = ' + q], p: { k: 'ddiv', x: x, y: y } };
+  } };
+  G.percent = { name: '割合・百分率', grade: '小5', type: 'num', gen: function () {
+    var v = pick([1, 2, 3]);
+    if (v === 1) { var base = pick([200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000]), pc = pick([10, 20, 25, 30, 40, 50, 60, 75, 80]);
+      var ans = base * pc / 100; if (ans !== Math.floor(ans)) return null;
+      return { q: base + '円の' + pc + '%は何円？', a: String(ans), unit: '円', steps: ['<b>くらべる量 = もとにする量 × 割合</b>', pc + '% は 割合で ' + D(pc, 2) + '（100でわる）', base + ' × ' + D(pc, 2) + ' = ' + ans + '（円）'], p: { k: 'p1', base: base, pc: pc } }; }
+    if (v === 2) { var all = pick([20, 25, 40, 50, 80, 200]), part = R(1, all - 1), pc2 = part * 100 / all;
+      if (pc2 !== Math.floor(pc2)) return null;
+      return { q: all + '人のうち' + part + '人がサッカー部です。サッカー部は全体の何%？', a: String(pc2), unit: '%', steps: ['<b>割合 = くらべる量 ÷ もとにする量</b>', part + ' ÷ ' + all + ' = ' + D(pc2, 2), '百分率にするには100倍して ' + pc2 + '%'], p: { k: 'p2', all: all, part: part } }; }
+    var pc3 = pick([10, 20, 25, 40, 50, 75]), base3 = R(2, 40) * 4, cmp = base3 * pc3 / 100;
+    if (cmp !== Math.floor(cmp)) return null;
+    return { q: 'ある数の' + pc3 + '%が ' + cmp + ' です。ある数は？', a: String(base3), steps: ['<b>もとにする量 = くらべる量 ÷ 割合</b>', pc3 + '% は ' + D(pc3, 2), cmp + ' ÷ ' + D(pc3, 2) + ' = ' + base3], p: { k: 'p3', pc: pc3, cmp: cmp } };
+  } };
+  G.speed = { name: '速さ', grade: '小6', type: 'num', gen: function () {
+    var v = pick([1, 2, 3]), sp = pick([4, 5, 6, 12, 15, 40, 45, 50, 60, 80]), h = R(2, 6), dist = sp * h;
+    if (v === 1) return { q: '時速' + sp + 'kmで' + h + '時間進むと、道のりは何km？', a: String(dist), unit: 'km', steps: ['<b>道のり = 速さ × 時間</b>', sp + ' × ' + h + ' = ' + dist + '（km）'], p: { k: 's1', sp: sp, h: h } };
+    if (v === 2) return { q: dist + 'kmを' + h + '時間で進みました。時速は何km？', a: String(sp), unit: 'km', steps: ['<b>速さ = 道のり ÷ 時間</b>', dist + ' ÷ ' + h + ' = ' + sp + '（時速' + sp + 'km）'], p: { k: 's2', dist: dist, h: h } };
+    return { q: dist + 'kmの道のりを時速' + sp + 'kmで進むと、何時間かかる？', a: String(h), unit: '時間', steps: ['<b>時間 = 道のり ÷ 速さ</b>', dist + ' ÷ ' + sp + ' = ' + h + '（時間）'], p: { k: 's3', dist: dist, sp: sp } };
+  } };
+  G.ratio = { name: '比', grade: '小6', type: 'mix', gen: function () {
+    var v = pick([1, 2]);
+    if (v === 1) { var a = R(1, 9), b = R(1, 9); if (gcd(a, b) !== 1 || a === b) return null; var k = R(2, 9);
+      return { q: (a * k) + ' : ' + (b * k) + ' をいちばん簡単な比にしよう', type: 'ratio', a: a + ':' + b, steps: ['両方を同じ数でわっても比は変わらない。', (a * k) + 'と' + (b * k) + 'の最大公約数は ' + k, (a * k) + '÷' + k + ' : ' + (b * k) + '÷' + k + ' = ' + a + ' : ' + b], p: { k: 'r1', x: a * k, y: b * k } }; }
+    var a2 = R(1, 9), b2 = R(1, 9), k2 = R(2, 9); if (a2 === b2) return null;
+    return { q: a2 + ' : ' + b2 + ' = ' + (a2 * k2) + ' : x　xは？', type: 'num', a: String(b2 * k2), steps: [a2 + ' が ' + (a2 * k2) + ' になったので、' + k2 + '倍している。', 'だから x も ' + b2 + ' の ' + k2 + '倍。', b2 + ' × ' + k2 + ' = ' + (b2 * k2)], p: { k: 'r2', a: a2, b: b2, c: a2 * k2 } };
+  } };
+  G.circle = { name: '円周・円の面積', grade: '小5〜6', type: 'num', gen: function () {
+    var r = R(2, 10), v = pick([1, 2]);
+    if (v === 1) { var area = r * r * 314; return { q: '半径' + r + 'cmの円の面積は何cm²？（円周率は3.14）', a: dec(area, 2), unit: 'cm²', steps: ['<b>円の面積 = 半径 × 半径 × 3.14</b>', r + ' × ' + r + ' × 3.14 = ' + (r * r) + ' × 3.14 = ' + D(area, 2)], p: { k: 'c1', r: r } }; }
+    var dia = r * 2, len = dia * 314;
+    return { q: '直径' + dia + 'cmの円の円周は何cm？（円周率は3.14）', a: dec(len, 2), unit: 'cm', steps: ['<b>円周 = 直径 × 3.14</b>', dia + ' × 3.14 = ' + D(len, 2)], p: { k: 'c2', d: dia } };
+  } };
+  G.area = { name: '三角形・四角形の面積', grade: '小5', type: 'num', gen: function () {
+    var v = pick([1, 2, 3]);
+    if (v === 1) { var b = R(3, 20), h = R(2, 15); if (b * h % 2) return null; return { q: '底辺' + b + 'cm、高さ' + h + 'cmの三角形の面積は何cm²？', a: String(b * h / 2), unit: 'cm²', steps: ['<b>三角形の面積 = 底辺 × 高さ ÷ 2</b>', b + ' × ' + h + ' ÷ 2 = ' + (b * h / 2)], p: { k: 'a1', b: b, h: h } }; }
+    if (v === 2) { var b2 = R(3, 20), h2 = R(2, 15); return { q: '底辺' + b2 + 'cm、高さ' + h2 + 'cmの平行四辺形の面積は何cm²？', a: String(b2 * h2), unit: 'cm²', steps: ['<b>平行四辺形の面積 = 底辺 × 高さ</b>', b2 + ' × ' + h2 + ' = ' + (b2 * h2)], p: { k: 'a2', b: b2, h: h2 } }; }
+    var u = R(2, 12), l = R(3, 16), h3 = R(2, 12); if (u >= l || (u + l) * h3 % 2) return null;
+    return { q: '上底' + u + 'cm、下底' + l + 'cm、高さ' + h3 + 'cmの台形の面積は何cm²？', a: String((u + l) * h3 / 2), unit: 'cm²', steps: ['<b>台形の面積 = (上底 + 下底) × 高さ ÷ 2</b>', '(' + u + ' + ' + l + ') × ' + h3 + ' ÷ 2 = ' + (u + l) + ' × ' + h3 + ' ÷ 2 = ' + ((u + l) * h3 / 2)], p: { k: 'a3', u: u, l: l, h: h3 } };
+  } };
+  G.volume = { name: '体積', grade: '小5〜6', type: 'num', gen: function () {
+    if (Math.random() < 0.5) { var a = R(2, 12), b = R(2, 12), c = R(2, 12); return { q: 'たて' + a + 'cm、横' + b + 'cm、高さ' + c + 'cmの直方体の体積は何cm³？', a: String(a * b * c), unit: 'cm³', steps: ['<b>直方体の体積 = たて × 横 × 高さ</b>', a + ' × ' + b + ' × ' + c + ' = ' + (a * b * c)], p: { k: 'v1', a: a, b: b, c: c } }; }
+    var r = R(1, 6), h = R(2, 10), v = r * r * h * 314;
+    return { q: '底面の半径' + r + 'cm、高さ' + h + 'cmの円柱の体積は何cm³？（円周率は3.14）', a: dec(v, 2), unit: 'cm³', steps: ['<b>柱の体積 = 底面積 × 高さ</b>', '底面積 = ' + r + ' × ' + r + ' × 3.14 = ' + D(r * r * 314, 2), D(r * r * 314, 2) + ' × ' + h + ' = ' + D(v, 2)], p: { k: 'v2', r: r, h: h } };
+  } };
+  G.lcm_gcd = { name: '倍数と約数', grade: '小5', type: 'num', gen: function () {
+    var a = R(4, 30), b = R(4, 30); if (a === b) return null;
+    if (Math.random() < 0.5) { var L = lcm(a, b); if (L > 120) return null; return { q: a + 'と' + b + 'の最小公倍数は？', a: String(L), steps: ['大きいほうの ' + Math.max(a, b) + ' の倍数を順に書いて、' + Math.min(a, b) + 'でわり切れる最初の数をさがす。', '→ ' + L], p: { k: 'lcm', a: a, b: b } }; }
+    var g = gcd(a, b); if (g === 1) return null;
+    return { q: a + 'と' + b + 'の最大公約数は？', a: String(g), steps: ['小さいほうの ' + Math.min(a, b) + ' の約数を大きい順にためして、' + Math.max(a, b) + 'もわり切れる数をさがす。', '→ ' + g], p: { k: 'gcd', a: a, b: b } };
+  } };
+  G.moji = { name: '文字と式（式の値）', grade: '小6', type: 'num', gen: function () {
+    var a = R(2, 9), b = R(1, 20), x = R(2, 12), v = pick([1, 2]);
+    if (v === 1) return { q: 'x = ' + x + ' のとき、' + a + ' × x + ' + b + ' の値は？', a: String(a * x + b), steps: ['x のところに ' + x + ' を入れる。', a + ' × ' + x + ' + ' + b + ' = ' + (a * x) + ' + ' + b + ' = ' + (a * x + b)], p: { k: 'm1', a: a, b: b, x: x } };
+    var tot = a * x + b;
+    return { q: '1本 x 円のえんぴつを' + a + '本と、' + b + '円の消しゴムを買ったら ' + tot + '円でした。x は？', a: String(x), unit: '円', steps: ['式にすると ' + a + ' × x + ' + b + ' = ' + tot, a + ' × x = ' + tot + ' − ' + b + ' = ' + (tot - b), 'x = ' + (tot - b) + ' ÷ ' + a + ' = ' + x], p: { k: 'm2', a: a, b: b, tot: tot } };
+  } };
+  G.prop = { name: '比例と反比例', grade: '小6', type: 'num', gen: function () {
+    var k = R(2, 9), x1 = R(2, 6), x2 = R(2, 12); if (x1 === x2) return null;
+    if (Math.random() < 0.5) return { q: 'y は x に比例します。x = ' + x1 + ' のとき y = ' + (k * x1) + ' です。x = ' + x2 + ' のとき y は？', a: String(k * x2), steps: ['比例は <b>y = きまった数 × x</b>。', 'きまった数 = ' + (k * x1) + ' ÷ ' + x1 + ' = ' + k, 'y = ' + k + ' × ' + x2 + ' = ' + (k * x2)], p: { k: 'pr', k2: k, x1: x1, y1: k * x1, x2: x2 } };
+    var c = x1 * k * x2; // 反比例 xy = c（x2でもわり切れるように）
+    return { q: 'y は x に反比例します。x = ' + x1 + ' のとき y = ' + (c / x1) + ' です。x = ' + x2 + ' のとき y は？', a: String(c / x2), steps: ['反比例は <b>x × y = きまった数</b>。', 'きまった数 = ' + x1 + ' × ' + (c / x1) + ' = ' + c, 'y = ' + c + ' ÷ ' + x2 + ' = ' + (c / x2)], p: { k: 'inv', x1: x1, y1: c / x1, x2: x2 } };
+  } };
+  G.avg = { name: '平均', grade: '小5', type: 'num', gen: function () {
+    var n = R(3, 5), arr = [], s = 0; for (var i = 0; i < n; i++) { var v = R(2, 20); arr.push(v); s += v; }
+    if (s % n) return null;
+    return { q: arr.join('、') + ' の平均は？', a: String(s / n), steps: ['<b>平均 = 合計 ÷ 個数</b>', '合計 = ' + arr.join(' + ') + ' = ' + s, s + ' ÷ ' + n + ' = ' + (s / n)], p: { k: 'avg', arr: arr } };
+  } };
+  G.case_ = { name: '場合の数', grade: '小6', type: 'num', gen: function () {
+    var v = pick([1, 2, 3]);
+    if (v === 1) { var n = R(3, 5), f = 1, ex = []; for (var i = n; i >= 1; i--) { f *= i; ex.push(i); } return { q: n + '人が1列にならびます。ならび方は何通り？', a: String(f), unit: '通り', steps: ['1番目は' + n + '通り、2番目は残りの' + (n - 1) + '通り…と考える。', ex.join(' × ') + ' = ' + f], p: { k: 'perm', n: n } }; }
+    var m = R(4, 7);
+    if (v === 2) return { q: m + '人の中から代表と副代表を1人ずつ選びます。選び方は何通り？', a: String(m * (m - 1)), unit: '通り', steps: ['代表は' + m + '通り、副代表は残りの' + (m - 1) + '通り。', m + ' × ' + (m - 1) + ' = ' + (m * (m - 1))], p: { k: 'p2', n: m } };
+    return { q: m + 'チームで、どのチームとも1回ずつ試合をします。試合は全部で何試合？', a: String(m * (m - 1) / 2), unit: '試合', steps: ['相手の選び方は ' + m + ' × ' + (m - 1) + ' = ' + (m * (m - 1)) + ' 通り。', 'でもAとB、BとAは同じ試合なので2でわる。', (m * (m - 1)) + ' ÷ 2 = ' + (m * (m - 1) / 2)], p: { k: 'c2', n: m } };
+  } };
+
+  // ===== 中1 =====
+  G.seifu_add = { name: '正負の数（たし算・ひき算）', grade: '中1', type: 'num', gen: function () {
+    var a = R(-12, 12), b = R(-12, 12); if (!a || !b) return null; var minus = Math.random() < 0.5;
+    var ans = minus ? a - b : a + b;
+    var st = minus ? ['<b>ひき算は、ひく数の符号を変えてたし算にする</b>。', P(a) + ' − ' + P(b) + ' = ' + P(a) + ' + ' + P(-b)] : ['符号が同じなら絶対値をたして同じ符号、ちがうなら絶対値の差に大きいほうの符号。'];
+    st.push('= ' + S(ans));
+    return { q: P(a) + (minus ? ' − ' : ' + ') + P(b) + ' = ?', a: String(ans), steps: st, p: { k: minus ? 'sub' : 'add', a: a, b: b } };
+  } };
+  G.seifu_mul = { name: '正負の数（かけ算・わり算）', grade: '中1', type: 'num', gen: function () {
+    var a = R(-9, 9), b = R(-9, 9); if (!a || !b) return null;
+    if (Math.random() < 0.5) return { q: P(a) + ' × ' + P(b) + ' = ?', a: String(a * b), steps: ['<b>符号：同じなら＋、ちがえば−</b>', '絶対値をかける：' + Math.abs(a) + ' × ' + Math.abs(b) + ' = ' + Math.abs(a * b), '答え ' + S(a * b)], p: { k: 'mul', a: a, b: b } };
+    var p = a * b;
+    return { q: P(p) + ' ÷ ' + P(b) + ' = ?', a: String(a), steps: ['<b>符号：同じなら＋、ちがえば−</b>', '絶対値をわる：' + Math.abs(p) + ' ÷ ' + Math.abs(b) + ' = ' + Math.abs(a), '答え ' + S(a)], p: { k: 'div', a: p, b: b } };
+  } };
+  G.seifu_pow = { name: '正負の数（累乗・四則）', grade: '中1', type: 'num', gen: function () {
+    var v = pick([1, 2, 3]);
+    if (v === 1) { var a = R(2, 5), neg = Math.random() < 0.5, ans = neg ? -(a * a) : a * a;
+      return { q: (neg ? '−' + a + '²' : '(−' + a + ')²') + ' = ?', a: String(ans), steps: neg ? ['−' + a + '² は「' + a + '² に − がついている」だけ。かっこがないので − は2乗しない。', '−(' + a + ' × ' + a + ') = ' + S(ans)] : ['(−' + a + ')² は (−' + a + ') × (−' + a + ')。', 'マイナス×マイナスはプラス：' + ans], p: { k: neg ? 'negsq' : 'sq', a: a } }; }
+    if (v === 2) { var x = R(-9, 9), y = R(-5, 5), z = R(2, 5); if (!y || !x) return null; var ans2 = x - y * z;
+      return { q: S(x) + ' − ' + P(y) + ' × ' + z + ' = ?', a: String(ans2), steps: ['<b>かけ算・わり算を先に</b>計算する。', P(y) + ' × ' + z + ' = ' + S(y * z), S(x) + ' − ' + P(y * z) + ' = ' + S(x) + ' + ' + P(-y * z) + ' = ' + S(ans2)], p: { k: 'mix', x: x, y: y, z: z } }; }
+    var b = R(2, 4), c = R(-6, 6); if (!c) return null; var ans3 = 2 * (-b) * (-b) + c;
+    return { q: '2 × (−' + b + ')² + ' + P(c) + ' = ?', a: String(ans3), steps: ['<b>累乗が先</b>：(−' + b + ')² = ' + (b * b), '次にかけ算：2 × ' + (b * b) + ' = ' + (2 * b * b), '最後にたし算：' + (2 * b * b) + ' + ' + P(c) + ' = ' + S(ans3)], p: { k: 'pw', b: b, c: c } };
+  } };
+  G.moji_calc = { name: '文字式の計算', grade: '中1', type: 'expr', gen: function () {
+    var v = pick([1, 2, 3]);
+    if (v === 1) { var a = R(-9, 9), b = R(-9, 9), c = R(-9, 9); if (!a || !b || !c || a + b === 0) return null;
+      return { q: term(a, true, true) + term(b, true) + term(c, false) + ' を計算しよう', a: lin(a + b, c), steps: ['<b>x の項どうしをまとめる</b>（数の項はそのまま）。', cx(a) + ' と ' + cx(b) + ' で ' + cx(a + b), '答え ' + linShow(a + b, c)], p: { k: 'e1', a: a, b: b, c: c } }; }
+    if (v === 2) { var k = R(-5, 5), p = R(-6, 6), q = R(-9, 9); if (!k || !p || !q || k === 1) return null;
+      return { q: S(k) + '(' + term(p, true, true) + term(q, false) + ') を計算しよう', a: lin(k * p, k * q), steps: ['<b>分配法則</b>：かっこの中の1つ1つに ' + S(k) + ' をかける。', P(k) + ' × ' + (p < 0 ? '(' + cx(p) + ')' : cx(p)) + ' = ' + cx(k * p) + '、 ' + P(k) + ' × ' + P(q) + ' = ' + S(k * q), '答え ' + linShow(k * p, k * q)], p: { k: 'e2', k2: k, p: p, q: q } }; }
+    var a2 = R(1, 9), b2 = R(-9, 9), c2 = R(1, 9), d2 = R(-9, 9); if (!b2 || !d2 || a2 === c2) return null;
+    return { q: '(' + term(a2, true, true) + term(b2, false) + ') − (' + term(c2, true, true) + term(d2, false) + ') を計算しよう', a: lin(a2 - c2, b2 - d2), steps: ['<b>−( ) をはずすときは、中の符号を全部変える</b>。', term(a2, true, true) + term(b2, false) + term(-c2, true) + term(-d2, false), 'x の項：' + cx(a2) + ' − ' + cx(c2).replace('−', '') + ' = ' + cx(a2 - c2).replace(/^0x$/, '0') + '、数の項：' + S(b2) + ' ' + (d2 > 0 ? '− ' + d2 : '+ ' + (-d2)) + ' = ' + S(b2 - d2), '答え ' + linShow(a2 - c2, b2 - d2)], p: { k: 'e3', a: a2, b: b2, c: c2, d: d2 } };
+  } };
+  G.eq1 = { name: '1次方程式', grade: '中1', type: 'num', gen: function () {
+    var x = R(-9, 9), v = pick([1, 2, 3]);
+    if (v === 1) { var a = R(2, 9) * pick([1, -1]), b = R(-15, 15); if (!b) return null; var c = a * x + b;
+      return { q: term(a, true, true) + term(b, false) + ' = ' + S(c) + '　x は？', a: String(x), steps: ['<b>移項</b>：' + S(b) + ' を右へ（符号を変える）。', cx(a) + ' = ' + S(c) + ' ' + (b > 0 ? '− ' + b : '+ ' + (-b)) + ' = ' + S(c - b), '<b>両辺を ' + S(a) + ' でわる</b>：x = ' + S(c - b) + ' ÷ ' + P(a) + ' = ' + S(x)], p: { k: 'q1', a: a, b: b, c: c } }; }
+    if (v === 2) { var a2 = R(2, 9), c2 = R(1, 9); if (a2 === c2) return null; var b2 = R(-12, 12); if (!b2) return null; var d2 = (a2 - c2) * x + b2;
+      return { q: term(a2, true, true) + term(b2, false) + ' = ' + term(c2, true, true) + (d2 ? term(d2, false) : '') + '　x は？', a: String(x), steps: ['<b>x の項を左、数を右に移項</b>（符号を変える）。', cx(a2) + ' − ' + cx(c2) + ' = ' + S(d2) + ' ' + (b2 >= 0 ? '− ' + b2 : '+ ' + (-b2)), cx(a2 - c2) + ' = ' + S(d2 - b2)].concat(a2 - c2 === 1 ? [] : ['x = ' + S(d2 - b2) + ' ÷ ' + P(a2 - c2) + ' = ' + S(x)]).concat(a2 - c2 === 1 ? ['x = ' + S(x)] : []), p: { k: 'q2', a: a2, b: b2, c: c2, d: d2 } }; }
+    var k = R(2, 5), m = R(-6, 6); if (!m) return null; var r = k * (x + m);
+    return { q: k + '(x ' + (m > 0 ? '+ ' + m : '− ' + (-m)) + ') = ' + S(r) + '　x は？', a: String(x), steps: ['<b>かっこをはずす</b>：' + k + 'x ' + (k * m > 0 ? '+ ' + k * m : '− ' + (-k * m)) + ' = ' + S(r), '移項：' + k + 'x = ' + S(r) + ' ' + (k * m > 0 ? '− ' + k * m : '+ ' + (-k * m)) + ' = ' + S(r - k * m), 'x = ' + S(r - k * m) + ' ÷ ' + k + ' = ' + S(x)], p: { k: 'q3', k2: k, m: m, r: r } };
+  } };
+  G.prop_jr = { name: '比例・反比例（中1）', grade: '中1', type: 'num', gen: function () {
+    var a = R(-6, 6), x1 = R(-5, 5), x2 = R(-6, 6); if (!a || !x1 || !x2 || x1 === x2) return null;
+    if (Math.random() < 0.5) return { q: 'y は x に比例し、x = ' + S(x1) + ' のとき y = ' + S(a * x1) + ' です。比例定数は？', a: String(a), steps: ['比例の式は <b>y = ax</b>（a が比例定数）。', S(a * x1) + ' = a × ' + P(x1), 'a = ' + S(a * x1) + ' ÷ ' + P(x1) + ' = ' + S(a)], p: { k: 'pa', x1: x1, y1: a * x1 } };
+    var c = a * x1 * x2; // 反比例 y = c/x、x1 と x2 どちらでもわり切れる
+    return { q: 'y は x に反比例し、x = ' + S(x1) + ' のとき y = ' + S(c / x1) + ' です。x = ' + S(x2) + ' のとき y は？', a: String(c / x2), steps: ['反比例の式は <b>y = a/x</b>（xy = a）。', 'a = ' + P(x1) + ' × ' + P(c / x1) + ' = ' + S(c), 'y = ' + S(c) + ' ÷ ' + P(x2) + ' = ' + S(c / x2)], p: { k: 'ia', x1: x1, y1: c / x1, x2: x2 } };
+  } };
+
+  var GROUPS = [
+    { name: '小学校', ids: ['frac_add', 'frac_mul', 'frac_div', 'dec_mul', 'dec_div', 'lcm_gcd', 'avg', 'percent', 'area', 'circle', 'volume', 'speed', 'ratio', 'moji', 'prop', 'case_'] },
+    { name: '中1', ids: ['seifu_add', 'seifu_mul', 'seifu_pow', 'moji_calc', 'eq1', 'prop_jr'] }
+  ];
+  // 教材の項目名 → 問題の種類
+  var MAP = [
+    [/分数のかけ算とわり算|分数のかけ算|分数のわり算/, ['frac_mul', 'frac_div']],
+    [/分数の大きさとたし算|分数のたし算|分数のひき算|いろいろな分数/, ['frac_add']],
+    [/小数のかけ算とわり算|小数のかけ算|小数のわり算/, ['dec_mul', 'dec_div']],
+    [/百分率|割合/, ['percent']],
+    [/速さ/, ['speed']],
+    [/比とその利用|比の値|比を/, ['ratio']],
+    [/円周|円の面積/, ['circle']],
+    [/四角形と三角形の面積|三角形の面積|面積の表し方/, ['area']],
+    [/体積/, ['volume']],
+    [/倍数|約数/, ['lcm_gcd']],
+    [/文字式の計算|式の計算/, ['moji_calc']],
+    [/文字を使った式|文字と式/, ['moji']],
+    [/方程式/, ['eq1']],
+    [/正負|正の数|負の数/, ['seifu_add', 'seifu_mul', 'seifu_pow']],
+    [/比例と反比例|比例|反比例/, ['prop']],
+    [/平均|データの調べ方/, ['avg']],
+    [/場合の数/, ['case_']]
+  ];
+  function skillsFor(title) {
+    for (var i = 0; i < MAP.length; i++) if (MAP[i][0].test(title)) {
+      var ids = MAP[i][1];
+      if (ids[0] === 'prop' && /中1|中学|数学/.test(title)) return ['prop_jr'];
+      return ids;
+    }
+    return [];
+  }
+  function make(id) { // 1問つくる（条件に合わないときは作り直す）
+    for (var i = 0; i < 200; i++) {
+      var p = G[id].gen(); if (!p) continue;
+      p.id = id; p.type = p.type || G[id].type; return p;
+    }
+    throw new Error('make failed ' + id);
+  }
+  function set(ids, n) { // n問のセット（同じ問題文はさける）
+    var out = [], seen = {};
+    for (var i = 0; out.length < n && i < 200; i++) {
+      var p = make(ids[out.length % ids.length]);
+      if (seen[p.q]) continue; seen[p.q] = 1; out.push(p);
+    }
+    return out;
+  }
+  // 答え合わせ（約分していない分数は「おしい」）
+  function norm(s) { return String(s).replace(/\s/g, '').replace(/[−ー－]/g, '-').replace(/＋/g, '+').replace(/：/g, ':').replace(/[ｘ×X]/g, 'x').replace(/^\+/, ''); }
+  function check(p, input) {
+    var s = norm(input); if (!s) return { ok: false, msg: '' };
+    var a = norm(p.a);
+    if (p.type === 'frac') {
+      var m = s.match(/^(-?\d+)(?:\/(\d+))?$/); if (!m) return { ok: false, msg: '' };
+      var n = Number(m[1]), d = m[2] ? Number(m[2]) : 1; if (!d) return { ok: false, msg: '' };
+      var am = a.match(/^(-?\d+)(?:\/(\d+))?$/), an = Number(am[1]), ad = am[2] ? Number(am[2]) : 1;
+      if (n * ad !== an * d) return { ok: false, msg: '' };
+      if (gcd(n, d) !== 1) return { ok: false, msg: 'おしい！ 約分できるよ' };
+      return { ok: true };
+    }
+    if (p.type === 'ratio') {
+      var r = s.match(/^(\d+):(\d+)$/); if (!r) return { ok: false, msg: '' };
+      if (s === a) return { ok: true };
+      var ar = a.split(':'); if (Number(r[1]) * Number(ar[1]) === Number(r[2]) * Number(ar[0])) return { ok: false, msg: 'おしい！ もっと簡単にできるよ' };
+      return { ok: false, msg: '' };
+    }
+    if (p.type === 'expr') return { ok: s === a, msg: '' };
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, msg: '' };
+    return { ok: Number(s) === Number(a), msg: '' };
+  }
+  window.Drill = { G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
+})();

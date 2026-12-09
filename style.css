@@ -292,3 +292,26 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .extra { background:#2A0A3D; border:3px dashed var(--gold); padding:8px 10px; margin:10px 0; }
 .extra .btn { display:block; width:100%; margin-top:6px; text-align:left; font-size:14px; }
 .field select { width:100%; font-family:inherit; font-size:14px; padding:6px; background:#1E1638; color:#fff; border:2px solid #F4EDD8; margin-top:4px; }
+/* ===== MATH DRILL ===== */
+.drillbar { background: linear-gradient(90deg, #004D98, #0B1F4D) !important; margin-bottom: 8px; }
+.dr-dots { display:flex; gap:5px; }
+.dr-dots i { width:14px; height:14px; border:2px solid #F4EDD8; display:inline-block; }
+.dr-dots i.ok { background:#2ECC71; } .dr-dots i.ng { background:#A50044; } .dr-dots i.now { background:var(--gold); }
+.dq { font-size:24px; line-height:1.6; margin:6px 0 10px; word-break: keep-all; overflow-wrap: anywhere; }
+.fr { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 3px; line-height:1.1; }
+.fr b { font-weight:normal; padding:0 3px; }
+.fr b:first-child { border-bottom:2px solid currentColor; }
+.dr-steps .fr, .dq .fr { font-size: 0.9em; }
+.dans { font-size:28px; min-height:52px; background:#1E1638; border:3px solid #F4EDD8; padding:6px 12px; text-align:right; }
+.dans.ok { border-color:#2ECC71; } .dans.ng { border-color:#A50044; }
+.dkeys { display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; margin:10px 0; }
+.dk { font-family:inherit; font-size:24px; height:54px; background:#111B3D; color:#fff; border:3px solid #F4EDD8; }
+.dk:active { background: var(--gold); color:#000; }
+.dr-act { display:grid; grid-template-columns: 1fr 2fr; gap:8px; }
+.dr-judge { font-size:28px; text-align:center; margin:8px 0; }
+.dr-judge.ok { color:#2ECC71; } .dr-judge.ng { color:#FF6FA5; }
+.dr-steps { background:#0B1F4D; border:2px dashed #4A90E2; padding:8px 10px; margin:8px 0; font-size:16px; line-height:1.7; }
+.dr-steps p { margin:4px 0; }
+.dr-row { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-family:inherit; font-size:16px; background:#111B3D; color:#fff; border:2px solid #24407A; padding:8px 10px; margin:5px 0; }
+.dr-row.weak { border-color:#FF6FA5; }
+.dr-stars { color: var(--gold); font-size:14px; letter-spacing:1px; }
