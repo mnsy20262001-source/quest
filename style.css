@@ -346,3 +346,13 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .pbm.on[data-res="pbm-x"] { background:#A50044; border-color:#F4EDD8; }
 .pbm.on[data-res="pbm-q"] { background:#4A90E2; border-color:#F4EDD8; }
 .pbs .pb { padding:6px 0; }
+.subj-tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:8px 0; }
+.subj-tab { font-family:inherit; font-size:15px; padding:10px 0; background:#111B3D; color:#F4EDD8; border:2px solid #4A90E2; }
+.subj-tab.on { background:var(--gold); color:#000; border-color:#000; box-shadow:3px 3px 0 #000; }
+.choices { display:grid; gap:8px; margin:10px 0; }
+.chc { font-family:inherit; font-size:17px; line-height:1.4; text-align:left; padding:12px 14px; background:#111B3D; color:#F4EDD8; border:3px solid #F4EDD8; box-shadow:3px 3px 0 #000; }
+.chc:active { transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
+.chc.right { background:#1E7A3C; border-color:#7CFC9A; }
+.chc.wrong { background:#A50044; border-color:#FF8FB5; }
+.chc.dim { opacity:.45; }
+.en { font-family: "Helvetica Neue", Arial, sans-serif; letter-spacing:.02em; }

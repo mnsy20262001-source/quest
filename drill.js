@@ -248,8 +248,8 @@
   } };
 
   var GROUPS = [
-    { name: '小学校', ids: ['frac_add', 'frac_mul', 'frac_div', 'dec_mul', 'dec_div', 'lcm_gcd', 'avg', 'percent', 'area', 'circle', 'volume', 'speed', 'ratio', 'moji', 'prop', 'case_'] },
-    { name: '中1', ids: ['seifu_add', 'seifu_mul', 'seifu_pow', 'moji_calc', 'eq1', 'prop_jr'] }
+    { name: '小学校', subj: 'math', ids: ['frac_add', 'frac_mul', 'frac_div', 'dec_mul', 'dec_div', 'lcm_gcd', 'avg', 'percent', 'area', 'circle', 'volume', 'speed', 'ratio', 'moji', 'prop', 'case_'] },
+    { name: '中1', subj: 'math', ids: ['seifu_add', 'seifu_mul', 'seifu_pow', 'moji_calc', 'eq1', 'prop_jr'] }
   ];
   // 教材の項目名 → 問題の種類
   var MAP = [
@@ -266,6 +266,7 @@
     [/文字式の計算|式の計算/, ['moji_calc']],
     [/文字を使った式|文字と式/, ['moji']],
     [/方程式/, ['eq1']],
+    [/反対語/, ['jp_anto']],
     [/正負|正の数|負の数/, ['seifu_add', 'seifu_mul', 'seifu_pow']],
     [/比例と反比例|比例|反比例/, ['prop']],
     [/平均|データの調べ方/, ['avg']],
@@ -334,7 +335,7 @@
   function make(id) { // 1問つくる（条件に合わないときは作り直す）
     for (var i = 0; i < 200; i++) {
       var p = G[id].gen(); if (!p) continue;
-      p.id = id; p.type = p.type || G[id].type; p.hint = hint(p); return p;
+      p.id = id; p.type = p.type || G[id].type; p.hint = p.hint || hint(p); return p;
     }
     throw new Error('make failed ' + id);
   }
@@ -354,6 +355,7 @@
   // 答え合わせ（約分していない分数は「おしい」）
   function norm(s) { return String(s).replace(/\s/g, '').replace(/[−ー－]/g, '-').replace(/＋/g, '+').replace(/：/g, ':').replace(/[ｘ×X]/g, 'x').replace(/^\+/, ''); }
   function check(p, input) {
+    if (p.type === 'choice') return { ok: String(input) === p.a, msg: '' };
     var s = norm(input); if (!s) return { ok: false, msg: '' };
     var a = norm(p.a);
     if (p.type === 'frac') {
@@ -374,5 +376,7 @@
     if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, msg: '' };
     return { ok: Number(s) === Number(a), msg: '' };
   }
-  window.Drill = { G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, similar: similar, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
+  // 教科の問題（4択）を追加する口：bank.js から使う
+  function addSkill(id, def) { G[id] = def; }
+  window.Drill = { addSkill: addSkill, R: R, pick: pick, G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, similar: similar, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
 })();

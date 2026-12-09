@@ -260,32 +260,46 @@
     var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
     return rv.concat(tq, bq, dailyDrillOn(t, bq), plannedOn(t), extrasOn(t)); // ふくしゅう・テスト対策がいちばん上、おかわりは最後
   }
-  // きょうの5問：勉強する日に1つ、アプリの問題5問のクエスト。
+  // きょうの5問：勉強する日に「算数の5問」と「曜日で変わる1教科の5問」。
   // えらび方：今日の教材の単元 → ドリルでにがてだった種類（古い順）→ まだやっていない種類 → いちばん前にやった種類
-  // その日の最初に決めたら、1日の中では変わらない（S.days[日].dq に覚える）
+  // その日の最初に決めたら、1日の中では変わらない（S.days[日].dq / dq2 に覚える）
+  var DAY_SUBJ = { 0: 'en', 1: 'en', 2: 'jp', 3: 'sci', 4: 'en', 5: 'soc', 6: 'jp' }; // 英語は週2、国語は週2、理科・社会は週1
+  function subjIds(subj) {
+    var out = [];
+    Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === subj) out = out.concat(g.ids); });
+    if (subj === 'math') out = S.mode === 'junior' ? Drill.GROUPS[1].ids.concat(Drill.GROUPS[0].ids) : Drill.GROUPS[0].ids;
+    return out;
+  }
+  function pickSkills(t, bq, pool) {
+    var pick = null, why = '', st = S.drill || {};
+    (bq || []).forEach(function (k) { if (pick || k.review) return; var ids = Drill.skillsFor(k.title).filter(function (id) { return pool.indexOf(id) >= 0; }); if (ids.length) { pick = ids; why = 'book'; } });
+    if (!pick) {
+      var weak = pool.filter(function (id) { var x = st[id]; return x && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && x.date < t; })
+        .sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; });
+      if (weak.length) { pick = [weak[0]]; why = 'weak'; }
+    }
+    if (!pick) {
+      var fresh = pool.filter(function (id) { return !st[id]; });
+      if (fresh.length) { pick = [fresh[0]]; why = 'new'; }
+      else { pick = [pool.slice().sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; })[0]]; why = 'again'; }
+    }
+    return { ids: pick, why: why };
+  }
   function dailyDrillOn(t, bq) {
     if (!window.Drill || S.dailyDrill === false) return [];
     if (S.plan && S.plan.days.length && S.plan.days.indexOf(parse(t).getDay()) < 0) return [];
-    var r = S.days[t];
-    if (!r || !r.dq) {
-      var pick = null, why = '';
-      (bq || []).forEach(function (k) { if (pick || k.review) return; var ids = Drill.skillsFor(k.title); if (ids.length) { pick = ids; why = 'book'; } });
-      var pool = S.mode === 'junior' ? Drill.GROUPS[1].ids.concat(Drill.GROUPS[0].ids) : Drill.GROUPS[0].ids;
-      var st = S.drill || {};
-      if (!pick) {
-        var weak = pool.filter(function (id) { var x = st[id]; return x && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && x.date < t; })
-          .sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; });
-        if (weak.length) { pick = [weak[0]]; why = 'weak'; }
-      }
-      if (!pick) {
-        var fresh = pool.filter(function (id) { return !st[id]; });
-        if (fresh.length) { pick = [fresh[0]]; why = 'new'; }
-        else { pick = [pool.slice().sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; })[0]]; why = 'again'; }
-      }
-      r = dayRec(t); r.dq = { ids: pick, why: why }; save();
+    var r = S.days[t], subj = DAY_SUBJ[parse(t).getDay()];
+    if (!r || !r.dq || !r.dq2) {
+      r = dayRec(t);
+      if (!r.dq) r.dq = pickSkills(t, bq, subjIds('math'));
+      if (!r.dq2) { r.dq2 = pickSkills(t, bq, subjIds(subj)); r.dq2.subj = subj; }
+      save();
     }
-    var names = r.dq.ids.map(function (id) { return Drill.name(id); }).join('・');
-    return [{ id: 'dq-' + t, title: 'きょうの5問：' + names, cat: 'homework', stat: 'smart', mins: 10, daily: true, ids: r.dq.ids, dqWhy: r.dq.why }];
+    var mk = function (id, d, label) {
+      var names = d.ids.map(function (x) { return Drill.name(x); }).join('・');
+      return { id: id, title: 'きょうの5問：' + names, cat: 'homework', stat: 'smart', mins: 10, daily: true, ids: d.ids, dqWhy: d.why, dqSubj: label };
+    };
+    return [mk('dq-' + t, r.dq, '算数'), mk('dq2-' + t, r.dq2, Drill.SUBJ[r.dq2.subj] || '')];
   }
   // おかわり：その日の分を全部クリアしたら、教材の次の項目を前倒しでできる（S.days[日].extras に教材idをためる）
   function extrasOn(date) {
@@ -549,7 +563,7 @@
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
         h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.daily ? 'ドリル' : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? 'アプリの問題5問　' + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? k.dqSubj + 'の5問　' + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -1332,7 +1346,7 @@
   }
   function drillHTML() {
     if (!dr) return drillMenuHTML();
-    var h = '<h1 class="title-banner" style="background:#004D98">MATH DRILL</h1>';
+    var h = '<h1 class="title-banner" style="background:#004D98">DRILL</h1>';
     if (dr.phase === 'end') {
       var sc = dr.ok.filter(Boolean).length;
       h += '<section class="panel dr-end"><p class="pix" style="font-size:26px;color:var(--gold);text-align:center">' + sc + ' / ' + dr.probs.length + '</p>';
@@ -1355,9 +1369,20 @@
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
-    if (dr.phase === 'q') h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    if (p.type === 'choice') {
+      h += '<div class="choices">';
+      p.choices.forEach(function (c, ci) {
+        var cls = 'chc';
+        if (dr.phase === 'judge') cls += c === p.a ? ' right' : c === dr.my ? ' wrong' : ' dim';
+        h += '<button class="' + cls + '" data-act="dc" data-v="' + ci + '"' + (dr.phase === 'judge' ? ' disabled' : '') + '>' + esc(c) + '</button>';
+      });
+      h += '</div>';
+    }
+    if (dr.phase === 'q' && p.type !== 'choice') h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
-    if (p.type === 'frac') {
+    if (p.type === 'choice') {
+      // 4択は答えの箱とキーはなし
+    } else if (p.type === 'frac') {
       var fr = dr.fr, box = function (k, ph) { return '<button class="frbox' + (dr.phase === 'q' && fr.f === k ? ' on' : '') + '" data-act="frbox" data-v="' + k + '">' + (fr[k] ? esc(fr[k]) : '<span class="small">' + ph + '</span>') + '</button>'; };
       h += '<div class="dans frans' + jc + '">' + box('w', '整数') + '<span class="frcol">' + box('n', '分子') + '<i></i>' + box('d', '分母') + '</span></div>';
       if (dr.phase === 'q') h += '<p class="small">箱をタップして入れる（帯分数は「整数」も）。約分してね</p>';
@@ -1368,16 +1393,20 @@
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
       if (dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
-      h += '<div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
-      h += '<div class="dkeys">';
-      drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
-      h += '</div>';
+      if (p.type === 'choice') h += '<button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button>';
+      else {
+        h += '<div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
+        h += '<div class="dkeys">';
+        drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
+        h += '</div>';
+      }
     } else {
       var okNow = dr.last;
       h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? (dr.retry ? '○ リベンジ成功！' : '○ せいかい！') : '× ざんねん') + '</p>';
       if (dr.msg) h += '<p class="small" style="text-align:center">' + dr.msg + '</p>';
       if (!okNow) {
-        h += '<p style="text-align:center">あなたの答え：' + esc(dr.my.replace(/-/g, '−')) + '　→　正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
+        if (p.type !== 'choice') h += '<p style="text-align:center">あなたの答え：' + esc(dr.my.replace(/-/g, '−')) + '　→　正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
+        else h += '<p style="text-align:center">正しい答え：<b>' + esc(p.a) + '</b></p>';
         h += '<div class="dr-steps sol"><p class="small" style="color:var(--gold)">とき方（1つずつ、ゆっくり読もう）</p>';
         p.steps.forEach(function (st, j) { h += '<p><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + '</p>'; });
         h += '</div>';
@@ -1437,21 +1466,30 @@
     });
     save();
   }
+  var drSubj = 'math';
   function drillMenuHTML() {
-    var h = '<h1 class="title-banner" style="background:#004D98">特訓 MATH DRILL</h1>';
+    var h = '<h1 class="title-banner" style="background:#004D98">特訓 DRILL</h1>';
     var tr = S.days[todayStr()] || {}, mli = lvInfo(totalXP()), mnr = nextReward();
     h += '<section class="panel"><div class="row"><span class="pix" style="font-size:11px;color:var(--green)">LV ' + mli.level + '</span><span class="small">今日の特訓 ' + (tr.tkN || 0) + '回・+' + (tr.tk || 0) + ' EXP</span></div>';
     h += '<p class="small" style="margin:6px 0 0">つぎのレベルまで あと <b>' + (mli.need - mli.into) + '</b> EXP' + (mnr ? '<br>ごほうび「' + esc(mnr.text) + '」（LV' + mnr.level + '）まで あと <b>' + (xpAt(mnr.level) - totalXP()) + '</b> EXP' : '') + '</p></section>';
     h += '<p class="note">1回5問でEXP +1。<b>にがて・はじめての種類は +1</b>、<b>4問以上正解で +1</b>（最大 +3）。やればやるほどレベルが上がるよ。まちがえたら、とき方を見てから数字ちがいでリベンジ。</p>';
-    var weakIds = [];
+    var SUBJS = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
+    h += '<div class="subj-tabs">';
+    SUBJS.forEach(function (x) { h += '<button class="subj-tab' + (drSubj === x[0] ? ' on' : '') + '" data-act="dr-subj" data-v="' + x[0] + '">' + x[1] + '</button>'; });
+    h += '</div>';
+    var subjOf = function (id) { return Drill.G[id].subj || 'math'; };
+    var weakIds = [], dst = S.drill || {};
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
+    Object.keys(dst).forEach(function (id) { var x = dst[id]; if (Drill.G[id] && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && weakIds.indexOf(id) < 0) weakIds.push(id); });
+    weakIds = weakIds.filter(function (id) { return Drill.G[id] && subjOf(id) === drSubj; });
     if (weakIds.length) {
       h += '<section class="panel"><h2>にがてから（+1 EXP）</h2>';
       weakIds.forEach(function (id) { h += drillRow(id, true); });
       h += '</section>';
     }
     Drill.GROUPS.forEach(function (g) {
-      h += '<section class="panel"><h2>' + g.name + '</h2>';
+      if ((g.subj || 'math') !== drSubj) return;
+      h += '<section class="panel"><h2>' + (drSubj === 'math' ? '算数・数学 ' : '') + g.name + '</h2>';
       g.ids.forEach(function (id) { h += drillRow(id, false); });
       h += '</section>';
     });
@@ -1496,9 +1534,11 @@
     var act = b.dataset.act, v = b.dataset.v;
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'drill') { dr = null; return goTab('drill'); }
+    if (act === 'dr-subj') { drSubj = v; render(); screen.scrollTop = 0; return; }
     if (act === 'dr-back') return goTab('quest');
     if (act === 'dr-start') return startDrill([v]);
     if (act === 'dr-again') return startDrill(dr.ids);
+    if (act === 'dc' && dr && dr.phase === 'q') { var cpc = dr.cur || dr.probs[dr.i]; dr.input = cpc.choices[Number(v)]; act = 'dr-answer'; }
     if (act === 'dk' && dr && dr.phase === 'q') {
       if ((dr.cur || dr.probs[dr.i]).type === 'frac') {
         var fb = dr.fr;
