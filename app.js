@@ -518,25 +518,26 @@
     var list = todays(), done = doneIds(todayStr());
     var doneCount = list.filter(function (k) { return done.indexOf(k.id) >= 0; }).length;
     var h = hudHTML();
-    var st = streaks();
-    if (st.comeback && !doneCount) {
-      h += '<div class="notice">おかえり！ また始めよう。<br><span class="small">これまでの記録（合計 ' + totals().clears + ' 回）はちゃんと残ってるよ</span></div>';
-    } else if (st.current >= 2) {
-      h += '<div class="notice small-notice"><span class="pix" style="font-size:10px;color:var(--green)">' + st.current + ' DAYS</span>　' + st.current + '日つづけてるよ！</div>';
-    }
-    if (S.plan && planBooks().length && S.mode !== 'junior') {
-      var pl = daysBetween(todayStr(), S.plan.end);
-      h += '<div class="plan-bar"><div class="row"><span class="pix" style="font-size:10px;color:var(--gold)">MASTER PLAN</span><span class="small">小学校マスターまで あと<b>' + Math.max(0, pl) + '</b>日</span></div>';
-      planBooks().forEach(function (bk) {
-        var ps = Math.min(bookPos(bk, '9999'), bk.units.length);
-        h += '<div class="plan-row"><span>' + esc(bk.name) + '</span><span class="meter"><i style="width:' + Math.round(ps / bk.units.length * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:9px">' + ps + '/' + bk.units.length + '</span></div>';
-      });
-      h += '</div>';
-    }
+    h += coachHTML(list, done, doneCount);
     var nt = S.mode === 'junior' ? nextTest() : null;
     if (nt) {
       var ntl = daysBetween(todayStr(), nt.date);
       h += '<div class="test-count"><span class="pix">TEST</span><span>' + esc(nt.name) + (ntl === 0 ? '　<b>今日だ！がんばれ！</b>' : 'まで　あと<b>' + ntl + '</b>日') + '</span></div>';
+    }
+    h += '<div class="step-h"><span class="step-n">1</span><span class="step-t">今日のメニュー<span class="pix">TEAM</span></span><span class="step-c">' + (list.length && doneCount === list.length ? '<b class="ok">CLEAR</b>' : 'あと<b>' + (list.length - doneCount) + '</b>') + '</span></div>';
+    if (!list.length) {
+      h += '<div class="empty">今日のクエストはまだないよ。<br>パパに登録してもらおう</div>';
+    } else {
+      h += '<div class="quests">';
+      list.forEach(function (k) {
+        var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
+        h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
+        h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
+        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.daily ? (SUBJ_COLOR[k.dqSubj] || c.color) : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.daily ? esc(k.dqSubj) : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? k.dqSubj + 'の5問　' + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
+      });
+      h += '</div>';
     }
     var msg = Array.from(todaysCode());
     var showN = list.length ? Math.round(msg.length * doneCount / list.length) : 0;
@@ -550,24 +551,6 @@
       else h += '<span class="hide" style="background:' + blocks[idx % blocks.length] + '">' + fakes[(idx * 7) % fakes.length] + '</span>';
     });
     h += '</div><span class="small" style="color:#9FD9AE">パパからの暗号。クエストをクリアすると少しずつ読める</span></section>';
-    var qnr = nextReward();
-    if (qnr) { var qx = totalXP(), qneed = xpAt(qnr.level) - qx;
-      h += '<div class="plan-bar"><div class="row"><span class="pix" style="font-size:10px;color:var(--gold)">NEXT REWARD</span><span class="small">LV' + qnr.level + ' まで あと<b>' + qneed + '</b> EXP</span></div><div class="row"><span>' + esc(qnr.text) + '</span><span class="small">めやす ' + Math.max(1, Math.ceil(qneed / xpPerDay())) + '日</span></div></div>'; }
-    h += '<div class="row"><span class="pix" style="font-size:12px">TODAY\'S QUEST</span><span class="pix" style="font-size:11px;color:var(--yellow)">' + doneCount + '/' + list.length + '</span></div>';
-    if (!list.length) {
-      h += '<div class="empty">今日のクエストはまだないよ。<br>パパに登録してもらおう</div>';
-    } else {
-      h += '<div class="quests">';
-      list.forEach(function (k) {
-        var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
-        h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
-        h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.daily ? 'ドリル' : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? k.dqSubj + 'の5問　' + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
-        h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
-      });
-      h += '</div>';
-    }
     if (list.length && doneCount === list.length && (S.books || []).length && extrasLeft() > 0) {
       h += '<section class="extra"><div class="row"><span class="pix" style="font-size:11px;color:var(--gold)">BONUS STAGE</span><span class="small">おかわり あと' + (S.extraMax >= 99 ? '∞' : extrasLeft()) + 'こ</span></div>';
       h += '<p class="small" style="margin:4px 0 8px">今日の分はぜんぶクリア！ もっとやりたいなら、つぎの項目を先にやれるよ</p>';
@@ -575,10 +558,48 @@
       h += '</section>';
     }
     var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
-    h += '<button class="pkbar drillbar" data-act="drill"><span class="pix" style="font-size:12px">特訓</span><span class="small">やるほどレベルアップ' + ((S.days[todayStr()] || {}).tk ? '・今日 +' + S.days[todayStr()].tk + ' EXP' : '') + '</span></button>';
+    h += '<div class="step-h"><span class="step-n">2</span><span class="step-t">自主練<span class="pix">SOLO</span></span></div><button class="pkbar drillbar" data-act="drill"><span class="dr-go">特訓をはじめる ▶</span><span class="small">やるほどレベルアップ' + ((S.days[todayStr()] || {}).tk ? '・今日 +' + S.days[todayStr()].tk + ' EXP' : '') + '</span></button>';
+    h += '<div class="step-h"><span class="step-n">3</span><span class="step-t">ごほうびタイム<span class="pix">NIGHT</span></span></div>';
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
     h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
+    h += infoStrips();
     return h;
+  }
+
+  // マスタープランとごほうびを1行ずつの細い帯に
+  function infoStrips() {
+    var h = '';
+    if (S.plan && planBooks().length && S.mode !== 'junior') {
+      var pl = daysBetween(todayStr(), S.plan.end);
+      h += '<div class="strip"><span class="pix" style="color:var(--gold)">PLAN</span><span>小学校マスターまで あと<b>' + Math.max(0, pl) + '</b>日<span class="strip-sub">' + planBooks().map(function (bk) {
+        return esc(bk.name.slice(0, 8)) + ' ' + Math.min(bookPos(bk, '9999'), bk.units.length) + '/' + bk.units.length; }).join('　') + '</span></span></div>';
+    }
+    var qnr = nextReward();
+    if (qnr) { var qneed = xpAt(qnr.level) - totalXP();
+      h += '<div class="strip"><span class="pix" style="color:var(--gold)">GOAL</span><span>LV' + qnr.level + 'で「' + esc(qnr.text) + '」<span class="strip-sub">あと ' + qneed + ' EXP・めやす ' + Math.max(1, Math.ceil(qneed / xpPerDay())) + '日</span></span></div>'; }
+    return h;
+  }
+
+  var SUBJ_COLOR = { '算数': '#5AA9E6', '国語': '#FF6B6B', '英語': '#EDBB00', '理科': '#4CD07D', '社会': '#C08CFF' };
+  var COACH = ['............', '...CCCCCC...', '..CCCCCCCC..', '..CCCYYCCC..', '.VVVVVVVVVV.', '..SSSSSSSS..', '..SESSSSES..', '..SSSSSSSS..', '..SSMSSMSS..', '...SSMMSS...', '....SSSS.WW.', '..RRRRRRRWW.'];
+  var COACH_PAL = { C: '#004D98', Y: '#EDBB00', V: '#002B5C', S: '#F1C9A0', E: '#000', M: '#7A2E1F', W: '#C8C8C8', R: '#A50044' };
+  // 相棒（コーチ）が「次にやること」を一言で案内する
+  function coachHTML(list, done, doneCount) {
+    var st = streaks(), t = todayStr(), tk = (S.days[t] || {}).tk || 0, next = null, msg, sub = '';
+    list.forEach(function (k) { if (!next && done.indexOf(k.id) < 0) next = k; });
+    if (!list.length) msg = '今日のメニューはないよ。特訓でレベル上げしよう！';
+    else if (next) {
+      var nm = next.daily ? 'きょうの5問（' + next.dqSubj + '）' : next.title;
+      if (!doneCount && st.comeback) msg = 'おかえり！ まずは「' + esc(nm) + '」から、また始めよう';
+      else if (next.review) msg = 'まずは「' + esc(nm) + '」のふくしゅう！ にがてを今日つぶそう';
+      else if (next.daily) msg = (doneCount ? 'つぎは' : 'まずは') + esc(nm) + '。5問だけ、いこう！';
+      else msg = (doneCount ? 'いいね！ つぎは' : 'まずは') + '「' + esc(nm) + '」。終わったらタップ！';
+      sub = doneCount ? 'メニュー あと' + (list.length - doneCount) + 'つ' : (st.current >= 2 ? st.current + '日つづけてるよ！' : '');
+    } else if (!tk) { msg = 'メニュー完了、ナイス！ 特訓でレベル上げしてから NIGHT GAME だ'; }
+    else msg = '完ぺきな1日！ NIGHT GAME で遊ぼう';
+    var qnr = nextReward();
+    if (qnr && xpAt(qnr.level) - totalXP() <= 5) sub = 'ごほうびまで あと' + (xpAt(qnr.level) - totalXP()) + ' EXP！';
+    return '<div class="coach"><div class="face coach-face" role="img" aria-label="相棒コーチ">' + faceHTML(COACH, COACH_PAL) + '</div><div class="bubble"><span class="pix">COACH</span><b>' + msg + '</b>' + (sub ? '<span class="bsub">' + esc(sub) + '</span>' : '') + '</div></div>';
   }
 
 
