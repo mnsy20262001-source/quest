@@ -1315,6 +1315,8 @@
     h += '<label class="field">パパ用の番号（4けた。空にするとカギなし）<input id="f-pin" inputmode="numeric" maxlength="4" value="' + esc(S.pin || '') + '"></label>';
     h += '<button class="btn sub" data-act="setpin">番号を保存</button>';
     h += '<button class="btn sub" data-act="sound">クリア音：' + (S.sound ? 'ON' : 'OFF') + '</button>';
+    h += '<p class="note">この r2 は、はじめて開いた時に今までの版の記録をコピーして使っています。今までの版で続けた分をもう一度持ってくるときは、下のボタン（r2 の記録は今までの版の記録に置きかわります）。</p>';
+    h += '<button class="btn sub' + (sure === 'r2copy' ? ' sure' : '') + '" data-act="r2copy">' + (sure === 'r2copy' ? 'もう一度おすとコピーする' : '今までの版の記録をもう一度コピー') + '</button>';
     h += '<button class="btn sub" data-act="free">ゲーム：' + (S.freePlay ? '何回でも遊べる（ためし中）' : 'クリアした分だけ') + '</button>';
     h += '<p class="note">記録はこのiPhoneの中だけに保存されます。インターネットには送りません。<br>Safariの「履歴とWebサイトデータを消去」をすると記録も消えるので注意してください。</p></section>';
     h += '<button class="btn sub" data-act="back">もどる</button>';
@@ -1655,7 +1657,8 @@
     var sc = dr.ok.filter(Boolean).length * 10, t = todayStr(), prev = jtList(dr.subj).slice(-1)[0] || null, r = dayRec(t), before = levelNow();
     dr.prev = prev; dr.score = sc;
     S.jt = (S.jt || []).concat([{ date: t, subj: dr.subj, score: sc, ids: dr.ids, ok: dr.ok, sec: Math.round((Date.now() - dr.t0) / 1000) }]);
-    r.tk = (r.tk || 0) + 3; dr.gain3 = true; // テストを受けたら +3 EXP
+    var answered = dr.ans.filter(function (x) { return x !== ''; }).length;
+    dr.gain3 = answered >= 5; if (dr.gain3) r.tk = (r.tk || 0) + 3; // 5問以上答えたら +3 EXP（ぜんぶとばしはなし）
     var after = levelNow();
     if (after > before && after > (S.seenLevel || 1)) { S.seenLevel = after; setTimeout(function () { openPop(lvBanner(after) + '<div class="win98"><div class="body"><span style="font-size:17px">実力テストでレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); }
     save(); beep([523, 659, 784]);
@@ -1666,7 +1669,7 @@
     if (dr.prev) { var df = dr.score - dr.prev.score;
       h += '<p style="text-align:center;font-size:18px">' + (df > 0 ? '前回より <b style="color:var(--green)">+' + df + '点</b>！ 力がついてる！' : df === 0 ? '前回と同じ点。キープできた！' : '前回より ' + (-df) + '点ダウン。まちがえた所を特訓すれば取りもどせる！') + '</p><p class="small" style="text-align:center">前回 ' + dr.prev.score + '点（' + dr.prev.date.slice(5).replace('-', '/') + '）</p>'; }
     else h += '<p style="text-align:center;font-size:18px">1回目の記録！ 来月のテストでくらべよう</p>';
-    h += '<p class="pix" style="text-align:center;color:var(--green);font-size:14px">+3 EXP</p></section>';
+    h += (dr.gain3 ? '<p class="pix" style="text-align:center;color:var(--green);font-size:14px">+3 EXP</p>' : '<p class="small" style="text-align:center">5問以上答えると +3 EXP</p>') + '</section>';
     h += '<section class="panel"><h2>答え合わせ</h2>';
     dr.probs.forEach(function (p, j) {
       var ok = dr.ok[j];
@@ -1794,6 +1797,12 @@
     if (act !== 'nav-back' && sure === 'nav') sure = '';
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'drill') { dr = null; return goTab('drill'); }
+    if (act === 'r2copy') {
+      if (sure !== 'r2copy') { sure = 'r2copy'; return render(); }
+      var oldRaw = localStorage.getItem(OLD_KEY); sure = '';
+      if (oldRaw) { localStorage.setItem(KEY, oldRaw); S = load(); beep([660, 990]); }
+      return render();
+    }
     if (act === 'rec-tab') { recTab = v; render(); screen.scrollTop = 0; return; }
     if (act === 'nav-back') {
       if (tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i) && sure !== 'nav') { sure = 'nav'; return render(); }

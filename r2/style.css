@@ -525,3 +525,4 @@ body.focus-mode #tabs { display: none; }
 .res-exp .pix { color: var(--green); font-size: 18px; }
 .dq { font-size: 22px; }
 .dr-judge { font-size: 26px; }
+body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px; box-shadow: none; border-width: 2px; }
