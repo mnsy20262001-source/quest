@@ -291,3 +291,4 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .plan-row { display:grid; grid-template-columns: 44px 1fr 46px; gap:6px; align-items:center; font-size:14px; margin:4px 0; }
 .extra { background:#2A0A3D; border:3px dashed var(--gold); padding:8px 10px; margin:10px 0; }
 .extra .btn { display:block; width:100%; margin-top:6px; text-align:left; font-size:14px; }
+.field select { width:100%; font-family:inherit; font-size:14px; padding:6px; background:#1E1638; color:#fff; border:2px solid #F4EDD8; margin-top:4px; }

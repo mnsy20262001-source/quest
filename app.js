@@ -179,7 +179,7 @@
   }
   // 教材：目次の1項目ずつ、勉強する曜日に順番に出る。休んだ日があっても進みはずれない（終わった数で次が決まる）。
   function bookPos(bk, before) {
-    var n = 0;
+    var n = bk.start || 0; // アプリを使う前に終わっていた項目の数
     Object.keys(S.days).forEach(function (d) { if (d >= before) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { if (dn[id].book === bk.id) n++; }); });
     return n;
   }
@@ -945,6 +945,9 @@
         var ps = Math.min(bookPos(bk, '9999'), bk.units.length), ef = estFinish(bk);
         h += '<div class="plan-row"><span>' + esc(bk.name) + '</span><span class="meter"><i style="width:' + Math.round(ps / bk.units.length * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:9px">' + ps + '/' + bk.units.length + '</span></div>';
         h += '<p class="small" style="margin:0 0 8px">' + (ps >= bk.units.length ? '1周目おわり！ にがて ' + weakItems().filter(function (w) { return w.title.indexOf(bk.name + '：') === 0; }).length + 'こ をふくしゅう中→そのあと2周目' : 'つぎ：' + esc(bk.units[ps]) + '<br>このペースだと1周目は ' + (ef ? md(ef) : '-') + ' におわる' + (!elem ? '' : ef && ef > goal1 ? '（めやすより少しおそい）' : '（めやすに間に合う）')) + '</p>';
+        h += '<label class="field small">アプリを使う前に終わっていた所<select data-bstart="' + bk.id + '"><option value="0">まだやっていない（はじめから）</option>';
+        bk.units.forEach(function (u, ui) { h += '<option value="' + (ui + 1) + '"' + ((bk.start || 0) === ui + 1 ? ' selected' : '') + '>' + esc(u) + ' まで</option>'; });
+        h += '</select></label>';
       });
       h += '<button class="btn sub" data-act="jump" data-v="pm-books">参考書がふえたら：教材を追加</button>';
       h += '<p class="note"><b>にがての定期ふくしゅう</b>：「むずかしい」「できなかった」の項目は、次の日・3日後・7日後・そのあとは毎週出ます。バッチリになったら1週間後にもう一度チェックして、2回つづけてバッチリで卒業です。1周目がおわった教材は、にがてを先に出してから2周目に入ります。</p>';
@@ -1228,6 +1231,7 @@
     if (e.target.id === 'f-tname') tform.name = e.target.value;
     if (e.target.id === 'f-tdate') tform.date = e.target.value;
     if (e.target.id === 'f-tother') tform.other = e.target.value;
+    if (e.target.dataset.bstart) { var sb = S.books.filter(function (x) { return x.id === e.target.dataset.bstart; })[0]; if (sb) { sb.start = Number(e.target.value); save(); render(); } return; }
     if (e.target.dataset.tb) { var tb = tform.books[e.target.dataset.tb]; if (tb) tb[e.target.dataset.w] = Number(e.target.value); }
     if (e.target.dataset.score) { var ts = S.tests.filter(function (x) { return x.id === e.target.dataset.score; })[0]; var sc = e.target.value.replace(/[^0-9]/g, ''); if (ts) { ts.score = sc === '' ? null : Math.min(100, Number(sc)); save(); } }
     if (e.target.id === 'f-btoc') bform.toc = e.target.value;
