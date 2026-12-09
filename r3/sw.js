@@ -1,0 +1,22 @@
+// オフラインでも開けるように、アプリのファイルをiPhoneにしまっておく仕組み
+const CACHE = 'aibou-r3-v2';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sprite.js', 'pk.js', 'lift.js', 'drill.js', 'bank.js', 'manifest.webmanifest',
+  'fonts/DotGothic16.ttf', 'fonts/PressStart2P.ttf', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k.startsWith('aibou-r3-')).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// 新しい版があればそれを使い、電波がないときはしまっておいた版を使う
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    // ブラウザの古い控えを使わず、いつも最新をとりにいく（同じサイトのファイルだけ）
+    fetch(e.request.url.startsWith(self.location.origin) ? new Request(e.request.url, { cache: 'no-cache' }) : e.request).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy));
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
