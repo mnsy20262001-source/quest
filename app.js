@@ -441,7 +441,7 @@
     else if (tab === 'avatar') { screen.innerHTML = avatarHTML(); mountAvatar(); }
     else if (tab === 'lift') { screen.innerHTML = liftHTML(); mountLift(); }
     else if (tab === 'drill') screen.innerHTML = drillMenuHTML();
-    else if (tab === 'drillplay') screen.innerHTML = drillHTML();
+    else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
   }
 
   function hudHTML() {
@@ -1232,14 +1232,15 @@
   var DR_N = 5;
   window.__drill = function () { return dr; }; // 動作確認用
   function startDrill(ids, task) {
-    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null };
+    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null };
     goTab('drillplay');
   }
-  function drillKeys(type) {
-    if (type === 'frac') return ['7', '8', '9', '⌫', '4', '5', '6', '/', '1', '2', '3', '−', '0'];
-    if (type === 'ratio') return ['7', '8', '9', '⌫', '4', '5', '6', ':', '1', '2', '3', '', '0'];
-    if (type === 'expr') return ['7', '8', '9', '⌫', '4', '5', '6', 'x', '1', '2', '3', '+', '0', '−'];
-    return ['7', '8', '9', '⌫', '4', '5', '6', '−', '1', '2', '3', '.', '0'];
+  function drillKeys(type) { // 5列：1〜5 / 6〜0 / 記号
+    var d = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    if (type === 'frac') return d.concat(['分母へ▼', '', '', '', '⌫']);
+    if (type === 'ratio') return d.concat([':', '', '', '', '⌫']);
+    if (type === 'expr') return d.concat(['x', '+', '−', '', '⌫']);
+    return d.concat(['−', '.', '', '', '⌫']);
   }
   function drillHTML() {
     if (!dr) return drillMenuHTML();
@@ -1254,23 +1255,32 @@
       return h + '</section>';
     }
     var p = dr.probs[dr.i];
+    h = '';
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.task ? '　ふくしゅう' : '') + '</span><span class="dr-dots">';
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq">' + p.q + '</div>';
-    h += '<div class="dans' + (dr.phase === 'judge' ? (dr.ok[dr.i] ? ' ok' : ' ng') : '') + '">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>';
-    if (p.type === 'frac' && dr.phase === 'q') h += '<p class="small">分数は「3/4」のように入れてね（約分してから）</p>';
+    h += '<div class="scratch-wrap"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    var jc = dr.phase === 'judge' ? (dr.ok[dr.i] ? ' ok' : ' ng') : '';
+    if (p.type === 'frac') {
+      var fr = dr.fr, box = function (k, ph) { return '<button class="frbox' + (dr.phase === 'q' && fr.f === k ? ' on' : '') + '" data-act="frbox" data-v="' + k + '">' + (fr[k] ? esc(fr[k]) : '<span class="small">' + ph + '</span>') + '</button>'; };
+      h += '<div class="dans frans' + jc + '">' + box('w', '整数') + '<span class="frcol">' + box('n', '分子') + '<i></i>' + box('d', '分母') + '</span></div>';
+      if (dr.phase === 'q') h += '<p class="small">箱をタップして入れる（帯分数は「整数」も）。約分してね</p>';
+    } else {
+      h += '<div class="dans' + jc + '">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>';
+    }
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
       if (dr.hint) h += '<div class="dr-steps"><p>' + p.steps[0] + '</p></div>';
+      h += '<div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
       h += '<div class="dkeys">';
-      drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
-      h += '</div><div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
+      drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
+      h += '</div>';
     } else {
       var okNow = dr.ok[dr.i];
       h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? '○ せいかい！' : '× ざんねん') + '</p>';
       if (dr.msg) h += '<p class="small" style="text-align:center">' + dr.msg + '</p>';
-      if (!okNow) h += '<p style="text-align:center">正しい答え：<b>' + esc(p.a.replace(/-/g, '−')) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
+      if (!okNow) h += '<p style="text-align:center">正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
       h += '<div class="dr-steps"><p class="small" style="color:var(--gold)">とき方</p>';
       p.steps.slice(0, dr.steps).forEach(function (st, j) { h += '<p><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + '</p>'; });
       h += '</div>';
@@ -1278,6 +1288,35 @@
       h += '<button class="btn" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題' : 'けっか') + '</button>';
     }
     return h;
+  }
+  function alertFr() { var el = document.querySelector('.frans'); if (el) { el.classList.add('shake'); setTimeout(function () { el.classList.remove('shake'); }, 500); } var n = document.querySelector('.frans + .small'); if (n) n.textContent = '帯分数は、分子を分母より小さくしてね'; }
+  function ansHTML(p) { // 正しい答えの見せ方（分数は上下の形、仮分数は帯分数も）
+    if (p.type !== 'frac' || p.a.indexOf('/') < 0) return esc(p.a.replace(/-/g, '−'));
+    var q = p.a.split('/'), n = Number(q[0]), d = Number(q[1]);
+    var h = '<span class="fr"><b>' + n + '</b><b>' + d + '</b></span>';
+    if (n > d) h += '（帯分数なら ' + Math.floor(n / d) + '<span class="fr"><b>' + (n % d) + '</b><b>' + d + '</b></span>）';
+    return h;
+  }
+  function frInput() { // 箱の中身 → 答えの文字（帯分数は仮分数にして判定）
+    var f = dr.fr, w = f.w ? Number(f.w) : 0;
+    if (!f.n && !f.d) return f.w;
+    if (f.n && !f.d && !f.w) return f.n; // 整数の答えを分子の箱に入れたとき
+    if (!f.n || !f.d) return '';
+    var n = Number(f.n), d = Number(f.d);
+    if (f.w && n >= d) return 'x'; // 帯分数の分数部分は、分子が分母より小さい
+    return (w * d + n) + '/' + d;
+  }
+  // 計算メモ：指で書いた線をおぼえておき、画面をかきなおしても消えないようにする
+  function mountScratch() {
+    var cv = document.getElementById('scratch'); if (!cv || !dr) return;
+    var cx = cv.getContext('2d'), drawing = null;
+    cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#F4EDD8';
+    function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+    function line(st) { cx.beginPath(); st.forEach(function (q, i) { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); if (st.length === 1) cx.lineTo(st[0][0] + 0.1, st[0][1]); cx.stroke(); }
+    dr.strokes.forEach(line);
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = [pt(e)]; dr.strokes.push(drawing); line(drawing); });
+    cv.addEventListener('pointermove', function (e) { if (!drawing) return; e.preventDefault(); var q = pt(e), last = drawing[drawing.length - 1]; drawing.push(q); cx.beginPath(); cx.moveTo(last[0], last[1]); cx.lineTo(q[0], q[1]); cx.stroke(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { cv.addEventListener(ev, function () { drawing = null; }); });
   }
   function drillDone() { // 記録する
     var sc = dr.ok.filter(Boolean).length, t = todayStr(), r = dayRec(t);
@@ -1349,11 +1388,21 @@
     if (act === 'dr-start') return startDrill([v]);
     if (act === 'dr-again') return startDrill(dr.ids);
     if (act === 'dk' && dr && dr.phase === 'q') {
+      if (dr.probs[dr.i].type === 'frac') {
+        var fb = dr.fr;
+        if (v === '分母へ▼') fb.f = fb.f === 'n' ? 'd' : fb.f === 'd' ? 'w' : 'n';
+        else if (v === '⌫') fb[fb.f] = fb[fb.f].slice(0, -1);
+        else if (fb[fb.f].length < 4) fb[fb.f] += v;
+        return render();
+      }
       if (v === '⌫') dr.input = dr.input.slice(0, -1); else if (dr.input.length < 12) dr.input += v;
       return render();
     }
+    if (act === 'frbox' && dr && dr.phase === 'q') { dr.fr.f = v; return render(); }
+    if (act === 'sc-clear' && dr) { dr.strokes = []; return render(); }
     if (act === 'dr-hint' && dr) { dr.hint = true; return render(); }
     if (act === 'dr-answer' && dr && dr.phase === 'q') {
+      if (dr.probs[dr.i].type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
       if (!dr.input) return;
       var res = Drill.check(dr.probs[dr.i], dr.input);
       dr.ok.push(res.ok); dr.msg = res.msg || ''; dr.phase = 'judge'; dr.steps = res.ok ? 0 : 1;
@@ -1362,7 +1411,7 @@
     }
     if (act === 'dr-step' && dr) { dr.steps++; return render(); }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.hint = false; dr.msg = ''; dr.steps = 0;
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0;
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
