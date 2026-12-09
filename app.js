@@ -488,8 +488,16 @@
   var pop = document.getElementById('pop');
   var pinOk = false;
 
+  var BACK_TABS = ['drill', 'drillplay', 'games', 'pk', 'lift', 'avatar', 'manage', 'pin'];
   function render() {
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+    renderInner();
+    if (BACK_TABS.indexOf(tab) >= 0 && !(tab === 'drillplay' && dr && dr.memo)) {
+      var mid = tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i);
+      screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : 'もどる') + '</button>');
+    }
+  }
+  function renderInner() {
     if (tab === 'quest') { notePlanned(); screen.innerHTML = questHTML(); }
     else if (tab === 'record') screen.innerHTML = recordHTML();
     else if (tab === 'card') screen.innerHTML = cardHTML();
@@ -1460,12 +1468,15 @@
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
+    if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう') + '</p>';
     if (p.type === 'choice') {
       h += '<div class="choices">';
       p.choices.forEach(function (c, ci) {
         var cls = 'chc';
+        var off = dr.phase === 'q' && dr.tries && c === dr.wrong1;
         if (dr.phase === 'judge') cls += c === p.a ? ' right' : c === dr.my ? ' wrong' : ' dim';
-        h += '<button class="' + cls + '" data-act="dc" data-v="' + ci + '"' + (dr.phase === 'judge' ? ' disabled' : '') + '>' + esc(c) + '</button>';
+        else if (off) cls += ' wrong';
+        h += '<button class="' + cls + '" data-act="dc" data-v="' + ci + '"' + (dr.phase === 'judge' || off ? ' disabled' : '') + '>' + (off ? '✕ ' : '') + esc(c) + '</button>';
       });
       h += '</div>';
     }
@@ -1483,7 +1494,6 @@
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
-      if (dr.tries) h += '<p class="dr-2nd">おしい！ ヒントを見て、もう1回やってみよう</p>';
       if (dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
       var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
@@ -1738,8 +1748,16 @@
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
+    if (act !== 'nav-back' && sure === 'nav') sure = '';
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'drill') { dr = null; return goTab('drill'); }
+    if (act === 'nav-back') {
+      if (tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i) && sure !== 'nav') { sure = 'nav'; return render(); }
+      if (tab === 'drillplay') { var tk0 = dr && dr.task; dr = null; return goTab(tk0 ? 'quest' : 'drill'); }
+      if (tab === 'pk' || tab === 'lift') return goTab('games');
+      if (tab === 'avatar') return goTab(avFrom === 'quest' ? 'quest' : 'card');
+      pinOk = false; return goTab('quest');
+    }
     if (act === 'jt-start') return startTest(v);
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
     if (act === 'ms-rank') { S.showRank = !S.showRank; save(); return render(); }
@@ -1806,7 +1824,7 @@
       var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
       if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
       if (!res.ok && !dr.retry && !dr.tries) { // 1回目のまちがいは、ヒントつきでもう1回
-        dr.tries = 1; dr.hint = true; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); return render();
+        dr.tries = 1; dr.hint = true; dr.wrong1 = dr.input; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); return render();
       }
       if (!dr.retry) dr.ok.push(res.ok); else { dr.rev++; if (res.ok) dr.revOk++; }
       dr.last = res.ok; dr.my = dr.input; dr.msg = res.msg || ''; dr.phase = 'judge';
