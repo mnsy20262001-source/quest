@@ -412,6 +412,10 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .ms-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; flex: 1; min-width: 0; }
 .ms-form input, .ms-form select { font: inherit; font-size: 16px; padding: 10px; min-height: 48px; background: #000; color: var(--ink); border: 2px solid var(--ink); width: 100%; }
 .ms-sc { display: flex; gap: 6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 14px; padding: 8px 10px; min-height: 44px; background: #000; color: var(--ink); border: 2px solid #24407A; }
-.chip.on { background: #FF6B6B; color: #000; border-color: #000; }
+.ms-form .chip { height: auto; font-size: 14px; padding: 8px 10px; min-height: 44px; background: #000; color: var(--ink); border: 2px solid #24407A; }
+.ms-form .chip.on { background: #FF6B6B; color: #000; border-color: #000; }
+button.coach { background: none; border: 0; padding: 0; text-align: left; color: inherit; width: 100%; font: inherit; }
+button.coach:active .bubble { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.bubble .go { align-self: flex-end; font-family: "Pix", monospace; font-size: 10px; background: #A50044; color: #fff; padding: 6px 10px; }
+.quest.flash { animation: qflash .4s steps(2) 3; }
+@keyframes qflash { 50% { box-shadow: 4px 4px 0 #000, 0 0 0 4px #fff; } }

@@ -600,7 +600,8 @@
     else msg = '完ぺきな1日！ NIGHT GAME で遊ぼう';
     var qnr = nextReward();
     if (qnr && xpAt(qnr.level) - totalXP() <= 5) sub = 'ごほうびまで あと' + (xpAt(qnr.level) - totalXP()) + ' EXP！';
-    return '<div class="coach"><div class="face coach-face" role="img" aria-label="相棒コーチ">' + faceHTML(COACH, COACH_PAL) + '</div><div class="bubble"><span class="pix">COACH</span><b>' + msg + '</b>' + (sub ? '<span class="bsub">' + esc(sub) + '</span>' : '') + '</div></div>';
+    var go = next ? next.id : !list.length || !tk ? 'drill' : 'games';
+    return '<button class="coach" data-act="coach" data-v="' + go + '"><div class="face coach-face" role="img" aria-label="相棒コーチ">' + faceHTML(COACH, COACH_PAL) + '</div><div class="bubble"><span class="pix">COACH</span><b>' + msg + '</b>' + (sub ? '<span class="bsub">' + esc(sub) + '</span>' : '') + '<span class="go">GO ▶</span></div></button>';
   }
 
 
@@ -945,18 +946,23 @@
     });
     if (!any) h += '<p class="small">特訓のページの「実力テスト」を受けると、ここに点数がならぶよ（月に1回）</p>';
     h += '</section>';
-    // 本物の模試
-    h += '<section class="panel"><div class="row"><h2>模試・テストの結果</h2><span class="pix" style="font-size:9px;color:var(--muted)">REAL TEST</span></div>';
+    return h + moshiHTML(false);
+  }
+  function moshiHTML(forPapa) {
+    var h = '<section class="panel"' + (forPapa ? ' id="pm-moshi"' : '') + '><div class="row"><h2>模試・テストの結果</h2><span class="pix" style="font-size:9px;color:var(--muted)">REAL TEST</span></div>';
     var L = (S.moshi || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var dv = L.filter(function (x) { return x.dev; });
     if (dv.length) h += '<p class="small">偏差値（総合）</p>' + bars(dv.slice(-6).map(function (x) { return { v: x.dev, l: x.date.slice(2, 7).replace('-', '/') }; }), 80, 'var(--gold)');
     L.slice().reverse().forEach(function (x) {
       var sc = MS_SUBJ.filter(function (k) { return x.sc && x.sc[k] !== undefined && x.sc[k] !== ''; }).map(function (k) { return JT_NAME[k] + ' ' + x.sc[k]; }).join('・');
       h += '<div class="ms-item"><div class="row"><b>' + esc(x.name) + '</b><span class="small">' + x.date.replace(/-/g, '/') + '</span></div>';
-      h += '<span class="small">' + [sc, x.dev ? '偏差値 ' + x.dev : '', x.rank ? x.rank + '位' + (x.of ? ' / ' + x.of + '人' : '') : ''].filter(Boolean).join('　') + '</span>';
+      h += '<span class="small">' + [sc, x.dev ? '偏差値 ' + x.dev : '', (forPapa || S.showRank) && x.rank ? x.rank + '位' + (x.of ? ' / ' + x.of + '人' : '') : ''].filter(Boolean).join('　') + '</span>';
       if (x.wrong && x.wrong.length) h += '<span class="small" style="color:#FF6B6B">にがて → 特訓へ：' + x.wrong.map(function (id) { return esc(Drill.name(id)); }).join('・') + '</span>';
-      h += '<button class="ms-del' + (sure === x.id ? ' sure' : '') + '" data-act="ms-del" data-id="' + x.id + '">' + (sure === x.id ? 'ほんとに消す？' : '消す') + '</button></div>';
+      if (forPapa) h += '<button class="ms-del' + (sure === x.id ? ' sure' : '') + '" data-act="ms-del" data-id="' + x.id + '">' + (sure === x.id ? 'ほんとに消す？' : '消す') + '</button></div>';
     });
+    if (!L.length && !forPapa) h += '<p class="small">本物の模試の結果は、パパが入れるとここに出るよ</p>';
+    if (!forPapa) return h + '</section>';
+    h += '<label class="field small"><span><input type="checkbox" data-act="ms-rank"' + (S.showRank ? ' checked' : '') + '> 順位を子供の画面にも出す</span></label>';
     if (!ms) h += '<button class="btn sub" data-act="ms-new">＋ 結果を記録する</button>';
     else {
       h += '<div class="ms-form"><label>テスト<select id="ms-name">' + MS_NAMES.map(function (n) { return '<option' + (ms.name === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
@@ -1085,7 +1091,7 @@
     [['elementary', '小学生モード'], ['junior', '中学生モード']].forEach(function (m) { h += '<button class="chip' + (S.mode === m[0] ? ' on' : '') + '" data-act="mode" data-v="' + m[0] + '">' + m[1] + '</button>'; });
     h += '<p class="small" style="margin:4px 0 0">' + (S.mode === 'junior' ? '中学生：毎日の教材＋定期テスト対策（テストの日と範囲を登録）' : '小学生：卒業までに小学校の勉強をマスターする（教材を毎日・にがてを定期ふくしゅう）') + '</p></div>';
     h += '<div class="jump chips">';
-[['pm-plan', '勉強プラン'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-tasks', 'やることを追加'], ['pm-books', '教材を追加'], ['pm-reward', 'ごほうび']].concat(S.mode === 'junior' ? [['pm-tests', '定期テスト']] : []).forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
+[['pm-plan', '勉強プラン'], ['pm-moshi', '模試の結果'], ['pm-report', 'つまずき'], ['pm-msg', 'メッセージ'], ['pm-tasks', 'やることを追加'], ['pm-books', '教材を追加'], ['pm-reward', 'ごほうび']].concat(S.mode === 'junior' ? [['pm-tests', '定期テスト']] : []).forEach(function (j) { h += '<button class="chip" data-act="jump" data-v="' + j[0] + '">' + j[1] + '</button>'; });
     h += '</div>';
 
     // 勉強プラン
@@ -1137,6 +1143,7 @@
     // つまずきレポート（スマホの中のデータだけで集計）
     var weakP = weakItems(), whyCount = {}, since = addDays(todayStr(), -30);
     Object.keys(S.days).forEach(function (d) { if (d < since) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { var w = dn[id].why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; }); });
+    h += moshiHTML(true);
     h += '<section class="panel" id="pm-report"><h2>つまずきレポート</h2>';
     if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
@@ -1703,6 +1710,14 @@
     if (act === 'drill') { dr = null; return goTab('drill'); }
     if (act === 'jt-start') return startTest(v);
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
+    if (act === 'ms-rank') { S.showRank = !S.showRank; save(); return render(); }
+    if (act === 'coach') {
+      if (v === 'drill' || v === 'games') { if (v === 'drill') dr = null; return goTab(v); }
+      var qb = document.querySelector('.quest[data-id="' + v + '"]'); if (!qb) return;
+      var qk = todays().filter(function (k) { return k.id === v; })[0];
+      if (qk && (qk.daily || (qk.review && window.Drill && Drill.skillsFor(qk.title).length))) return toggle(v); // アプリの問題はそのまま始める
+      qb.scrollIntoView({ block: 'center', behavior: 'smooth' }); qb.classList.remove('flash'); void qb.offsetWidth; qb.classList.add('flash'); return;
+    }
     if (act === 'ms-cancel') { ms = null; return render(); }
     if (act === 'ms-w' && ms) { var st0 = screen.scrollTop; msCapture(); var wi = ms.wrong.indexOf(v); if (wi >= 0) ms.wrong.splice(wi, 1); else ms.wrong.push(v); render(); screen.scrollTop = st0; return; }
     if (act === 'ms-save' && ms) {
