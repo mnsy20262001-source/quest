@@ -720,7 +720,7 @@
       h += '</div>';
     }
     h += '<button class="btn pk-tap" data-act="lf-start" id="lf-btn"' + (ll ? '' : ' disabled') + '>' + (ll ? 'スタート！' : 'また明日') + '</button>';
-    h += '<p class="note" style="text-align:center">ボールが金色の帯に来たら、ボールがある側（左か右）をタップ。早すぎると空ぶり、落としたらおわり。</p>';
+    h += '<p class="note" style="text-align:center">画面のどこでもタップ！ 白い輪がボールにぴったり重なった時が PERFECT。PERFECT 5回連続で FEVER（8回ボーナス）。15回ごとのゴールデンボールは PERFECT で +5。落としたらおわり。</p>';
     h += '<section class="panel"><h2>わざ（回数の節目で出るよ）</h2>' + (S.freePlay ? '<p class="note">ためし中は、技をおすと次のタッチでその技が出るよ。</p>' : '') + '<div class="tricks">';
     LiftGame.MOVES.forEach(function (m, i) {
       var ok = S.freePlay || lv >= m.lv;
@@ -729,7 +729,7 @@
     });
     h += '</div></section>';
     h += '<section class="panel"><h2>能力のききめ</h2>';
-    [['tech', '金色の帯が広くなる'], ['focus', 'ボールがゆっくり落ちる'], ['stamina', 'あそべる回数が増える']].forEach(function (a) {
+    [['tech', 'けれる範囲が広くなる'], ['focus', 'ボールがゆっくり落ちる'], ['stamina', 'あそべる回数が増える']].forEach(function (a) {
       h += '<div class="pstat"><span class="pix lab">' + STATS[a[0]].short + '</span><span class="jp small">' + a[1] + '</span><span class="meter"><i style="width:' + Math.round(sk[a[0]] * 100) + '%;background:' + STATS[a[0]].color + '"></i></span></div>';
     });
     h += '</section><button class="btn sub" data-act="games">もどる</button>';
