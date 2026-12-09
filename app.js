@@ -383,10 +383,11 @@
   function xpAt(level) { var b = 0; for (var n = 1; n < level; n++) b += lvNeed(n); return b; }
   function totalXP() { var x = totals().clears; Object.keys(S.days).forEach(function (d) { x += S.days[d].tk || 0; }); return x; }
   function levelNow() { return lvInfo(totalXP()).level; }
-  function xpPerDay() { // 最近7日のペース（記録がなければ1日6でめやす）
-    var t = todayStr(), x = 0;
-    for (var i = 1; i <= 7; i++) { var r = S.days[addDays(t, -i)]; if (r) x += Object.keys(r.done).length + (r.tk || 0); }
-    return x ? x / 7 : 6;
+  function xpPerDay() { // めやすのペース：やった日（最近14日）の平均。記録が3日未満なら、今日のクエストの数（最低5）で見積もる
+    var t = todayStr(), x = 0, n = 0;
+    for (var i = 1; i <= 14; i++) { var r = S.days[addDays(t, -i)]; if (!r) continue; var c = Object.keys(r.done).length + (r.tk || 0); if (c) { x += c; n++; } }
+    if (n >= 3) return x / n;
+    return Math.max(5, todays().length);
   }
   function nextReward() { var lv = levelNow(); return (S.rewards || []).filter(function (r) { return r.level > lv; }).sort(function (a, b) { return a.level - b.level; })[0]; }
   function rewardAt(lv) { return (S.rewards || []).filter(function (r) { return r.level === lv; }); }
@@ -1154,7 +1155,7 @@
     h += '<section class="panel" id="pm-reward"><h2>ごほうびの設定</h2>';
     h += '<p class="note">レベルが上がったときのごほうびを決めます。息子さんの「せんしゅ」画面にトロフィーとして出ます。</p>';
     var wx = totalXP(), wl = levelNow(), wp = xpPerDay();
-    h += '<p class="note">いまLV' + wl + '（' + wx + ' EXP）。最近のペースは1日 約' + (Math.round(wp * 10) / 10) + ' EXP。めやす：';
+    h += '<p class="note">いまLV' + wl + '（' + wx + ' EXP）。1日 約' + (Math.round(wp * 10) / 10) + ' EXP。めやす：';
     [2, 5, 10, 20].forEach(function (k, i) { var tl = wl + k, need = xpAt(tl) - wx; h += (i ? '、' : '') + 'LV' + tl + ' ≈ ' + Math.max(1, Math.ceil(need / wp)) + '日'; });
     h += '<br>レベルは上に行くほど必要なEXPがふえます（LV1→2は8、1つごとに+2、最大30）。高いもの・大きなものほど高いレベルにすると、特訓をたくさんがんばる目標になります。</p>';
     var wwait = (S.wishes || []).filter(function (w) { return w.st === 'wait'; });
