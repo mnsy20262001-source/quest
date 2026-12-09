@@ -1233,11 +1233,16 @@
       setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 2200);
       return;
     }
+    if (res === 'pbm-x' || res === 'pbm-q') { // 「まちがえた」「わからなかった」どちらを付けるか
+      pbMode = res === 'pbm-x' ? 'x' : '?';
+      box.querySelectorAll('.pbm').forEach(function (c) { c.classList.toggle('on', c.dataset.res === res); });
+      return;
+    }
     if (res.indexOf('pb-') === 0) { // まちがえた／わからない問題の番号
       if (res === 'pb-next') { askWhy(box, rec.res); return; }
       var n = res.slice(3), st = (rec.probs || {})[n];
       rec.probs = rec.probs || {};
-      if (!st) rec.probs[n] = 'x'; else if (st === 'x') rec.probs[n] = '?'; else delete rec.probs[n];
+      if (st === pbMode) delete rec.probs[n]; else rec.probs[n] = pbMode;
       save(); beep([880]);
       b.className = 'pb' + (rec.probs[n] ? ' pb-' + (rec.probs[n] === 'x' ? 'x' : 'q') : '');
       b.textContent = n + (rec.probs[n] === 'x' ? '×' : rec.probs[n] === '?' ? '？' : '');
@@ -1246,9 +1251,13 @@
     rec.res = res; save(); render();
     beep(res === 'good' ? [784, 1047] : [523, 659]);
     if (res !== 'good' && (rec.book || rec.test || (rec.review && /p\.\d/.test(rec.title)))) { // ページのある教材は、問題の番号を聞く
-      var hp = '<p>まちがえた・わからなかった<br>問題の番号をタップ</p><p class="small">1回で×（まちがえた）、2回で？（わからない）</p><div class="pbs">';
+      pbMode = 'x';
+      var wv = pop.querySelector('.win98'); if (wv) wv.style.display = 'none'; // 画面に入るように、パパの顔はかくす
+      var hp = '<p style="margin:0 0 4px">本の中で、できなかった<br>問題の番号はどれ？</p><p class="small" style="margin:0 0 6px">ここで覚えておくと、ふくしゅうの日に「問題3×」のように、その問題だけ出るよ</p>';
+      hp += '<div class="pbm-row"><button data-res="pbm-x" class="pbm on">× まちがえた</button><button data-res="pbm-q" class="pbm">？ わからなかった</button></div>';
+      hp += '<p class="small" style="margin:4px 0">↑ をえらんでから、番号をタップ（もう一度タップで消える）</p><div class="pbs">';
       for (var pi = 1; pi <= 20; pi++) hp += '<button data-res="pb-' + pi + '" class="pb">' + pi + '</button>';
-      hp += '</div><button data-res="pb-next" class="res hard">つぎへ</button>';
+      hp += '</div><button data-res="pb-next" class="res hard">これでOK</button><button data-res="pb-next" class="res-skip">番号はおぼえていない・とばす</button>';
       box.innerHTML = hp;
       return;
     }
@@ -1257,6 +1266,7 @@
     asking = null;
     setTimeout(function () { if (!asking && pop.querySelector('.res-msg')) closePop(); }, 1100);
   });
+  var pbMode = 'x';
   function askWhy(box, res) { // 勉強は、どこでつまずいたかを聞く
     {
       var h2 = '<p>' + (res === 'ng' ? 'だいじょうぶ！' : 'がんばったね！') + '<br>どこがむずかしかった？</p>';
