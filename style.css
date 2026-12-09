@@ -430,3 +430,13 @@ button.coach:active .bubble { transform: translate(3px, 3px); box-shadow: 1px 1p
 .dk-ok { background: var(--gold) !important; color: #000 !important; font-size: 14px !important; }
 .dk { height: 54px; }
 .dr-judge.ng { font-size: 20px; }
+/* 計算メモ専用の画面 */
+body.memo-mode #tabs { display: none; }
+.memo-screen { display: flex; flex-direction: column; gap: 8px; height: calc(100dvh - env(safe-area-inset-top) - 40px); }
+.memo-q { font-size: 20px; line-height: 1.4; background: #000; border: 3px solid var(--ink); padding: 8px 12px; }
+.memo-fig { max-height: 120px; overflow: hidden; display: flex; justify-content: center; }
+.memo-fig svg { max-height: 120px; width: auto; }
+.memo-pad { flex: 1; min-height: 0; }
+.memo-pad #scratch { width: 100%; height: 100%; display: block; background: #0E1530; border: 2px dashed #4A90E2; touch-action: none; }
+.memo-bar { display: flex; gap: 8px; }
+.memo-bar .btn { flex: 1; margin: 0; }

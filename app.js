@@ -1450,6 +1450,11 @@
       return h + '</section>';
     }
     var p = dr.cur || dr.probs[dr.i];
+    if (dr.memo && dr.phase === 'q') { // 計算メモ専用の画面：問題と大きなメモだけ
+      return '<div class="memo-screen"><div class="memo-q">' + p.q + '</div>' + (p.fig ? '<div class="memo-fig">' + p.fig + '</div>' : '') +
+        '<div class="memo-pad"><canvas id="scratch" aria-label="計算メモ"></canvas></div>' +
+        '<div class="memo-bar"><button class="btn sub" data-act="sc-undo">1つもどす</button><button class="btn sub" data-act="sc-clear">ぜんぶ消す</button><button class="btn" data-act="memo">答えを入れる ▶</button></div></div>';
+    }
     h = '';
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
@@ -1464,8 +1469,7 @@
       });
       h += '</div>';
     }
-    if (dr.phase === 'q' && p.type !== 'choice' && !S.memoOn) h += '<button class="memo-open" data-act="memo">✎ 計算メモをひらく</button>';
-    if (dr.phase === 'q' && p.type !== 'choice' && S.memoOn) h += '<button class="memo-open" data-act="memo">✎ 計算メモをとじる</button><div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    if (dr.phase === 'q' && p.type !== 'choice') h += '<button class="memo-open" data-act="memo">✎ 計算メモ（大きな画面で書く）' + (dr.strokes.length ? '　書いたメモあり' : '') + '</button>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
     if (p.type === 'choice') {
       // 4択は答えの箱とキーはなし
@@ -1553,8 +1557,9 @@
   // 計算メモ：指で書いた線をおぼえておき、画面をかきなおしても消えないようにする
   function mountScratch() {
     var cv = document.getElementById('scratch'); if (!cv || !dr) return;
+    var rr = cv.getBoundingClientRect(); cv.width = Math.round(rr.width * 2); cv.height = Math.round(rr.height * 2);
     var cx = cv.getContext('2d'), drawing = null;
-    cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#F4EDD8';
+    cx.lineWidth = 6; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#F4EDD8';
     function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
     function line(st) { cx.beginPath(); st.forEach(function (q, i) { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); if (st.length === 1) cx.lineTo(st[0][0] + 0.1, st[0][1]); cx.stroke(); }
     dr.strokes.forEach(line);
@@ -1702,7 +1707,7 @@
     return '<button class="dr-row' + (weak ? ' weak' : '') + '" data-act="dr-start" data-v="' + id + '"><span>' + esc(Drill.name(id)) + '<br><span class="small">' + Drill.G[id].grade + (st ? '　' + st.n + '回' : '') + (!st ? '　<b style="color:var(--green)">はじめて +1</b>' : '') + '</span></span><span class="dr-stars">' + sh + '</span></button>';
   }
 
-  function goTab(t) { tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
+  function goTab(t) { if (t !== 'drillplay') { document.body.classList.remove('memo-mode'); if (dr) dr.memo = false; } tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1776,8 +1781,9 @@
     }
     if (act === 'frbox' && dr && dr.phase === 'q') { dr.fr.f = v; return render(); }
     if (act === 'sc-clear' && dr) { dr.strokes = []; return render(); }
+    if (act === 'sc-undo' && dr) { dr.strokes.pop(); return render(); }
     if (act === 'dr-hint' && dr) { dr.hint = true; return render(); }
-    if (act === 'memo') { S.memoOn = !S.memoOn; save(); return render(); }
+    if (act === 'memo' && dr) { dr.memo = !dr.memo; document.body.classList.toggle('memo-mode', dr.memo); screen.scrollTop = 0; return render(); }
     if (act === 'dr-help' && dr && dr.phase === 'q' && dr.mode !== 'test') { // わからない → いっしょにとく
       if (!dr.retry) dr.ok.push(false); else dr.rev++;
       dr.last = false; dr.my = ''; dr.msg = ''; dr.guide = null; dr.phase = 'judge'; screen.scrollTop = 0; return render();
@@ -1813,7 +1819,7 @@
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null;
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); if (dr.lvUp) { var lvu = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(lvu) + '<div class="win98"><div class="body"><span style="font-size:17px">特訓でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); } } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
