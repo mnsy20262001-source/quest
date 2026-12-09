@@ -1634,6 +1634,7 @@
   var OPP_N = [5, 4, 4, 3]; // 相手がシュートまでに進む数。上の大会ほど短い（強い）
   var LSUBJ = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
   var LNAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会', all: '全教科' };
+  var LQ = [12, 18, 24, 30]; // 試合の問題数（上の大会ほど長い）
   var LGAMES = 7; // 1シーズン＝7チームと1回ずつ
   var mtSubj = 'math';
   function lg(subj) {
@@ -1665,7 +1666,7 @@
     var opp;
     if (cup) opp = shuf(CUP_TEAMS)[0];
     else { var left = LTEAMS[L.div].filter(function (n) { return L.met.indexOf(n) < 0; }); opp = shuf(left.length ? left : LTEAMS[L.div])[0]; }
-    dr = { mode: 'match', league: subj, cup: cup, div: div, myN: MY_N[div], oN: OPP_N[div], total: cup ? 30 : 18, pool: pool, shootIds: shootIds, ids: pool, kinds: [], probs: [], i: -1, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], hist: [], phase: 'pre', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0,
+    dr = { mode: 'match', league: subj, cup: cup, div: div, myN: MY_N[div], oN: OPP_N[div], total: cup ? 30 : LQ[div], pool: pool, shootIds: shootIds, ids: pool, kinds: [], probs: [], i: -1, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], hist: [], phase: 'pre', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0,
       opp: opp, oppG: 0, me: 0, poss: 'me', step: 0, ostep: 0, q: 0, streak: 0, toss: null, first: 'me', anim: null, flash: '', oppAt: [] };
     goTab('drillplay');
   }
@@ -1874,7 +1875,7 @@
     var li = lvInfo(totalXP());
     var h = '<header class="pg-head"><h1>試合</h1><span class="lv-chip pix">LV ' + li.level + '</span></header>';
     h += rewardCardHTML(true);
-    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。コイントスでキックオフ、攻撃と守備の18問（1問＝5分）。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
+    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。コイントスでキックオフ、攻撃と守備。正解ならプレー成功、まちがいなら失敗（速さは関係なし）。上の大会ほど試合が長い（12〜30問）。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
     // 週末の全教科カップ
     var allPool = lgPool('all');
     if (isWeekend()) h += '<section class="panel cup-card"><div class="row"><h2>ALL-STAR CUP</h2><span class="small">週末だけ</span></div><p class="small" style="margin:0 0 8px">全教科30問の長い試合。前半は算数・国語、後半は英語・理科・社会。勝つと +5 EXP！</p>' + (cupPlayed() ? '<p style="color:var(--green)">今日はもう出場したよ。また来週！</p>' : allPool.length ? '<button class="btn big" data-act="l-start" data-v="all">全教科カップに出る ▶</button>' : '<p>特訓を1回やると出られるよ</p>') + '</section>';
@@ -1886,7 +1887,7 @@
     h += '<section class="panel lg-card"><div class="lg-ladder">';
     LDIVS.forEach(function (d, i) { h += '<span class="' + (i === L.div ? 'on' : i < L.div ? 'done' : '') + '">' + d + '</span>'; });
     h += '</div><div class="row"><h2>' + LNAME[subj] + '・' + LDIVS[L.div] + '</h2><span class="small">第' + L.season + 'シーズン ' + L.played + '/' + LGAMES + '</span></div>';
-    if (pool.length) h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">' + LNAME[subj] + 'の試合 ▶</button><p class="small" style="margin:6px 0">特訓でやった ' + pool.length + ' 種類から出るよ。ゴールまで ' + MY_N[L.div] + 'プレー</p>';
+    if (pool.length) h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">' + LNAME[subj] + 'の試合 ▶</button><p class="small" style="margin:6px 0">特訓でやった ' + pool.length + ' 種類から出るよ。' + LQ[L.div] + '問・ゴールまで ' + MY_N[L.div] + 'プレー</p>';
     else h += '<p style="margin:8px 0">まだ試合に出られない。<b>特訓で' + LNAME[subj] + 'を1回やる</b>と出られるよ！</p><button class="btn" data-act="go-drill" data-v="' + subj + '">' + LNAME[subj] + 'の特訓へ ▶</button>';
     h += lgTableHTML(subj, false);
     h += '<p class="small" style="margin:6px 0 0">' + L.w + '勝 ' + L.d + '分 ' + L.l + '敗　得点 ' + L.gf + '　失点 ' + L.ga + '</p>';
