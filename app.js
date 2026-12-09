@@ -274,8 +274,9 @@
     var pick = null, why = '', st = S.drill || {};
     (bq || []).forEach(function (k) { if (pick || k.review) return; var ids = Drill.skillsFor(k.title).filter(function (id) { return pool.indexOf(id) >= 0; }); if (ids.length) { pick = ids; why = 'book'; } });
     if (!pick) {
-      var weak = pool.filter(function (id) { var x = st[id]; return x && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && x.date < t; })
-        .sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; });
+      var tw = testWeak(), dt = function (id) { return st[id] ? st[id].date : ''; };
+      var weak = pool.filter(function (id) { var x = st[id]; return (x && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && x.date < t) || (tw[id] && tw[id] < t && dt(id) < t); })
+        .sort(function (a, b) { return dt(a) < dt(b) ? -1 : dt(a) > dt(b) ? 1 : 0; });
       if (weak.length) { pick = [weak[0]]; why = 'weak'; }
     }
     if (!pick) {
@@ -595,7 +596,7 @@
       else if (next.daily) msg = (doneCount ? 'つぎは' : 'まずは') + esc(nm) + '。5問だけ、いこう！';
       else msg = (doneCount ? 'いいね！ つぎは' : 'まずは') + '「' + esc(nm) + '」。終わったらタップ！';
       sub = doneCount ? 'メニュー あと' + (list.length - doneCount) + 'つ' : (st.current >= 2 ? st.current + '日つづけてるよ！' : '');
-    } else if (!tk) { msg = 'メニュー完了、ナイス！ 特訓でレベル上げしてから NIGHT GAME だ'; }
+    } else if (!tk) { msg = 'メニュー完了、ナイス！ 特訓でレベル上げしてから NIGHT GAME だ'; if (jtDue().length) sub = '今月の実力テスト（' + JT_NAME[jtDue()[0]] + '）がまだだよ。特訓のページから'; }
     else msg = '完ぺきな1日！ NIGHT GAME で遊ぼう';
     var qnr = nextReward();
     if (qnr && xpAt(qnr.level) - totalXP() <= 5) sub = 'ごほうびまで あと' + (xpAt(qnr.level) - totalXP()) + ' EXP！';
@@ -920,8 +921,64 @@
     }
 
     h += '</section>';
+    h += testRecordHTML();
     h += '<div class="crt small-crt"><span class="pix" style="font-size:11px">STUDY MODE</span><span>わからない所を写真で教えてくれる「家庭教師モード」を準備中！</span></div>';
     return h;
+  }
+
+  // ---- テストの記録（アプリの実力テスト＋本物の模試） ----
+  var ms = null; // 模試の入力中のデータ
+  var MS_NAMES = ['全国統一小学生テスト', '全国統一中学生テスト', '学校のテスト', 'その他'];
+  var MS_SUBJ = ['math', 'jp', 'en', 'sci', 'soc'];
+  function bars(list, max, color) { // 電光掲示板ふうの棒（古い→新しい）
+    var h = '<div class="tbars">';
+    list.forEach(function (x) { h += '<span class="tbar"><b style="color:' + color + '">' + x.v + '</b><i style="height:' + Math.max(4, Math.round(x.v / max * 64)) + 'px;background:' + color + '"></i><span>' + x.l + '</span></span>'; });
+    return h + '</div>';
+  }
+  function testRecordHTML() {
+    var h = '<section class="panel"><div class="row"><h2>実力テストの記録</h2><span class="pix" style="font-size:9px;color:var(--muted)">VS 前回の自分</span></div>';
+    var any = false;
+    Object.keys(JT).forEach(function (k) {
+      var l = jtList(k).slice(-6); if (!l.length) return; any = true;
+      var df = l.length > 1 ? l[l.length - 1].score - l[l.length - 2].score : null;
+      h += '<div class="tb-sub"><div class="row"><span style="color:' + SUBJ_COLOR[JT_NAME[k]] + '">' + JT_NAME[k] + '</span><span class="small">' + (df === null ? '' : df > 0 ? '<b style="color:var(--green)">+' + df + '点 UP</b>' : df === 0 ? 'キープ' : df + '点') + '</span></div>' + bars(l.map(function (x) { return { v: x.score, l: Number(x.date.slice(5, 7)) + '月' }; }), 100, SUBJ_COLOR[JT_NAME[k]]) + '</div>';
+    });
+    if (!any) h += '<p class="small">特訓のページの「実力テスト」を受けると、ここに点数がならぶよ（月に1回）</p>';
+    h += '</section>';
+    // 本物の模試
+    h += '<section class="panel"><div class="row"><h2>模試・テストの結果</h2><span class="pix" style="font-size:9px;color:var(--muted)">REAL TEST</span></div>';
+    var L = (S.moshi || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var dv = L.filter(function (x) { return x.dev; });
+    if (dv.length) h += '<p class="small">偏差値（総合）</p>' + bars(dv.slice(-6).map(function (x) { return { v: x.dev, l: x.date.slice(2, 7).replace('-', '/') }; }), 80, 'var(--gold)');
+    L.slice().reverse().forEach(function (x) {
+      var sc = MS_SUBJ.filter(function (k) { return x.sc && x.sc[k] !== undefined && x.sc[k] !== ''; }).map(function (k) { return JT_NAME[k] + ' ' + x.sc[k]; }).join('・');
+      h += '<div class="ms-item"><div class="row"><b>' + esc(x.name) + '</b><span class="small">' + x.date.replace(/-/g, '/') + '</span></div>';
+      h += '<span class="small">' + [sc, x.dev ? '偏差値 ' + x.dev : '', x.rank ? x.rank + '位' + (x.of ? ' / ' + x.of + '人' : '') : ''].filter(Boolean).join('　') + '</span>';
+      if (x.wrong && x.wrong.length) h += '<span class="small" style="color:#FF6B6B">にがて → 特訓へ：' + x.wrong.map(function (id) { return esc(Drill.name(id)); }).join('・') + '</span>';
+      h += '<button class="ms-del' + (sure === x.id ? ' sure' : '') + '" data-act="ms-del" data-id="' + x.id + '">' + (sure === x.id ? 'ほんとに消す？' : '消す') + '</button></div>';
+    });
+    if (!ms) h += '<button class="btn sub" data-act="ms-new">＋ 結果を記録する</button>';
+    else {
+      h += '<div class="ms-form"><label>テスト<select id="ms-name">' + MS_NAMES.map(function (n) { return '<option' + (ms.name === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
+      h += '<label>受けた日<input type="date" id="ms-date" value="' + ms.date + '"></label><div class="ms-sc">';
+      MS_SUBJ.forEach(function (k) { h += '<label>' + JT_NAME[k] + '<input type="number" inputmode="numeric" id="ms-' + k + '" value="' + (ms.sc[k] === undefined ? '' : ms.sc[k]) + '" placeholder="点"></label>'; });
+      h += '</div><div class="ms-sc"><label>偏差値<input type="number" inputmode="decimal" id="ms-dev" value="' + (ms.dev || '') + '" placeholder="総合"></label><label>順位<input type="number" inputmode="numeric" id="ms-rank" value="' + (ms.rank || '') + '" placeholder="位"></label><label>人数<input type="number" inputmode="numeric" id="ms-of" value="' + (ms.of || '') + '" placeholder="人"></label></div>';
+      h += '<p class="small">まちがえた問題の分野をえらぶと、特訓ときょうの5問に「にがて」として出るよ（いくつでも）</p>';
+      Drill.GROUPS.forEach(function (g) {
+        if (g.name === '中1' && S.mode !== 'junior') return;
+        h += '<p class="small" style="margin:8px 0 4px">' + (g.subj === 'math' ? '算数' : g.name) + '</p><div class="chips">';
+        g.ids.forEach(function (id) { h += '<button class="chip' + (ms.wrong.indexOf(id) >= 0 ? ' on' : '') + '" data-act="ms-w" data-v="' + id + '">' + esc(Drill.name(id)) + '</button>'; });
+        h += '</div>';
+      });
+      h += '<button class="btn" data-act="ms-save">記録する</button><button class="btn sub" data-act="ms-cancel">やめる</button></div>';
+    }
+    return h + '</section>';
+  }
+  function msCapture() {
+    if (!ms) return;
+    ms.name = val('ms-name') || ms.name; ms.date = val('ms-date') || ms.date;
+    MS_SUBJ.forEach(function (k) { var x = val('ms-' + k); if (x === '') delete ms.sc[k]; else ms.sc[k] = Number(x); });
+    ms.dev = val('ms-dev') ? Number(val('ms-dev')) : ''; ms.rank = val('ms-rank') ? Number(val('ms-rank')) : ''; ms.of = val('ms-of') ? Number(val('ms-of')) : '';
   }
 
   // ---- 機能3：選手カード ----
@@ -1368,6 +1425,7 @@
   function drillHTML() {
     if (!dr) return drillMenuHTML();
     var h = '<h1 class="title-banner" style="background:#004D98">DRILL</h1>';
+    if (dr.phase === 'end' && dr.mode === 'test') return jtEndHTML();
     if (dr.phase === 'end') {
       var sc = dr.ok.filter(Boolean).length;
       h += '<section class="panel dr-end"><p class="pix" style="font-size:26px;color:var(--gold);text-align:center">' + sc + ' / ' + dr.probs.length + '</p>';
@@ -1386,8 +1444,8 @@
     }
     var p = dr.cur || dr.probs[dr.i];
     h = '';
-    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span><span class="dr-dots">';
-    dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
+    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
+    dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
     if (p.type === 'choice') {
@@ -1414,9 +1472,10 @@
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
       if (dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
-      if (p.type === 'choice') h += '<button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button>';
+      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : '<button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button>';
+      if (p.type === 'choice') h += hb;
       else {
-        h += '<div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
+        h += '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
         h += '<div class="dkeys">';
         drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
         h += '</div>';
@@ -1487,12 +1546,98 @@
     });
     save();
   }
+  // ===== 実力テスト（月に1回・教科ごと・前回の自分とくらべる） =====
+  var JT = { math: 15, jp: 7, en: 7, sci: 7, soc: 7 }; // 制限時間（分）、どれも10問×10点
+  var JT_NAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function jtIds(subj) {
+    var g = {}; Drill.GROUPS.forEach(function (x) { if ((x.subj || 'math') === subj) g[x.name] = x.ids; });
+    if (subj === 'math') {
+      var el = shuf(g['小学校']);
+      return S.mode === 'junior' ? shuf(g['中1'].concat(el.slice(0, 4))) : el.slice(0, 10);
+    }
+    var all = []; Object.keys(g).forEach(function (k) { all = all.concat(g[k]); });
+    var out = []; while (out.length < 10) out = out.concat(shuf(all));
+    return shuf(out.slice(0, 10));
+  }
+  function jtList(subj) { return (S.jt || []).filter(function (x) { return x.subj === subj; }); }
+  function jtThisMonth(subj) { var m = todayStr().slice(0, 7); return jtList(subj).filter(function (x) { return x.date.slice(0, 7) === m; })[0] || null; }
+  function jtDue() { return window.Drill ? Object.keys(JT).filter(function (k) { return !jtThisMonth(k); }) : []; }
+  function startTest(subj) {
+    var ids = jtIds(subj), probs = [], seen = {};
+    ids.forEach(function (id) { var p; for (var i = 0; i < 30; i++) { p = Drill.make(id); if (!seen[p.q]) break; } seen[p.q] = 1; probs.push(p); });
+    dr = { mode: 'test', subj: subj, ids: ids, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], ans: [], phase: 'q', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, t0: Date.now(), end: Date.now() + JT[subj] * 60000 };
+    goTab('drillplay');
+  }
+  function jtLeft() { return dr && dr.mode === 'test' ? Math.max(0, Math.ceil((dr.end - Date.now()) / 1000)) : 0; }
+  function mmss(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function jtNext() { // テスト中は答えたらすぐ次へ（答え合わせは最後）
+    dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.msg = '';
+    if (dr.i >= dr.probs.length) jtFinish(); else dr.phase = 'q';
+    screen.scrollTop = 0; render();
+  }
+  function jtFinish() {
+    while (dr.ok.length < dr.probs.length) { dr.ok.push(false); dr.ans.push(''); } // 時間切れの問題は×
+    dr.phase = 'end';
+    var sc = dr.ok.filter(Boolean).length * 10, t = todayStr(), prev = jtList(dr.subj).slice(-1)[0] || null, r = dayRec(t), before = levelNow();
+    dr.prev = prev; dr.score = sc;
+    S.jt = (S.jt || []).concat([{ date: t, subj: dr.subj, score: sc, ids: dr.ids, ok: dr.ok, sec: Math.round((Date.now() - dr.t0) / 1000) }]);
+    r.tk = (r.tk || 0) + 3; dr.gain3 = true; // テストを受けたら +3 EXP
+    var after = levelNow();
+    if (after > before && after > (S.seenLevel || 1)) { S.seenLevel = after; setTimeout(function () { openPop(lvBanner(after) + '<div class="win98"><div class="body"><span style="font-size:17px">実力テストでレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); }
+    save(); beep([523, 659, 784]);
+  }
+  function jtEndHTML() {
+    var h = '<h1 class="title-banner" style="background:#A50044">実力テスト ' + JT_NAME[dr.subj] + '</h1>';
+    h += '<section class="panel dr-end"><p class="pix" style="font-size:30px;color:var(--gold);text-align:center">' + dr.score + '<small style="font-size:14px"> / 100</small></p>';
+    if (dr.prev) { var df = dr.score - dr.prev.score;
+      h += '<p style="text-align:center;font-size:18px">' + (df > 0 ? '前回より <b style="color:var(--green)">+' + df + '点</b>！ 力がついてる！' : df === 0 ? '前回と同じ点。キープできた！' : '前回より ' + (-df) + '点ダウン。まちがえた所を特訓すれば取りもどせる！') + '</p><p class="small" style="text-align:center">前回 ' + dr.prev.score + '点（' + dr.prev.date.slice(5).replace('-', '/') + '）</p>'; }
+    else h += '<p style="text-align:center;font-size:18px">1回目の記録！ 来月のテストでくらべよう</p>';
+    h += '<p class="pix" style="text-align:center;color:var(--green);font-size:14px">+3 EXP</p></section>';
+    h += '<section class="panel"><h2>答え合わせ</h2>';
+    dr.probs.forEach(function (p, j) {
+      var ok = dr.ok[j];
+      h += '<div class="jt-row' + (ok ? '' : ' ng') + '"><div class="row"><span><b class="jt-mark">' + (ok ? '○' : '×') + '</b> Q' + (j + 1) + '　' + esc(Drill.name(p.id)) + '</span></div>';
+      if (!ok) {
+        h += '<div class="jt-q">' + p.q + '</div><p>きみの答え：' + (dr.ans[j] ? esc(String(dr.ans[j]).replace(/-/g, '−')) : '（なし）') + '　正しい答え：<b style="color:var(--gold)">' + ansHTML(p) + (p.unit ? ' ' + p.unit : '') + '</b></p>';
+        if (p.steps && p.steps.length) h += '<details class="jt-steps"><summary>とき方を見る</summary>' + p.steps.map(function (st, k) { return '<p><span class="pix" style="font-size:8px">' + (k + 1) + '</span> ' + st + '</p>'; }).join('') + '</details>';
+      }
+      h += '</div>';
+    });
+    h += '</section>';
+    var wrong = []; dr.probs.forEach(function (p, j) { if (!dr.ok[j] && wrong.indexOf(p.id) < 0) wrong.push(p.id); });
+    if (wrong.length) h += '<p class="note">まちがえた種類は「にがて」として特訓と、きょうの5問に入るよ。</p><button class="btn" data-act="jt-fix" data-v="' + wrong.join(',') + '">まちがえた種類をすぐ特訓</button>';
+    return h + '<button class="btn sub" data-act="drill">もどる</button>';
+  }
+  function jtMenuHTML() {
+    var h = '<section class="panel jt-menu"><div class="row"><h2>実力テスト<span class="pix" style="font-size:9px;color:var(--muted)"> MONTHLY</span></h2><span class="small">月に1回・10問</span></div><div class="jt-grid">';
+    Object.keys(JT).forEach(function (k) {
+      var cur = jtThisMonth(k), last = jtList(k).filter(function (x) { return x !== cur; }).slice(-1)[0];
+      h += '<button class="jt-btn' + (cur ? ' done' : '') + '" data-act="jt-start" data-v="' + k + '"' + (cur ? ' disabled' : '') + ' style="border-color:' + SUBJ_COLOR[JT_NAME[k]] + '"><b>' + JT_NAME[k] + '</b><span>' + (cur ? cur.score + '点' : JT[k] + '分') + '</span><span class="small">' + (cur ? '今月はOK' : last ? '前回 ' + last.score + '点' : 'まだ') + '</span></button>';
+    });
+    return h + '</div><p class="small" style="margin:6px 0 0">時間内に10問。答え合わせは最後。前回の自分とくらべよう</p></section>';
+  }
+  // テストでまちがえた種類（あとで特訓4問以上正解したら外れる）
+  function testWeak() {
+    var w = {}, dst = S.drill || {};
+    (S.jt || []).forEach(function (x) { x.ids.forEach(function (id, j) { if (!x.ok[j]) w[id] = x.date; else delete w[id]; }); });
+    (S.moshi || []).forEach(function (x) { (x.wrong || []).forEach(function (id) { w[id] = x.date; }); });
+    Object.keys(w).forEach(function (id) { var st = dst[id]; if (!Drill.G[id] || (st && st.date > w[id] && st.last[st.last.length - 1] >= 4)) delete w[id]; });
+    return w;
+  }
   var drSubj = 'math';
+  setInterval(function () {
+    if (!dr || dr.mode !== 'test' || dr.phase !== 'q' || tab !== 'drillplay') return;
+    var left = jtLeft(), el = document.querySelector('.jt-tm');
+    if (el) { el.textContent = mmss(left); el.classList.toggle('hurry', left <= 60); }
+    if (left <= 0) { jtFinish(); render(); }
+  }, 1000);
   function drillMenuHTML() {
     var h = '<h1 class="title-banner" style="background:#004D98">特訓 DRILL</h1>';
     var tr = S.days[todayStr()] || {}, mli = lvInfo(totalXP()), mnr = nextReward();
     h += '<section class="panel"><div class="row"><span class="pix" style="font-size:11px;color:var(--green)">LV ' + mli.level + '</span><span class="small">今日の特訓 ' + (tr.tkN || 0) + '回・+' + (tr.tk || 0) + ' EXP</span></div>';
     h += '<p class="small" style="margin:6px 0 0">つぎのレベルまで あと <b>' + (mli.need - mli.into) + '</b> EXP' + (mnr ? '<br>ごほうび「' + esc(mnr.text) + '」（LV' + mnr.level + '）まで あと <b>' + (xpAt(mnr.level) - totalXP()) + '</b> EXP' : '') + '</p></section>';
+    h += jtMenuHTML();
     h += '<p class="note">1回5問でEXP +1。<b>にがて・はじめての種類は +1</b>、<b>4問以上正解で +1</b>（最大 +3）。やればやるほどレベルが上がるよ。まちがえたら、とき方を見てから数字ちがいでリベンジ。</p>';
     var SUBJS = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
     h += '<div class="subj-tabs">';
@@ -1502,6 +1647,7 @@
     var weakIds = [], dst = S.drill || {};
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
     Object.keys(dst).forEach(function (id) { var x = dst[id]; if (Drill.G[id] && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && weakIds.indexOf(id) < 0) weakIds.push(id); });
+    Object.keys(testWeak()).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); });
     weakIds = weakIds.filter(function (id) { return Drill.G[id] && subjOf(id) === drSubj; });
     if (weakIds.length) {
       h += '<section class="panel"><h2>にがてから（+1 EXP）</h2>';
@@ -1555,6 +1701,21 @@
     var act = b.dataset.act, v = b.dataset.v;
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'drill') { dr = null; return goTab('drill'); }
+    if (act === 'jt-start') return startTest(v);
+    if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
+    if (act === 'ms-cancel') { ms = null; return render(); }
+    if (act === 'ms-w' && ms) { var st0 = screen.scrollTop; msCapture(); var wi = ms.wrong.indexOf(v); if (wi >= 0) ms.wrong.splice(wi, 1); else ms.wrong.push(v); render(); screen.scrollTop = st0; return; }
+    if (act === 'ms-save' && ms) {
+      msCapture();
+      if (!Object.keys(ms.sc).length && !ms.dev && !ms.rank && !ms.wrong.length) return;
+      ms.id = uid(); S.moshi = (S.moshi || []).concat([ms]); ms = null; save(); beep([660, 990]); return render();
+    }
+    if (act === 'ms-del') {
+      if (sure === b.dataset.id) { S.moshi = (S.moshi || []).filter(function (x) { return x.id !== b.dataset.id; }); sure = ''; save(); } else sure = b.dataset.id;
+      return render();
+    }
+    if (act === 'jt-skip' && dr && dr.mode === 'test' && dr.phase === 'q') { dr.ok.push(false); dr.ans.push(''); return jtNext(); }
+    if (act === 'jt-fix') return startDrill(v.split(',').slice(0, 3));
     if (act === 'dr-subj') { drSubj = v; render(); screen.scrollTop = 0; return; }
     if (act === 'dr-back') return goTab('quest');
     if (act === 'dr-start') return startDrill([v]);
@@ -1578,6 +1739,7 @@
       if ((dr.cur || dr.probs[dr.i]).type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
       if (!dr.input) return;
       var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
+      if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
       if (!dr.retry) dr.ok.push(res.ok); else { dr.rev++; if (res.ok) dr.revOk++; }
       dr.last = res.ok; dr.my = dr.input; dr.msg = res.msg || ''; dr.phase = 'judge';
       beep(res.ok ? [784, 1047] : [330, 262]);
