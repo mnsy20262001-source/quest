@@ -583,3 +583,34 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .dock-fr { min-height: 0; padding: 4px 10px; margin-bottom: 8px; }
 .dock-fr .frbox { min-height: 34px; height: 34px; padding: 0 10px; }
 .dock-fr .frcol { gap: 2px; }
+.db-moves .chip{font-size:12px;padding:6px 2px;line-height:1.2}
+.db-moves .chip.on{background:var(--mc);color:#111;font-weight:bold}
+.db-moves .chip.off{opacity:.45}
+/* r3：試合（リーグ） */
+#tabs { grid-template-columns: repeat(5, 1fr) !important; }
+#tabs button { font-size: 12px !important; }
+.lg-cv { display: block; width: 100%; image-rendering: pixelated; border: 3px solid #000; margin: 6px 0 4px; aspect-ratio: 180 / 64; }
+.lg-chain { display: flex; align-items: center; gap: 4px; font-size: 13px; margin: 2px 0 6px; }
+.lg-chain span { padding: 2px 8px; border: 2px solid #2A3A6A; color: var(--muted); }
+.lg-chain span.done { border-color: var(--green); color: var(--green); }
+.lg-chain span.now { border-color: var(--gold); color: #000; background: var(--gold); }
+.lg-chain i { font-style: normal; color: var(--muted); font-size: 10px; }
+.lg-chain b { margin-left: auto; color: var(--gold); font-size: 10px; }
+.lg-flash { background: #2A0A14; border: 2px solid #FF6B6B; padding: 6px 8px; font-size: 14px; margin: 4px 0 8px; }
+.lg-sb #lg-clock.hurry { color: #FF6B6B; }
+.lg-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-bottom: 8px; }
+.lg-ladder span { font-size: 10px; text-align: center; padding: 4px 2px; border: 2px solid #2A3A6A; color: var(--muted); line-height: 1.2; }
+.lg-ladder span.done { border-color: var(--green); color: var(--green); }
+.lg-ladder span.on { background: var(--gold); color: #000; border-color: #000; font-weight: bold; }
+.subj-tab { line-height: 1.15; }
+.lg-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; }
+.lg-quit { height: 34px; padding: 0 12px; font-size: 13px; background: #000; border: 2px solid var(--ink); }
+.lg-quit.sure { background: #FF6B6B; color: #000; }
+.lg-streak { color: var(--gold); font-size: 11px; }
+.lg-sb { padding: 4px 10px !important; margin-bottom: 0 !important; }
+.lg-cv { aspect-ratio: 180 / 46; margin: 4px 0 6px; border-width: 2px; }
+.lg-flash { font-size: 13px; padding: 4px 8px; margin: 0 0 6px; }
+.lg-sb { display: grid !important; grid-template-columns: auto 1fr auto 1.4fr; align-items: center; gap: 6px; }
+.lg-sb .lg-quit { height: 30px; padding: 0 8px; font-size: 12px; line-height: 1.1; }
+.lg-flash { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 30px; }
+.db-stage { max-width: 250px; margin-left: auto; margin-right: auto; }

@@ -88,6 +88,7 @@
       sound: true,
       pk: { shots: 0, goals: 0, best: 0 }, // PK戦の通算記録
       lift: { plays: 0, best: 0 },         // リフティングゲームの記録
+      drib: { plays: 0, best: 0, goals: 0 }, // ドリブルゲームの記録
       avatar: { style: 0, hair: '#3B2416', skin: '#F2B48C', band: '#A50044', beard: false, boots: '#EDBB00', type: 'dribbler', foot: 'right' }, // 自分のキャラ
       freePlay: true,                      // ためし中：ゲームを何回でも遊べる（パパ用メニューで切りかえ）
       books: [],                           // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
@@ -503,13 +504,13 @@
   var pop = document.getElementById('pop');
   var pinOk = false;
 
-  var BACK_TABS = ['drillplay', 'games', 'pk', 'lift', 'avatar', 'manage', 'pin'];
+  var BACK_TABS = ['drillplay', 'games', 'pk', 'lift', 'drib', 'avatar', 'manage', 'pin'];
   function render() {
-    var navOn = tab === 'drillplay' ? 'drill' : (tab === 'games' || tab === 'pk' || tab === 'lift') ? 'quest' : tab === 'box' ? 'card' : tab;
+    var navOn = tab === 'drillplay' ? (dr && dr.league ? 'match' : 'drill') : (tab === 'games' || tab === 'pk' || tab === 'lift' || tab === 'drib') ? 'quest' : tab === 'box' ? 'card' : tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === navOn); });
     document.body.classList.toggle('focus-mode', tab === 'drillplay');
     renderInner();
-    if (BACK_TABS.indexOf(tab) >= 0 && !(tab === 'drillplay' && dr && dr.memo)) {
+    if (BACK_TABS.indexOf(tab) >= 0 && !(tab === 'drillplay' && dr && (dr.memo || (dr.league && dr.phase === 'q')))) {
       var mid = tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i);
       screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : 'もどる') + '</button>');
     }
@@ -525,7 +526,9 @@
     else if (tab === 'games') screen.innerHTML = gamesHTML();
     else if (tab === 'avatar') { screen.innerHTML = avatarHTML(); mountAvatar(); }
     else if (tab === 'lift') { screen.innerHTML = liftHTML(); mountLift(); }
+    else if (tab === 'drib') { screen.innerHTML = dribHTML(); mountDrib(); }
     else if (tab === 'drill') screen.innerHTML = drillMenuHTML();
+    else if (tab === 'match') screen.innerHTML = matchTabHTML();
     else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
   }
@@ -587,10 +590,12 @@
       h += '</section>';
     }
     var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
-    h += '<div class="step-h"><span class="step-n">2</span><span class="step-t">自主練<span class="pix">SOLO</span></span></div><button class="pkbar drillbar" data-act="m-start"><span class="dr-go">算数の試合をする ▶</span><span class="small">' + ((S.days[todayStr()] || {}).tk ? '今日 +' + S.days[todayStr()].tk + ' EXP' : 'やるほどレベルアップ') + '</span></button>';
-    h += '<div class="step-h"><span class="step-n">3</span><span class="step-t">ごほうびタイム<span class="pix">NIGHT</span></span></div>';
+    h += '<div class="step-h"><span class="step-n">2</span><span class="step-t">特訓<span class="pix">TRAINING</span></span></div><button class="pkbar drillbar" data-act="go-drill"><span class="dr-go">特訓する（自主練）▶</span><span class="small">' + ((S.days[todayStr()] || {}).tk ? '今日 +' + S.days[todayStr()].tk + ' EXP' : 'やるほどレベルアップ') + '</span></button>';
+    var lgm = lg('math'), lgOk = LSUBJ.some(function (x) { return lgPool(x[0]).length; });
+    h += '<div class="step-h"><span class="step-n">3</span><span class="step-t">試合<span class="pix">MATCH</span></span></div><button class="pkbar drillbar" data-act="go-match"><span class="dr-go">試合で力だめし ▶</span><span class="small">' + (lgOk ? '勝つと +3 EXP・算数は' + LDIVS[lgm.div] + ' ' + lgRank('math') + '位' : '特訓を1回やると出られる') + '</span></button>';
+    h += '<div class="step-h"><span class="step-n">4</span><span class="step-t">ごほうびタイム<span class="pix">NIGHT</span></span></div>';
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
-    h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
+    h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回・ドリブル ' + dribsLeft() + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
     h += infoStrips();
     return h;
   }
@@ -634,7 +639,10 @@
   // 0〜1の「うまさ」。クリアを重ねるほど1に近づく（上がり方はだんだんゆっくり）
   function skill(n) { return 1 - Math.exp(-n / 30); }
   function pkSkills() {
-    var s = totals().stats, r = { shoot: skill(s.shoot), tech: skill(s.tech), focus: skill(s.focus), stamina: skill(s.stamina) };
+    var s = JSON.parse(JSON.stringify(totals().stats)), lgS = S.lgStat || { n: 0, w: 0 }, tkN = 0;
+    Object.keys(S.days).forEach(function (d) { tkN += S.days[d].tkN || 0; });
+    s.focus += tkN * 0.5; s.tech += lgS.n * 0.5; s.shoot += lgS.w; // 特訓・試合でも能力が育つ
+    var r = { shoot: skill(s.shoot), tech: skill(s.tech), focus: skill(s.focus), stamina: skill(s.stamina) };
     var bonus = { dribbler: 'tech', striker: 'shoot', winger: 'focus' }[(S.avatar || {}).type]; // タイプのとくい
     if (bonus) r[bonus] = Math.min(1, r[bonus] + 0.12);
     return r;
@@ -725,11 +733,63 @@
   function gamesHTML() {
     var kl = kicksLeft(), ll = liftsLeft(), r = S.days[todayStr()] || {};
     var h = '<h1 class="title-banner pk-title">NIGHT GAME</h1>';
-    h += '<p class="note" style="text-align:center">クエストをクリアした分だけあそべるよ。クエストをこなすほど能力が育って、うまくなる！</p>';
+    h += '<p class="note" style="text-align:center">特訓と試合で育てた選手であそぶ、1日の終わりのごほうびタイム。クエストをクリアした分だけあそべるよ。<br>特訓→しゅうちゅう、試合→テクニック、試合の勝ち→シュートが育つ！</p>';
     h += '<button class="game-card' + (kl ? ' ready' : '') + '" data-act="pk"><span class="pix gc-title">PK</span><span>キーパーと1対1。ねらって、けりこめ！</span><span class="small">のこり ' + shown(kl) + '本・通算 ' + S.pk.goals + 'ゴール</span></button>';
     h += '<button class="game-card' + (ll ? ' ready' : '') + '" data-act="lift"><span class="pix gc-title">LIFTING</span><span>ボールを落とさず、何回つづけられるか！</span><span class="small">のこり ' + shown(ll) + '回・自己ベスト ' + S.lift.best + '回' + (r.liftBest ? '・今日 ' + r.liftBest + '回' : '') + '</span></button>';
+    var dl = dribsLeft();
+    h += '<button class="game-card' + (dl ? ' ready' : '') + '" data-act="drib"><span class="pix gc-title">DRIBBLE</span><span>前から来るディフェンダーを技でぬいて、ゴールをきめろ！</span><span class="small">のこり ' + shown(dl) + '回・自己ベスト ' + S.drib.best + '点</span></button>';
     h += '<button class="btn sub" data-act="back">もどる</button>';
     return h;
+  }
+  // ---- ドリブル ----
+  var dribGame = null;
+  function dribsLeft() { if (S.freePlay) return 99; var r = S.days[todayStr()]; return Math.max(0, liftsMax() - ((r && r.dribs) || 0)); }
+  function dribHTML() {
+    var dl = dribsLeft(), lv = levelNow(), sk = pkSkills();
+    var h = '<h1 class="title-banner pk-title">DRIBBLE</h1>';
+    h += '<div class="pk-hud"><span>のこり <b class="pix" id="db-left">' + shown(dl) + '</b> 回</span><span>ベスト <b class="pix" id="db-best">' + S.drib.best + '</b></span></div>';
+    h += '<div class="pk-stage lift-stage db-stage" data-act="db-tap"><canvas id="db-cv" width="180" height="220" aria-label="ドリブル"></canvas><div id="db-msg" class="pk-msg" hidden></div></div>';
+    h += '<div class="lf-moves db-moves">';
+    DribbleGame.MOVES.forEach(function (m, i) { var ok = S.freePlay || lv >= m.lv; h += '<button class="chip' + (i === 0 ? ' on' : '') + (ok ? '' : ' off') + '" data-act="db-move" data-v="' + i + '" style="border-color:' + m.col + ';--mc:' + m.col + '"' + (ok ? '' : ' disabled') + '>' + (ok ? m.name : 'LV' + m.lv) + '</button>'; });
+    h += '</div>';
+    h += '<button class="btn pk-tap" data-act="db-start" id="db-btn"' + (dl ? '' : ' disabled') + '>' + (dl ? 'スタート！' : 'また明日') + '</button>';
+    h += '<p class="note" style="text-align:center">白い輪がちぢんで金色になった時に、画面のどこでもタップ！ 下の技をえらぶと、その技でぬく（むずかしい技ほどタイミングがせまいけど、ボーナスが大きい）。5人ぬくとシュート！ ボールをとられたらおわり。</p>';
+    h += '<section class="panel"><h2>わざ</h2><div class="tricks">';
+    DribbleGame.MOVES.forEach(function (m) {
+      var ok = S.freePlay || lv >= m.lv;
+      h += '<div class="trick' + (ok ? '' : ' off') + '"><span>' + (ok ? m.name : '？？？') + '</span><span class="small">' + (ok ? (m.bonus ? 'ボーナス +' + m.bonus : 'いちばんかんたん') : 'LV' + m.lv + 'でおぼえる') + '</span></div>';
+    });
+    h += '</div></section>';
+    h += '<section class="panel"><h2>能力のききめ</h2>';
+    [['tech', 'タイミングが広くなる'], ['focus', '相手がゆっくり来る'], ['stamina', 'あそべる回数が増える']].forEach(function (a) {
+      h += '<div class="pstat"><span class="pix lab">' + STATS[a[0]].short + '</span><span class="jp small">' + a[1] + '</span><span class="meter"><i style="width:' + Math.round(sk[a[0]] * 100) + '%;background:' + STATS[a[0]].color + '"></i></span></div>';
+    });
+    h += '</section><button class="btn sub" data-act="games">もどる</button>';
+    return h;
+  }
+  function mountDrib() {
+    dribGame = DribbleGame(document.getElementById('db-cv'), { av: S.avatar, num: Sprite.typeOf(S.avatar).num, getBest: function () { return S.drib.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelNow(), beep: beep, onEnd: dribEnd });
+  }
+  function dribStart() {
+    if (!dribGame || dribGame.phase() === 'play' || !dribsLeft()) return;
+    var r = dayRec(todayStr()); r.dribs = (r.dribs || 0) + 1; S.drib.plays++; save();
+    document.getElementById('db-left').textContent = shown(dribsLeft());
+    document.getElementById('db-msg').hidden = true;
+    var b = document.getElementById('db-btn'); b.textContent = 'プレー中…'; b.disabled = true;
+    dribGame.start();
+  }
+  function dribEnd(total, n, goals) {
+    var r = dayRec(todayStr()), rec = total > S.drib.best;
+    r.dribBest = Math.max(r.dribBest || 0, total);
+    if (rec) S.drib.best = total;
+    S.drib.goals += goals || 0;
+    save();
+    var m = document.getElementById('db-msg'); if (!m) return;
+    m.innerHTML = '<span class="pix big">' + total + '</span><span>' + n + '人ぬいた' + (goals ? '・' + goals + 'ゴール' : '') + (rec ? '<br>自己ベスト更新！' : '') + '</span>';
+    m.className = 'pk-msg ' + (rec ? 'goal' : 'miss'); m.hidden = false;
+    document.getElementById('db-best').textContent = S.drib.best;
+    var left = dribsLeft();
+    setTimeout(function () { var b = document.getElementById('db-btn'); if (b) { b.textContent = left ? 'もう1回！' : 'また明日'; b.disabled = !left; } }, 700);
   }
   var liftGame = null;
   function liftHTML() {
@@ -947,7 +1007,7 @@
     }
 
     h += '</section>';
-    var stuH = studyStatsHTML() + leagueHTML() + testRecordHTML() + h;
+    var stuH = studyStatsHTML() + leaguesSummaryHTML() + testRecordHTML() + h;
     var head = '<header class="pg-head"><h1>きろく</h1></header><div class="seg"><button class="' + (recTab === 'study' ? 'on' : '') + '" data-act="rec-tab" data-v="study">勉強</button><button class="' + (recTab === 'habit' ? 'on' : '') + '" data-act="rec-tab" data-v="habit">つづけた記録</button></div>';
     return head + (recTab === 'study' ? stuH : habH);
   }
@@ -1509,8 +1569,7 @@
     else { kinds = ['warm', 'solo', 'solo', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
     var probs = [], seen = {};
     ids.forEach(function (id) { var q; for (var i = 0; i < 30; i++) { q = Drill.make(id); if (!seen[q.q]) break; } seen[q.q] = 1; probs.push(q); });
-    var L = league(), opp = CPU[(L.played + L.season) % CPU.length], og = [0, 1, 1, 1, 2][Math.floor(Math.random() * 5)];
-    var oppAt = shuf([1, 2, 3, 4]).slice(0, og).sort();
+    var opp = '', oppAt = []; // 特訓（自主練）なので相手はいない
     dr = { mode: 'match', ids: [target], target: target, kinds: kinds, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'pre', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0, opp: opp, oppAt: oppAt, fresh: fresh };
     goTab('drillplay');
   }
@@ -1522,28 +1581,26 @@
     else dr.phase = 'q';
   }
   function preHTML() {
-    var L = league(), use = USE[dr.target] || '';
-    var h = '<section class="kickoff"><p class="pix ko-t">MATCH DAY</p><p class="small">' + DIVS[L.div] + '・第' + (L.played + 1) + '節</p>';
-    h += '<div class="ko-vs"><span>きみのチーム</span><b class="pix">VS</b><span>' + esc(dr.opp) + '</span></div>';
+    if (dr.league) return leaguePreHTML();
+    var use = USE[dr.target] || '';
+    var h = '<section class="kickoff"><p class="pix ko-t">TRAINING</p><p class="small">算数の特訓（自主練）</p>';
     h += '<div class="ko-theme"><span class="small">きょうのテーマ</span><b>' + esc(Drill.name(dr.target)) + '</b>' + (use ? '<span class="ko-use">こんな時に使える：' + esc(use) + '</span>' : '') + '</div>';
-    h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても点はとられない。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
-    return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">キックオフ ▶</button></div>';
+    h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
+    return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">特訓スタート ▶</button></div>';
   }
   function scoreHTML() {
     var mins = ['15', '30', '45', '60', '75'];
-    var h = '<div class="scoreb"><span class="sb-me">きみ <b class="pix">' + goals() + '</b></span><span class="sb-min pix">' + (mins[dr.i] || '90') + "'</span><span class=\"sb-op\"><b class=\"pix\">" + oppGoals() + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
+    if (dr.league) return leagueHeadHTML();
+    var h = '<div class="scoreb"><span class="sb-me">ゴール <b class="pix">' + goals() + '</b></span><span class="sb-min pix">TRAINING</span><span class="sb-op">' + (dr.i + 1) + ' / ' + dr.probs.length + '</span></div>';
+    if (false) h = '<div class="scoreb"><span class="sb-me">きみ <b class="pix">' + goals() + '</b></span><span class="sb-min pix">' + (mins[dr.i] || '90') + "'</span><span class=\"sb-op\"><b class=\"pix\">" + oppGoals() + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
     var lab = { warm: 'ウォームアップ', demo: 'コーチのお手本', guided: 'いっしょにとこう', solo: '自分でシュート' }[dr.kinds[dr.i]];
     return h + '<div class="row"><span class="small">' + lab + '・' + esc(Drill.name((dr.cur || dr.probs[dr.i]).id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : '') + '</span><span class="dr-dots">' + dr.probs.map(function (x, j) { return '<i class="' + (j < dr.ok.length ? (dr.ok[j] === true ? 'ok' : dr.ok[j] === 'demo' ? 'demo' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; }).join('') + '</span></div>';
   }
   function matchDone() {
-    var g = goals(), og = dr.oppAt.length, t = todayStr(), r = dayRec(t), L = league(), before = levelNow();
-    var res = g > og ? 'w' : g === og ? 'd' : 'l';
-    L.played++; L[res]++; L.gf += g; L.ga += og;
-    CPU.forEach(function (n, j) { var x = Math.random(); L.cpu[n] += x < 0.38 ? 3 : x < 0.62 ? 1 : 0; });
-    dr.result = res; dr.rank = myRank();
-    // EXP：試合 +1、勝ち +1、成長ゴール1つ +1（2まで）、はじめての種類 +1
-    dr.gain = { base: 1, win: res === 'w' ? 1 : 0, growth: Math.min(2, dr.growth), fresh: dr.fresh ? 1 : 0 };
-    var gx = dr.gain.base + dr.gain.win + dr.gain.growth + dr.gain.fresh;
+    var g = goals(), t = todayStr(), r = dayRec(t), before = levelNow();
+    // EXP：特訓 +1、成長ゴール1つ +1（2まで）、はじめての種類 +1、4問以上 +1（下で）
+    dr.gain = { base: 1, win: 0, growth: Math.min(2, dr.growth), fresh: dr.fresh ? 1 : 0 };
+    var gx = dr.gain.base + dr.gain.growth + dr.gain.fresh;
     if (!dr.task) { r.tk = (r.tk || 0) + gx; r.tkN = (r.tkN || 0) + 1; }
     r.drillQ = (r.drillQ || 0) + dr.probs.length; r.drillOk = (r.drillOk || 0) + g;
     // テーマの種類の記録（5点満点に直す）
@@ -1552,22 +1609,265 @@
     var st = S.drill[dr.target] || { n: 0, best: 0, last: [] }, sc5 = tq ? Math.round(tok / tq * 5) : 0;
     st.n++; st.best = Math.max(st.best, sc5); st.last = st.last.concat([sc5]).slice(-10); st.date = t; S.drill[dr.target] = st;
     dr.sc5 = sc5;
+    if (sc5 >= 4) { dr.gain.win = 1; if (!dr.task) r.tk += 1; }
     // 技カード：2回続けて4点以上でゲット
     S.cards = S.cards || {};
     if (!S.cards[dr.target] && st.last.length >= 2 && st.last[st.last.length - 1] >= 4 && st.last[st.last.length - 2] >= 4) { S.cards[dr.target] = t; dr.newCard = dr.target; }
-    // シーズン終了（10試合）
-    if (L.played >= 10) {
-      var rk = myRank(); dr.season = { rank: rk, div: DIVS[L.div] };
-      if (rk <= 2) { L.titles.push({ season: L.season, div: DIVS[L.div], rank: rk }); if (L.div < DIVS.length - 1) L.div++; }
-      L.season++; L.played = 0; L.w = L.d = L.l = L.gf = L.ga = 0; CPU.forEach(function (n) { L.cpu[n] = 0; });
-    }
     var after = levelNow();
     if (after > before && after > (S.seenLevel || 1)) { S.seenLevel = after; dr.lvUp = after; }
     save();
   }
+
+  // ===== 試合（教科ごとのリーグ戦）=====
+  // 特訓でやった種類から出る。制限時間の中で、ドリブル→パス→シュートの3問正解で1ゴール。
+  // まちがえると止められる（失点はしない）。数字ちがいの問題で同じプレーをもう一度。速く正しく解くほどゴールがふえる。
+  var LDIVS = ['地区リーグ', '全国リーグ', 'チャンピオンズカップ', 'ワールドカップ'];
+  var LTEAMS = [
+    ['サンダーFC', 'ブルーオーシャンズ', 'レッドファルコン', 'グリーンリーフSC', 'ゴールデンイーグルス', 'シルバーウルフ', 'ミッドナイトスターズ'],
+    ['北海ブリザード', '東京ライトニング', 'なにわフェニックス', '九州ボルケーノ', 'みちのくサムライ', 'しずおかオレンジ', 'ひろしまアロー'],
+    ['ノルド・ユナイテッド', 'ミラノ・ステラ', 'リスボン・マリナーズ', 'ロンドン・クラウンズ', 'パリ・ルミエール', 'ミュンヘン・アイゼン', 'アムステル・オランジェ'],
+    ['ブラジル', 'アルゼンチン', 'フランス', 'スペイン', 'ドイツ', 'イングランド', 'ポルトガル']
+  ];
+  var LOPP = [[0, 1, 1, 1], [1, 1, 2, 2], [2, 2, 3, 3], [3, 3, 4, 4]]; // 相手の点（上の大会ほど強い）
+  var LSUBJ = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
+  var LNAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
+  var LGAMES = 7; // 1シーズン＝7チームと1回ずつ
+  var LSEC = { math: 240, jp: 180, en: 180, sci: 180, soc: 180 }; // 試合の時間（秒）
+  var PLAYS = ['ドリブル', 'パス', 'シュート'];
+  var mtSubj = 'math';
+  function lg(subj) {
+    S.leagues = S.leagues || {};
+    if (!S.leagues[subj]) S.leagues[subj] = { div: 0, season: 1, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, cpu: {}, met: [], titles: [] };
+    var L = S.leagues[subj]; L.met = L.met || [];
+    LTEAMS[L.div].forEach(function (n) { if (L.cpu[n] === undefined) L.cpu[n] = 0; });
+    return L;
+  }
+  function meName(L) { return L.div === 3 ? 'ニッポン（きみ）' : 'きみのチーム'; }
+  function lgTable(subj) {
+    var L = lg(subj), rows = LTEAMS[L.div].map(function (n) { return { n: n, p: L.cpu[n] || 0 }; });
+    rows.push({ n: meName(L), p: L.w * 3 + L.d, me: true });
+    rows.sort(function (a, b) { return b.p - a.p || (a.me ? -1 : b.me ? 1 : 0); });
+    return rows;
+  }
+  function lgRank(subj) { var t = lgTable(subj); for (var i = 0; i < t.length; i++) if (t[i].me) return i + 1; return 8; }
+  function lgPool(subj) { // 特訓でやったことがある種類だけが試合に出る
+    var dst = S.drill || {}, allowed = subj === 'math' ? mathPool() : null;
+    return Object.keys(dst).filter(function (id) { return Drill.G[id] && (Drill.G[id].subj || 'math') === subj && dst[id].n >= 1 && (!allowed || allowed.indexOf(id) >= 0); });
+  }
+  function startLeague(subj) {
+    var pool = lgPool(subj); if (!pool.length) return;
+    var dst = S.drill;
+    var shootIds = pool.slice().sort(function (a, b) { return (dst[a].date || '') < (dst[b].date || '') ? 1 : -1; }).slice(0, 3); // シュート＝最近特訓した種類
+    var L = lg(subj), left = LTEAMS[L.div].filter(function (n) { return L.met.indexOf(n) < 0; });
+    var opp = shuf(left.length ? left : LTEAMS[L.div])[0], og = LOPP[L.div][Math.floor(Math.random() * 4)], sec = LSEC[subj];
+    var oppT = []; for (var k = 0; k < og; k++) oppT.push(Math.round(25 + Math.random() * (sec - 40)));
+    oppT.sort(function (a, b) { return a - b; });
+    dr = { mode: 'match', league: subj, pool: pool, shootIds: shootIds, ids: pool, kinds: [], probs: [], i: -1, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], hist: [], phase: 'pre', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0,
+      opp: opp, oppT: oppT, oppG: 0, me: 0, chain: 0, streak: 0, sec: sec, t0: 0, anim: null, flash: '', oppAt: [] };
+    goTab('drillplay');
+  }
+  function lgNext(prev) { // つぎの問題（まちがえた時は同じ形で数字ちがい）
+    var p;
+    if (prev) p = Drill.similar(prev);
+    else {
+      var ids = dr.chain === 2 ? dr.shootIds : dr.pool, seen = {}, id = ids[Math.floor(Math.random() * ids.length)];
+      dr.probs.slice(-6).forEach(function (x) { seen[x.q] = 1; });
+      for (var i = 0; i < 20; i++) { p = Drill.make(id); if (!seen[p.q]) break; }
+    }
+    dr.probs.push(p); dr.i = dr.probs.length - 1; dr.cur = null;
+    dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.tries = 0; dr.qT = Date.now();
+  }
+  function lgKick() { dr.t0 = Date.now(); dr.phase = 'q'; lgNext(); dr.anim = { k: 'kick', ok: true, t: Date.now() }; beep([880, 880, 1320]); lgLoop(); }
+  function lgLeft() { return dr && dr.league && dr.t0 ? Math.max(0, dr.sec - (Date.now() - dr.t0) / 1000) : 0; }
+  function lgAnswer(ok, p) {
+    var play = dr.chain;
+    dr.hist.push({ id: p.id, ok: ok, play: play, sec: (Date.now() - dr.qT) / 1000 });
+    if (ok) {
+      dr.streak++; dr.flash = '';
+      if (play === 2) { dr.me++; dr.chain = 0; dr.anim = { k: 'shoot', ok: true, t: Date.now() }; beep([523, 659, 784, 1047, 1319]); }
+      else { dr.chain++; dr.anim = { k: play === 0 ? 'drib' : 'pass', ok: true, t: Date.now() }; beep([784, 1047]); }
+      if (dr.streak > 0 && dr.streak % 6 === 0) { dr.me++; dr.chain = 0; dr.anim = { k: 'super', ok: true, t: Date.now() }; beep([523, 659, 784, 1047, 1319, 1568]); } // 6問連続正解でスーパーシュート
+      lgNext();
+    } else {
+      dr.streak = 0;
+      dr.anim = { k: ['drib', 'pass', 'shoot'][play], ok: false, t: Date.now(), post: Math.random() < 0.5 };
+      dr.flash = '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + p.unit : '') + '　もう一度' + PLAYS[play] + '！';
+      beep([440, 392]);
+      lgNext(p);
+    }
+    render(); screen.scrollTop = 0;
+  }
+  function lgEnd() {
+    if (!dr || !dr.league || dr.phase === 'end') return;
+    dr.phase = 'end'; leagueDone(); beep([523, 659, 784, 1047, 1319]);
+    if (tab === 'drillplay') render();
+    if (dr.lvUp) { var mlv = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(mlv) + '<div class="win98"><div class="body"><span style="font-size:17px">試合でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 600); }
+  }
+  setInterval(function () { // 試合の時計と、相手の攻撃
+    if (!dr || !dr.league || dr.phase !== 'q' || !dr.t0) return;
+    var el = (Date.now() - dr.t0) / 1000;
+    while (dr.oppG < dr.oppT.length && dr.oppT[dr.oppG] <= el) { dr.oppG++; dr.anim = { k: 'opp', ok: false, t: Date.now() }; beep([330, 262]); var so = document.getElementById('lg-op'); if (so) so.textContent = dr.oppG; }
+    var c = document.getElementById('lg-clock'), left = lgLeft();
+    if (c) { c.textContent = mmss(Math.ceil(left)); c.classList.toggle('hurry', left <= 30); }
+    if (left <= 0) lgEnd();
+  }, 250);
+  // 上の小さなピッチ（問題の上で1秒ほどのアニメ）
+  var LW = 180, LH = 46;
+  function lgLoop() {
+    var cv = document.getElementById('lg-cv');
+    if (!dr || !dr.league || dr.phase === 'end') return;
+    if (cv) lgDraw(cv.getContext('2d'));
+    requestAnimationFrame(lgLoop);
+  }
+  function lgDraw(c) {
+    c.imageSmoothingEnabled = false;
+    var t = Date.now(), a = dr.anim, p = a ? Math.min(1, (t - a.t) / 900) : 1;
+    for (var x = 0; x < LW; x += 12) { c.fillStyle = (x / 12) % 2 ? '#1F7A3A' : '#24883F'; c.fillRect(x, 0, 12, LH); }
+    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(90, 0, 1, LH); c.fillRect(150, 4, 1, 32); c.fillRect(150, 4, 30, 1); c.fillRect(150, 35, 30, 1);
+    c.fillStyle = '#FFF'; c.fillRect(172, 12, 2, 18); c.fillRect(172, 12, 8, 1); c.fillRect(172, 29, 8, 1); // ゴール
+    c.fillStyle = 'rgba(255,255,255,0.3)'; for (var n = 0; n < 4; n++) c.fillRect(174 + (n % 2) * 3, 14 + n * 4, 2, 1);
+    var POS = [28, 78, 122], ch = dr.chain, k = a ? a.k : '', ok = a ? a.ok : true;
+    // ボールを持つ選手の位置（アニメ中は前の位置から動く）
+    var from = POS[Math.max(0, ch - 1)], to = POS[ch], bx, by = 28, px2 = POS[ch];
+    if (k === 'drib' && ok) { px2 = from + (to - from) * p; bx = px2 + 5; }
+    else if (k === 'pass' && ok) { px2 = to; bx = from + (to - from) * p; by = 28 - Math.sin(p * Math.PI) * 8; }
+    else if ((k === 'shoot' || k === 'super') && ok) { px2 = POS[2]; bx = POS[2] + (176 - POS[2]) * p; by = 28 - (k === 'super' ? Math.sin(p * Math.PI) * 14 : 6 * p); if (p >= 1) { bx = POS[0] + 5; px2 = POS[0]; } }
+    else if (!ok && k === 'drib') { bx = to + 5 + p * 14; px2 = to; }
+    else if (!ok && k === 'pass') { bx = to + (p < 0.5 ? p * 2 * 20 : 20); by = 28; px2 = to; }
+    else if (!ok && k === 'shoot') { px2 = POS[2]; bx = POS[2] + (a.post ? (p < 0.6 ? p / 0.6 * 50 : 50 - (p - 0.6) * 60) : (p < 0.5 ? p * 2 * 30 : 30 - (p - 0.5) * 30)); by = a.post ? 14 + p * 8 : 28; }
+    else { bx = px2 + 5; }
+    // 味方（パスの受け手）
+    if (ch < 2) { mini(c, POS[ch + 1], 33, '#004D98', '#A50044'); }
+    // 相手：ドリブルの時は前に1人、パスの時はコースに1人、シュートはキーパー
+    var dx = ch === 0 ? POS[0] + 24 : ch === 1 ? (POS[1] + POS[2]) / 2 : 168, dCol = ['#FFFFFF', '#222222'];
+    if (k === 'drib' && ok && p < 1) dx = POS[0] + 24 + p * 4;
+    if (!ok && k === 'drib') dx = to + 14 + p * 6;
+    if (!ok && k === 'pass') dx = to + 20;
+    if (ch === 2 || (k === 'shoot' && p < 1)) mini(c, 168, 33, '#EDBB00', '#111111'); else mini(c, dx, 33, dCol[0], dCol[1], k === 'drib' && ok);
+    mini(c, px2, 33, '#004D98', '#A50044');
+    // ドリブル▶パス▶シュート（いまのプレーが金色）
+    c.font = '8px Dot, sans-serif'; var cx2 = 3; PLAYS.forEach(function (nm, j) { var w2 = c.measureText(nm).width + 4; c.fillStyle = j === dr.chain ? '#EDBB00' : j < dr.chain ? '#2E9E5B' : 'rgba(0,0,0,0.55)'; c.fillRect(cx2, 36, w2, 10); c.fillStyle = j === dr.chain ? '#000' : '#FFF'; c.fillText(nm, cx2 + 2, 44); cx2 += w2 + 3; });
+    Sprite.ball(c, bx, by, 3, t / 80);
+    // 文字
+    var txt = '', col = '#FFF';
+    if (a && t - a.t < 1300) {
+      if (k === 'kick') txt = 'KICK OFF!';
+      else if (k === 'opp') { txt = '失点…カウンターをくらった'; col = '#FF8080'; }
+      else if (ok) { txt = k === 'super' ? 'SUPER SHOT!! +1点' : k === 'shoot' ? 'GOAL!!' : k === 'drib' ? 'ドリブル突破！' : 'ナイスパス！'; col = k === 'shoot' || k === 'super' ? '#EDBB00' : '#9FD9AE'; }
+      else { txt = k === 'drib' ? '止められた！' : k === 'pass' ? 'パスカット！' : a.post ? 'ポスト！ おしい！' : 'ブロックされた！'; col = '#FF8080'; }
+    }
+    if (txt) { c.font = '10px Dot, sans-serif'; c.textAlign = 'center'; var w = c.measureText(txt).width + 10; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(90 - w / 2, 1, w, 13); c.fillStyle = col; c.fillText(txt, 90, 11); c.textAlign = 'left'; }
+    if (a && (k === 'shoot' || k === 'super') && ok && t - a.t < 500) { c.fillStyle = 'rgba(237,187,0,' + (0.35 - (t - a.t) / 1500) + ')'; c.fillRect(0, 0, LW, LH); }
+  }
+  function mini(c, x, y, c1, c2, fall) { // 小さな選手（たて14ドット）
+    x = Math.round(x); y = Math.round(y);
+    if (fall) { c.fillStyle = c1; c.fillRect(x - 5, y - 3, 10, 3); c.fillStyle = '#E0A070'; c.fillRect(x + 5, y - 4, 3, 3); return; }
+    c.fillStyle = '#111'; c.fillRect(x - 3, y - 15, 7, 15);
+    c.fillStyle = '#E0A070'; c.fillRect(x - 2, y - 14, 5, 4);
+    c.fillStyle = '#3B2416'; c.fillRect(x - 2, y - 14, 5, 1);
+    c.fillStyle = c1; c.fillRect(x - 2, y - 10, 5, 5); c.fillStyle = c2; c.fillRect(x, y - 10, 1, 5);
+    c.fillStyle = '#0A1230'; c.fillRect(x - 2, y - 5, 5, 2);
+    c.fillStyle = '#E0A070'; c.fillRect(x - 2, y - 3, 1, 3); c.fillRect(x + 2, y - 3, 1, 3);
+  }
+  function leagueHeadHTML() {
+    var steps = PLAYS.map(function (n, j) { return '<span class="' + (j < dr.chain ? 'done' : j === dr.chain ? 'now' : '') + '">' + n + '</span>'; }).join('<i>▶</i>');
+    var h = '<div class="scoreb lg-sb"><button class="lg-quit' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">' + (sure === 'nav' ? 'もう1回<br>おすと終了' : 'やめる') + '</button><span class="sb-me">きみ <b class="pix" id="lg-me">' + dr.me + '</b></span><span class="sb-min pix" id="lg-clock">' + mmss(Math.ceil(lgLeft())) + '</span><span class="sb-op"><b class="pix" id="lg-op">' + dr.oppG + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
+    h += '<canvas id="lg-cv" class="lg-cv" width="' + LW + '" height="' + LH + '"></canvas>';
+    if (dr.flash) h += '<p class="lg-flash">✕ ' + dr.flash + '</p>';
+    return h;
+  }
+  function leaguePreHTML() {
+    var L = lg(dr.league), stars = '';
+    for (var i = 0; i < 4; i++) stars += i <= L.div ? '★' : '☆';
+    var h = '<section class="kickoff"><p class="pix ko-t">MATCH DAY</p><p class="small">' + LNAME[dr.league] + '・' + LDIVS[L.div] + '・第' + (L.played + 1) + '節（全' + LGAMES + '節）</p>';
+    h += '<div class="ko-vs"><span>' + esc(meName(L)) + '</span><b class="pix">VS</b><span>' + esc(dr.opp) + '</span></div>';
+    h += '<p class="small" style="text-align:center;margin:4px 0">相手の強さ <span style="color:var(--gold)">' + stars + '</span>　試合時間 ' + (dr.sec / 60) + '分</p>';
+    h += '<ul class="ko-rules"><li><b>ドリブル → パス → シュート</b>の3問正解で1ゴール！</li><li>速く正しく解くほど、ゴールがふえる。6問連続正解でスーパーシュート</li><li>まちがえると止められる。失点はしない。数字をかえて、もう一度！</li><li>相手は時間で点をとってくる。勝つと +3 EXP</li></ul></section>';
+    return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">キックオフ ▶</button></div>';
+  }
+  function leagueDone() {
+    var subj = dr.league, g = dr.me, og = dr.oppG, t = todayStr(), r = dayRec(t), L = lg(subj), before = levelNow();
+    var res = g > og ? 'w' : g === og ? 'd' : 'l', nAns = dr.hist.length, nOk = dr.hist.filter(function (x) { return x.ok; }).length;
+    L.played++; L[res]++; L.gf += g; L.ga += og; L.met.push(dr.opp);
+    LTEAMS[L.div].forEach(function (n) {
+      if (n === dr.opp) { L.cpu[n] += res === 'l' ? 3 : res === 'd' ? 1 : 0; return; }
+      var x = Math.random(); L.cpu[n] += x < 0.4 ? 3 : x < 0.65 ? 1 : 0;
+    });
+    dr.result = res; dr.nAns = nAns; dr.nOk = nOk;
+    dr.gain = { base: 1, win: res === 'w' ? 2 : 0, perfect: nAns >= 6 && nOk === nAns ? 1 : 0, promo: 0 };
+    // まちがえた種類 → 特訓の「にがて」へ（特訓で4問以上できたら消える）
+    S.drill = S.drill || {}; dr.wrongIds = [];
+    dr.hist.forEach(function (x) { if (!x.ok && S.drill[x.id] && dr.wrongIds.indexOf(x.id) < 0) { dr.wrongIds.push(x.id); S.drill[x.id].last = S.drill[x.id].last.concat([3]).slice(-10); } });
+    S.lgStat = S.lgStat || { n: 0, w: 0, gf: 0 }; S.lgStat.n++; if (res === 'w') S.lgStat.w++; S.lgStat.gf += g;
+    dr.season = null;
+    if (L.played >= LGAMES) {
+      var rk = lgRank(subj), d0 = L.div; dr.season = { rank: rk, div: LDIVS[d0], up: '', champ: false };
+      if (rk <= 2) {
+        L.titles.push({ season: L.season, div: LDIVS[d0], rank: rk });
+        if (d0 < LDIVS.length - 1) { L.div++; dr.season.up = LDIVS[L.div]; dr.gain.promo = 5; }
+        else if (rk === 1) { dr.season.champ = true; dr.gain.promo = 5; }
+      }
+      L.season++; L.played = 0; L.w = L.d = L.l = L.gf = L.ga = 0; L.cpu = {}; L.met = [];
+      lg(subj);
+    }
+    var gx = dr.gain.base + dr.gain.win + dr.gain.perfect + dr.gain.promo;
+    r.tk = (r.tk || 0) + gx; r.lgN = (r.lgN || 0) + 1;
+    r.drillQ = (r.drillQ || 0) + nAns; r.drillOk = (r.drillOk || 0) + nOk;
+    var after = levelNow();
+    if (after > before && after > (S.seenLevel || 1)) { S.seenLevel = after; dr.lvUp = after; }
+    save();
+  }
+  function lgTableHTML(subj, short) {
+    var h = '';
+    lgTable(subj).forEach(function (row, j) { if (!short || j < 3 || row.me) h += '<div class="mt-row' + (row.me ? ' me' : '') + '"><span>' + (j + 1) + (j < 2 ? '↑' : '') + '</span><span>' + esc(row.n) + '</span><b>' + row.p + '</b></div>'; });
+    return h;
+  }
+  function leagueEndHTML() {
+    var res = dr.result, L = lg(dr.league), subj = dr.league;
+    var h = '<section class="res match-res"><p class="pix res-title">' + (res === 'w' ? 'YOU WIN!' : res === 'd' ? 'DRAW' : 'LOSE…') + '</p>';
+    h += '<div class="ft"><span>きみ</span><b class="pix">' + dr.me + ' - ' + dr.oppG + '</b><span>' + esc(dr.opp) + '</span></div>';
+    var avg = dr.nAns ? Math.round(dr.hist.reduce(function (s2, x) { return s2 + x.sec; }, 0) / dr.nAns) : 0;
+    h += '<p class="small" style="text-align:center">' + dr.nAns + '問中 ' + dr.nOk + '問正解・1問 平均' + avg + '秒</p>';
+    h += '<p class="res-msg">' + (res === 'w' ? 'ナイスゲーム！ 特訓の成果が出た！' : res === 'd' ? 'おしい！ あと1点だった' : 'まけた…でも、どこでまちがえたかわかった。特訓して速くなれば勝てる！') + '</p>';
+    var gx = dr.gain.base + dr.gain.win + dr.gain.perfect + dr.gain.promo, gli = lvInfo(totalXP());
+    h += '<div class="res-exp"><span class="pix">+' + gx + ' EXP</span><span class="small">試合 +1' + (dr.gain.win ? '・勝ち +2' : '') + (dr.gain.perfect ? '・ノーミス +1' : '') + (dr.gain.promo ? '・' + (dr.season.champ ? '優勝' : '昇格') + ' +5' : '') + '</span><div class="xpbar"><i style="width:' + Math.round(gli.into / gli.need * 100) + '%"></i></div></div>';
+    if (dr.season) h += '<div class="card-get"><span class="pix">' + (dr.season.champ ? 'CHAMPION!' : dr.season.up ? 'PROMOTED!' : 'SEASON END') + '</span><b>' + esc(dr.season.div) + ' ' + dr.season.rank + '位</b><span class="small">' + (dr.season.champ ? 'ワールドカップ優勝！ 世界一！' : dr.season.up ? 'つぎは「' + esc(dr.season.up) + '」に挑戦！' : '2位以内で上の大会へ。つぎのシーズンもがんばろう') + '</span></div>';
+    else h += '<div class="mini-table"><p class="small">' + LNAME[subj] + '・' + LDIVS[L.div] + '　' + L.played + '/' + LGAMES + '試合（2位以内で上の大会へ）</p>' + lgTableHTML(subj, true) + '</div>';
+    if (dr.wrongIds.length) h += '<p class="small" style="text-align:center">まちがえた種類：' + dr.wrongIds.map(function (id) { return esc(Drill.name(id)); }).join('、') + '（特訓の「にがて」に入れたよ）</p>';
+    h += '</section><div class="dr-dock">';
+    if (dr.wrongIds.length) h += '<button class="btn big" data-act="dr-start" data-v="' + dr.wrongIds[0] + '">まちがえた所を特訓 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="l-start" data-v="' + subj + '">もう1試合</button><button class="btn sub" data-act="go-match">試合メニュー</button></div>';
+    else h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">もう1試合 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="go-drill">特訓へ</button><button class="btn sub" data-act="go-match">試合メニュー</button></div>';
+    return h + '</div>';
+  }
+  function matchTabHTML() {
+    var li = lvInfo(totalXP());
+    var h = '<header class="pg-head"><h1>試合</h1><span class="lv-chip pix">LV ' + li.level + '</span></header>';
+    h += rewardCardHTML(true);
+    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。ドリブル→パス→シュートの3問正解で1ゴール。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
+    h += '<div class="subj-tabs sticky">';
+    LSUBJ.forEach(function (x) { var L = lg(x[0]); h += '<button class="subj-tab' + (mtSubj === x[0] ? ' on' : '') + '" data-act="mt-subj" data-v="' + x[0] + '" style="--sc:' + SUBJ_COLOR[x[1]] + '">' + x[1] + '<br><span style="font-size:10px">' + ['地区', '全国', 'CC', 'W杯'][L.div] + '</span></button>'; });
+    h += '</div>';
+    var subj = mtSubj, L = lg(subj), pool = lgPool(subj);
+    h += '<section class="panel lg-card"><div class="lg-ladder">';
+    LDIVS.forEach(function (d, i) { h += '<span class="' + (i === L.div ? 'on' : i < L.div ? 'done' : '') + '">' + d + '</span>'; });
+    h += '</div><div class="row"><h2>' + LNAME[subj] + '・' + LDIVS[L.div] + '</h2><span class="small">第' + L.season + 'シーズン ' + L.played + '/' + LGAMES + '</span></div>';
+    if (pool.length) h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">' + LNAME[subj] + 'の試合 ▶</button><p class="small" style="margin:6px 0">特訓でやった ' + pool.length + ' 種類から出るよ（' + (LSEC[subj] / 60) + '分間）</p>';
+    else h += '<p style="margin:8px 0">まだ試合に出られない。<b>特訓で' + LNAME[subj] + 'を1回やる</b>と出られるよ！</p><button class="btn" data-act="go-drill" data-v="' + subj + '">' + LNAME[subj] + 'の特訓へ ▶</button>';
+    h += lgTableHTML(subj, false);
+    h += '<p class="small" style="margin:6px 0 0">' + L.w + '勝 ' + L.d + '分 ' + L.l + '敗　得点 ' + L.gf + '　失点 ' + L.ga + '</p>';
+    if (L.titles.length) h += '<p class="small" style="color:var(--gold)">' + L.titles.map(function (x) { return '第' + x.season + 'シーズン ' + x.div + ' ' + x.rank + '位'; }).join('<br>') + '</p>';
+    h += '</section>';
+    h += jtMenuHTML();
+    return h;
+  }
+  function leaguesSummaryHTML() {
+    var h = '<section class="panel"><h2>試合（リーグ）</h2>';
+    LSUBJ.forEach(function (x) { var L = lg(x[0]); h += '<div class="row"><span>' + x[1] + '</span><span class="small">' + LDIVS[L.div] + '・' + lgRank(x[0]) + '位（' + L.w + '勝' + L.d + '分' + L.l + '敗）' + (L.titles.length ? '・タイトル' + L.titles.length : '') + '</span></div>'; });
+    return h + '</section>';
+  }
   function skillCardsHTML() {
     var C = S.cards || {}, ids = mathPool(), n = ids.filter(function (id) { return C[id]; }).length;
-    var h = '<section class="panel"><div class="row"><h2>技カード（算数）</h2><span class="pix" style="font-size:10px;color:var(--gold)">' + n + '/' + ids.length + '</span></div><p class="small" style="margin:0 0 8px">試合で2回つづけて4点以上とると、その種類のカードがもらえる。できるようになった証拠！</p><div class="cards-grid">';
+    var h = '<section class="panel"><div class="row"><h2>技カード（算数）</h2><span class="pix" style="font-size:10px;color:var(--gold)">' + n + '/' + ids.length + '</span></div><p class="small" style="margin:0 0 8px">特訓で2回つづけて4問以上できると、その種類のカードがもらえる。できるようになった証拠！</p><div class="cards-grid">';
     ids.forEach(function (id) {
       if (C[id]) h += '<div class="scard on"><b>' + esc(Drill.name(id)) + '</b><span>' + esc(USE[id] || '') + '</span></div>';
       else h += '<div class="scard"><b>' + esc(Drill.name(id)) + '</b><span class="pix">LOCKED</span></div>';
@@ -1583,20 +1883,19 @@
     return h + '</section>';
   }
   function matchEndHTML() {
-    var g = goals(), og = dr.oppAt.length, res = dr.result;
-    var h = '<section class="res match-res"><p class="pix res-title">' + (res === 'w' ? 'YOU WIN!' : res === 'd' ? 'DRAW' : 'GOOD GAME') + '</p>';
-    h += '<div class="ft"><span>きみ</span><b class="pix">' + g + ' - ' + og + '</b><span>' + esc(dr.opp) + '</span></div>';
+    if (dr.league) return leagueEndHTML();
+    var g = goals();
+    var h = '<section class="res match-res"><p class="pix res-title">' + (dr.sc5 >= 4 ? 'GREAT TRAINING!' : 'NICE TRAINING') + '</p>';
+    h += '<div class="ft"><span>ゴール</span><b class="pix">' + g + ' / ' + dr.probs.length + '</b><span></span></div>';
     if (dr.growth) h += '<p class="growth">成長ゴール ×' + dr.growth + '<br><span class="small">まちがえた問題を、自分でとけるようになった！ これがいちばんすごいこと</span></p>';
-    h += '<p class="res-msg">' + (res === 'w' ? 'ナイスゲーム！ ' : '') + esc(Drill.name(dr.target)) + '：' + (dr.sc5 >= 4 ? 'もうバッチリ！' : dr.sc5 >= 2 ? 'わかってきた！ あと1試合でもっと強くなる' : 'お手本といっしょで、やり方はつかめたはず') + '</p>';
+    h += '<p class="res-msg">' + esc(Drill.name(dr.target)) + '：' + (dr.sc5 >= 4 ? 'もうバッチリ！' : dr.sc5 >= 2 ? 'わかってきた！ あと1試合でもっと強くなる' : 'お手本といっしょで、やり方はつかめたはず') + '</p>';
     if (dr.newCard) h += '<div class="card-get"><span class="pix">NEW CARD!</span><b>' + esc(Drill.name(dr.newCard)) + '</b><span class="small">' + esc(USE[dr.newCard] || '') + '</span></div>';
     var gx = dr.gain.base + dr.gain.win + dr.gain.growth + dr.gain.fresh, gli = lvInfo(totalXP());
-    if (!dr.task) h += '<div class="res-exp"><span class="pix">+' + gx + ' EXP</span><span class="small">試合 +1' + (dr.gain.win ? '・勝ち +1' : '') + (dr.gain.growth ? '・成長ゴール +' + dr.gain.growth : '') + (dr.gain.fresh ? '・はじめての種類 +1' : '') + '</span><div class="xpbar"><i style="width:' + Math.round(gli.into / gli.need * 100) + '%"></i></div></div>';
-    var L = league();
-    h += '<div class="mini-table"><p class="small">' + (dr.season ? '第' + (L.season - 1) + 'シーズン終了！ ' + dr.season.div + ' ' + dr.season.rank + '位' + (dr.season.rank <= 2 ? '　昇格！' : '') : DIVS[L.div] + '　' + L.played + '/10試合') + '</p>';
-    if (!dr.season) table().slice(0, 8).forEach(function (row, j) { if (j < 3 || row.me) h += '<div class="mt-row' + (row.me ? ' me' : '') + '"><span>' + (j + 1) + '</span><span>' + esc(row.n) + '</span><b>' + row.p + '</b></div>'; });
-    h += '</div></section><div class="dr-dock">';
+    if (!dr.task) h += '<div class="res-exp"><span class="pix">+' + gx + ' EXP</span><span class="small">特訓 +1' + (dr.gain.win ? '・4問以上 +1' : '') + (dr.gain.growth ? '・成長ゴール +' + dr.gain.growth : '') + (dr.gain.fresh ? '・はじめての種類 +1' : '') + '</span><div class="xpbar"><i style="width:' + Math.round(gli.into / gli.need * 100) + '%"></i></div></div>';
+    if (!dr.task) h += '<p class="small" style="text-align:center;color:var(--gold)">うまくなったら「試合」で力だめし！ 勝つと +3 EXP</p>';
+    h += '</section><div class="dr-dock">';
     if (dr.task) h += '<button class="btn big" data-act="dr-finish">クエストクリア！</button>';
-    else h += '<button class="btn big" data-act="m-again">もう1試合 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="drill">メニュー</button><button class="btn sub" data-act="back">ホーム</button></div>';
+    else h += '<button class="btn big" data-act="l-start" data-v="math">算数の試合に出る ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="m-again">もう1回特訓</button><button class="btn sub" data-act="drill">特訓メニュー</button></div>';
     return h + '</div>';
   }
 
@@ -1643,7 +1942,7 @@
     h += '</span></div>'; }
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
     if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう') + '</p>';
-    if (dr.phase === 'q' && dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
+    if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
     if (p.type === 'choice') {
       h += '<div class="choices">';
       p.choices.forEach(function (c, ci) {
@@ -1655,7 +1954,7 @@
       });
       h += '</div>';
     }
-    if (dr.phase === 'q' && p.type !== 'choice') h += '<button class="memo-open" data-act="memo">✎ 計算メモ（大きな画面で書く）' + (dr.strokes.length ? '　書いたメモあり' : '') + '</button>';
+    if (dr.phase === 'q' && p.type !== 'choice' && !dr.league) h += '<button class="memo-open" data-act="memo">✎ 計算メモ（大きな画面で書く）' + (dr.strokes.length ? '　書いたメモあり' : '') + '</button>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
     var noBox = dr.mode === 'match' && dr.phase === 'judge' && !dr.last && !dr.my && !dr.retry;
     if (p.type === 'choice' || noBox) {
@@ -1671,7 +1970,7 @@
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
-      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
+      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.league ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
       else {
         h += '<div class="dr-dock">' + (p.type === 'frac' ? frHTML : '') + (p.type !== 'frac' ? '<div class="dans dock-ans">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>' : '') + '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
@@ -1868,9 +2167,8 @@
     h += '</section>' + rewardCardHTML(true);
     // おまかせ：いちばん大事な種類をアプリが選ぶ
     var om = omakase();
-    h += '<button class="omakase" data-act="dr-start" data-v="' + om.id + '"><span class="om-l"><span class="pix">' + (drSubj === 'math' ? 'MATCH' : 'AUTO') + '</span><b>' + (drSubj === 'math' ? 'おまかせ試合' : 'おまかせ特訓') + '</b><span class="small">' + esc(Drill.name(om.id)) + '（' + om.why + '）</span></span><span class="om-go">5問 ▶</span></button>';
-    var due = jtDue();
-    if (due.length) h += jtMenuHTML();
+    h += '<button class="omakase" data-act="dr-start" data-v="' + om.id + '"><span class="om-l"><span class="pix">AUTO</span><b>おまかせ特訓</b><span class="small">' + esc(Drill.name(om.id)) + '（' + om.why + '）</span></span><span class="om-go">5問 ▶</span></button>';
+    h += '<p class="note" style="margin:6px 0">特訓は自主練。お手本・ヒントつきで、まちがえても大丈夫。うまくなったら「試合」で力だめし！</p>';
     var SUBJS = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
     h += '<div class="subj-tabs sticky">';
     SUBJS.forEach(function (x) { h += '<button class="subj-tab' + (drSubj === x[0] ? ' on' : '') + '" data-act="dr-subj" data-v="' + x[0] + '" style="--sc:' + SUBJ_COLOR[x[1]] + '">' + x[1] + '</button>'; });
@@ -1888,7 +2186,6 @@
       g.ids.forEach(function (id) { h += drillRow(id, false); });
       h += '</div>';
     });
-    if (!due.length) h += jtMenuHTML();
     h += '<p class="note">1回5問で +1 EXP。にがて・はじめての種類は +1、4問以上正解で +1（最大 +3）。</p>';
     return h;
   }
@@ -1945,6 +2242,8 @@
   screen.addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-act="lf-tap"]');
     if (b && liftGame && liftGame.phase() === 'play') { e.preventDefault(); liftGame.tap(Number(b.dataset.v)); }
+    var db = e.target.closest('[data-act="db-tap"]');
+    if (db && dribGame && dribGame.phase() === 'play') { e.preventDefault(); dribGame.tap(); }
   });
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
@@ -1961,8 +2260,8 @@
     if (act === 'rec-tab') { recTab = v; render(); screen.scrollTop = 0; return; }
     if (act === 'nav-back') {
       if (tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i) && sure !== 'nav') { sure = 'nav'; return render(); }
-      if (tab === 'drillplay') { var tk0 = dr && dr.task; dr = null; return goTab(tk0 ? 'quest' : 'drill'); }
-      if (tab === 'pk' || tab === 'lift') return goTab('games');
+      if (tab === 'drillplay') { var tk0 = dr && dr.task, lg0 = dr && dr.league; dr = null; return goTab(tk0 ? 'quest' : lg0 ? 'match' : 'drill'); }
+      if (tab === 'pk' || tab === 'lift' || tab === 'drib') return goTab('games');
       if (tab === 'avatar') return goTab(avFrom === 'quest' ? 'quest' : 'card');
       pinOk = false; return goTab('quest');
     }
@@ -1994,8 +2293,13 @@
     if (act === 'dr-back') return goTab('quest');
     if (act === 'dr-start') { if ((Drill.G[v].subj || 'math') === 'math') { dr = null; return startMatch(v); } return startDrill([v]); }
     if (act === 'dr-again') return startDrill(dr.ids);
+    if (act === 'm-kick' && dr && dr.league) { lgKick(); return render(); }
     if (act === 'm-kick' && dr && dr.mode === 'match') { matchBegin(0); beep([880, 880, 1320]); return render(); }
     if (act === 'm-again') { dr = null; return startMatch(omakaseMath()); }
+    if (act === 'l-start') { dr = null; if (!lgPool(v).length) { mtSubj = v; return goTab('match'); } return startLeague(v); }
+    if (act === 'mt-subj') { mtSubj = v; render(); return; }
+    if (act === 'go-drill') { dr = null; if (v) drSubj = v; return goTab('drill'); }
+    if (act === 'go-match') { dr = null; return goTab('match'); }
     if (act === 'm-start') { dr = null; return startMatch(v || omakaseMath()); }
     if (act === 'dr-omakase') { dr = null; return startDrill([omakase().id]); }
     if (act === 'dc' && dr && dr.phase === 'q') { var cpc = dr.cur || dr.probs[dr.i]; dr.input = cpc.choices[Number(v)]; act = 'dr-answer'; }
@@ -2015,6 +2319,7 @@
     if (act === 'sc-undo' && dr) { dr.strokes.pop(); return render(); }
     if (act === 'dr-hint' && dr) { dr.hint = true; render(); screen.scrollTop = 0; return; }
     if (act === 'memo' && dr) { dr.memo = !dr.memo; document.body.classList.toggle('memo-mode', dr.memo); screen.scrollTop = 0; return render(); }
+    if (act === 'dr-help' && dr && dr.league && dr.phase === 'q') return lgAnswer(false, dr.cur || dr.probs[dr.i]);
     if (act === 'dr-help' && dr && dr.phase === 'q' && dr.mode !== 'test') { // わからない → いっしょにとく
       if (!dr.retry) dr.ok.push(false); else dr.rev++;
       dr.last = false; dr.my = ''; dr.msg = ''; dr.guide = null; dr.phase = 'judge'; screen.scrollTop = 0; return render();
@@ -2036,6 +2341,7 @@
       if (!dr.input) return;
       var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
       if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
+      if (dr.league) return lgAnswer(res.ok, cp);
       if (!res.ok && !dr.retry && !dr.tries) { // 1回目のまちがいは、ヒントつきでもう1回
         dr.tries = 1; dr.hint = true; dr.wrong1 = dr.input; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); render(); screen.scrollTop = 0; return;
       }
@@ -2073,6 +2379,10 @@
     if (act === 'av-step') { avStep(b.dataset.k, Number(v)); }
     if (act === 'av-done') return goTab(avFrom === 'quest' ? 'quest' : 'card');
     if (act === 'lift') return goTab('lift');
+    if (act === 'drib') return goTab('drib');
+    if (act === 'db-start') return dribStart();
+    if (act === 'db-tap') { if (dribGame && dribGame.phase() !== 'play') dribStart(); return; }
+    if (act === 'db-move') { if (dribGame && dribGame.select(Number(v))) document.querySelectorAll('[data-act=db-move]').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); }); return; }
     if (act === 'lf-start') return liftStart();
     if (act === 'lf-move') { if (liftGame) { if (liftGame.phase() !== 'play') liftStart(); liftGame.queue(Number(v)); } return; }
     if (act === 'lf-tap') { if (liftGame && liftGame.phase() !== 'play') liftStart(); return; }
