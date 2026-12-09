@@ -1232,7 +1232,7 @@
   var DR_N = 5;
   window.__drill = function () { return dr; }; // 動作確認用
   function startDrill(ids, task) {
-    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null };
+    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0 };
     goTab('drillplay');
   }
   function drillKeys(type) { // 5列：1〜5 / 6〜0 / 記号
@@ -1249,19 +1249,20 @@
       var sc = dr.ok.filter(Boolean).length;
       h += '<section class="panel dr-end"><p class="pix" style="font-size:26px;color:var(--gold);text-align:center">' + sc + ' / ' + dr.probs.length + '</p>';
       h += '<p style="text-align:center;font-size:18px">' + (sc >= 4 ? 'ナイス！ このたんげんはバッチリ！' : sc >= 2 ? 'おしい！ とき方を見たから次はいける' : 'だいじょうぶ！ 何度でもチャレンジできるよ') + '</p>';
+      if (dr.rev) h += '<p style="text-align:center">リベンジ ' + dr.revOk + ' / ' + dr.rev + ' 問せいかい' + (dr.revOk ? '（とき方を使って自分でとけた！）' : '') + '</p>';
       h += '<p class="small" style="text-align:center">' + dr.ids.map(function (i) { return Drill.name(i); }).join('・') + '</p>';
       if (dr.task) h += '<button class="btn" data-act="dr-finish">クエストクリア！</button>';
       else h += '<button class="btn" data-act="dr-again">もう一度（新しい問題）</button><button class="btn sub" data-act="drill">もどる</button>';
       return h + '</section>';
     }
-    var p = dr.probs[dr.i];
+    var p = dr.cur || dr.probs[dr.i];
     h = '';
-    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.task ? '　ふくしゅう' : '') + '</span><span class="dr-dots">';
+    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span><span class="dr-dots">';
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
-    h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
-    var jc = dr.phase === 'judge' ? (dr.ok[dr.i] ? ' ok' : ' ng') : '';
+    if (dr.phase === 'q') h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
     if (p.type === 'frac') {
       var fr = dr.fr, box = function (k, ph) { return '<button class="frbox' + (dr.phase === 'q' && fr.f === k ? ' on' : '') + '" data-act="frbox" data-v="' + k + '">' + (fr[k] ? esc(fr[k]) : '<span class="small">' + ph + '</span>') + '</button>'; };
       h += '<div class="dans frans' + jc + '">' + box('w', '整数') + '<span class="frcol">' + box('n', '分子') + '<i></i>' + box('d', '分母') + '</span></div>';
@@ -1271,21 +1272,27 @@
     }
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
-      if (dr.hint) h += '<div class="dr-steps"><p>' + p.steps[0] + '</p></div>';
+      if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
+      if (dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
       h += '<div class="dr-act"><button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button><button class="btn" data-act="dr-answer">こたえる</button></div>';
       h += '<div class="dkeys">';
       drillKeys(p.type).forEach(function (k) { h += k ? '<button class="dk' + (k.length > 1 && k !== '⌫' ? ' dk-s' : '') + '" data-act="dk" data-v="' + k + '">' + k + '</button>' : '<span></span>'; });
       h += '</div>';
     } else {
-      var okNow = dr.ok[dr.i];
-      h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? '○ せいかい！' : '× ざんねん') + '</p>';
+      var okNow = dr.last;
+      h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? (dr.retry ? '○ リベンジ成功！' : '○ せいかい！') : '× ざんねん') + '</p>';
       if (dr.msg) h += '<p class="small" style="text-align:center">' + dr.msg + '</p>';
-      if (!okNow) h += '<p style="text-align:center">正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
-      h += '<div class="dr-steps"><p class="small" style="color:var(--gold)">とき方</p>';
-      p.steps.slice(0, dr.steps).forEach(function (st, j) { h += '<p><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + '</p>'; });
-      h += '</div>';
-      if (dr.steps < p.steps.length) h += '<button class="btn sub" data-act="dr-step">とき方をもう1つ見る</button>';
-      h += '<button class="btn" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題' : 'けっか') + '</button>';
+      if (!okNow) {
+        h += '<p style="text-align:center">あなたの答え：' + esc(dr.my.replace(/-/g, '−')) + '　→　正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
+        h += '<div class="dr-steps sol"><p class="small" style="color:var(--gold)">とき方（1つずつ、ゆっくり読もう）</p>';
+        p.steps.forEach(function (st, j) { h += '<p><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + '</p>'; });
+        h += '</div>';
+        h += '<button class="btn" data-act="dr-retry">わかった！ 数字をかえてもう1問</button>';
+        if (dr.retry) h += '<button class="btn sub" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題へ' : 'けっかへ') + '</button>';
+      } else {
+        if (dr.retry) h += '<p class="small" style="text-align:center">とき方を使って、自分でとけたね！</p>';
+        h += '<button class="btn" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題' : 'けっか') + '</button>';
+      }
     }
     return h;
   }
@@ -1330,7 +1337,7 @@
   }
   function drillMenuHTML() {
     var h = '<h1 class="title-banner" style="background:#004D98">MATH DRILL</h1>';
-    h += '<p class="note">アプリが毎回ちがう問題を出すよ。まちがえても、とき方が1ステップずつ見られる。1回5問。</p>';
+    h += '<p class="note">アプリが毎回ちがう問題を出すよ。まちがえたら、とき方を見てから、数字をかえた同じ形の問題にリベンジ。1回5問。</p>';
     var weakIds = [];
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
     if (weakIds.length) {
@@ -1388,7 +1395,7 @@
     if (act === 'dr-start') return startDrill([v]);
     if (act === 'dr-again') return startDrill(dr.ids);
     if (act === 'dk' && dr && dr.phase === 'q') {
-      if (dr.probs[dr.i].type === 'frac') {
+      if ((dr.cur || dr.probs[dr.i]).type === 'frac') {
         var fb = dr.fr;
         if (v === '分母へ▼') fb.f = fb.f === 'n' ? 'd' : fb.f === 'd' ? 'w' : 'n';
         else if (v === '⌫') fb[fb.f] = fb[fb.f].slice(0, -1);
@@ -1402,16 +1409,21 @@
     if (act === 'sc-clear' && dr) { dr.strokes = []; return render(); }
     if (act === 'dr-hint' && dr) { dr.hint = true; return render(); }
     if (act === 'dr-answer' && dr && dr.phase === 'q') {
-      if (dr.probs[dr.i].type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
+      if ((dr.cur || dr.probs[dr.i]).type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
       if (!dr.input) return;
-      var res = Drill.check(dr.probs[dr.i], dr.input);
-      dr.ok.push(res.ok); dr.msg = res.msg || ''; dr.phase = 'judge'; dr.steps = res.ok ? 0 : 1;
+      var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
+      if (!dr.retry) dr.ok.push(res.ok); else { dr.rev++; if (res.ok) dr.revOk++; }
+      dr.last = res.ok; dr.my = dr.input; dr.msg = res.msg || ''; dr.phase = 'judge';
       beep(res.ok ? [784, 1047] : [330, 262]);
       return render();
     }
-    if (act === 'dr-step' && dr) { dr.steps++; return render(); }
+    if (act === 'dr-retry' && dr && dr.phase === 'judge') { // とき方を見たあと、同じ形で数字ちがいの問題
+      dr.cur = Drill.similar(dr.cur || dr.probs[dr.i]); dr.retry++;
+      dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.phase = 'q';
+      screen.scrollTop = 0; return render();
+    }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0;
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0;
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }

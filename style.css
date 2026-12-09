@@ -338,3 +338,4 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .figbox svg { max-height:120px; }
 .scratch-wrap.small #scratch { height:100px; }
 .dr-q .pix { margin:0; }
+.dr-steps.hintbox { font-size:14px; line-height:1.55; padding:6px 8px; margin:6px 0; }

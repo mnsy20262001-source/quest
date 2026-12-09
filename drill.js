@@ -279,10 +279,62 @@
     }
     return [];
   }
+
+  // ヒント（考え方）：答えは書かない。この問題の数を使って「最初に何をするか」だけ
+  function hint(p) {
+    var v = p.p || {}, k = p.id + ':' + v.k, mx, mn;
+    switch (k) {
+      case 'frac_add:add': case 'frac_add:sub': return '分母が ' + v.b + ' と ' + v.d + ' でちがうから、このままでは' + (v.k === 'add' ? 'たせない' : 'ひけない') + '。<b>まず通分</b>：' + v.b + ' と ' + v.d + ' の<b>最小公倍数</b>を分母にしよう。';
+      case 'frac_mul:mul': return '<b>分子は分子どうし、分母は分母どうし</b>をかける。かける前に、分子と分母で約分できる組がないか見ると楽だよ。';
+      case 'frac_div:div': return 'わる数 ' + F(v.c, v.d) + ' を<b>ひっくり返して ' + F(v.d, v.c) + '</b> にすると、かけ算になるよ。';
+      case 'dec_mul:dmul': return '小数点はいったん無視して、<b>整数どうしのかけ算</b>をしよう。最後に、2つの数の小数点より右のけた数を合わせた分だけ、小数点をつける。';
+      case 'dec_div:ddiv': return 'わる数が小数だとわりにくい。<b>わる数とわられる数を両方10倍</b>しても答えは同じ。整数のわり算にしよう。';
+      case 'lcm_gcd:lcm': mx = Math.max(v.a, v.b); mn = Math.min(v.a, v.b); return '最小公倍数は「どちらでもわり切れる、いちばん小さい数」。' + mx + ' の倍数（' + mx + ' × 1、× 2、× 3…）を順に見て、' + mn + ' でもわり切れるものをさがそう。';
+      case 'lcm_gcd:gcd': mx = Math.max(v.a, v.b); mn = Math.min(v.a, v.b); return '最大公約数は「どちらもわり切れる、いちばん大きい数」。' + mn + ' の約数を大きいほうからためして、' + mx + ' もわり切れるかしらべよう。';
+      case 'avg:avg': return '<b>平均 = 合計 ÷ 個数</b>。まず全部たして、数がいくつあるか数えよう。';
+      case 'percent:p1': return '<b>くらべる量 = もとにする量 × 割合</b>。' + v.pc + '% を小数になおす（100でわる）ところから。';
+      case 'percent:p2': return '<b>割合 = くらべる量 ÷ もとにする量</b>。もとにする量は「全体」の ' + v.all + '人。出た割合を100倍すると%になる。';
+      case 'percent:p3': return '「ある数」が<b>もとにする量</b>。<b>もとにする量 = くらべる量 ÷ 割合</b>。' + v.pc + '% を小数にしてからわろう。';
+      case 'area:a1': return '<b>三角形の面積 = 底辺 × 高さ ÷ 2</b>。最後の「÷2」をわすれやすいよ。';
+      case 'area:a2': return '<b>平行四辺形の面積 = 底辺 × 高さ</b>。高さは、底辺に<b>垂直</b>な長さ（点線）だよ。';
+      case 'area:a3': return '<b>台形の面積 = (上底 + 下底) × 高さ ÷ 2</b>。まず上底と下底をたそう。';
+      case 'circle:c1': return '<b>円の面積 = 半径 × 半径 × 3.14</b>。先に 半径×半径 を計算してから 3.14 をかけると楽。';
+      case 'circle:c2': return '<b>円周 = 直径 × 3.14</b>。この問題は直径が書いてあるので、そのまま使えるよ。';
+      case 'volume:v1': return '<b>直方体の体積 = たて × 横 × 高さ</b>。3つの数をかけよう。';
+      case 'volume:v2': return '<b>円柱の体積 = 底面積 × 高さ</b>。底面は円なので、まず 半径 × 半径 × 3.14 で底面積を出そう。';
+      case 'speed:s1': return '<b>道のり = 速さ × 時間</b>。';
+      case 'speed:s2': return '<b>速さ = 道のり ÷ 時間</b>。';
+      case 'speed:s3': return '<b>時間 = 道のり ÷ 速さ</b>。';
+      case 'ratio:r1': return '比は、<b>両方を同じ数でわっても変わらない</b>。' + v.x + ' と ' + v.y + ' の両方をわり切れる、いちばん大きい数（最大公約数）をさがそう。';
+      case 'ratio:r2': return '左がわの数どうし（' + v.a + ' と ' + v.c + '）をくらべて、<b>何倍になったか</b>を考えよう。右がわも同じだけ倍になる。';
+      case 'moji:m1': return 'x のところに ' + v.x + ' を入れて計算。<b>かけ算を先に</b>してから、たし算。';
+      case 'moji:m2': return 'ことばのとおり式にしよう：<b>x × 本数 + 消しゴム = 合計</b>。まず合計から消しゴムの分をひこう。';
+      case 'prop:pr': return '比例は <b>y = きまった数 × x</b>。まず、きまった数（y ÷ x）を出そう。';
+      case 'prop:inv': return '反比例は <b>x × y = きまった数</b>。まず、きまった数を出そう。';
+      case 'case_:perm': return '1番目にならべるのは何通り？ 2番目は残りの人から…と考えて、<b>順にかけ算</b>しよう。';
+      case 'case_:p2': return '先に代表を選ぶと、副代表は<b>残りの人</b>から選ぶ。それぞれ何通りかをかけよう。';
+      case 'case_:c2': return '1チームが何試合するか考えよう。でも「AとB」と「BとA」は<b>同じ試合</b>。2回数えていないかに注意。';
+      case 'seifu_add:add': return '符号が<b>同じ</b>なら、絶対値（−をとった数）をたして同じ符号。<b>ちがう</b>なら、大きいほうから小さいほうをひいて、絶対値が大きいほうの符号。';
+      case 'seifu_add:sub': return '<b>ひき算は、ひく数の符号を変えてたし算</b>にしよう。' + P(v.b) + ' をひく → ' + P(-v.b) + ' をたす。';
+      case 'seifu_mul:mul': case 'seifu_mul:div': return '<b>先に符号を決めよう</b>：符号が同じなら＋、ちがえば−。そのあと、−をとった数どうしで計算。';
+      case 'seifu_pow:negsq': case 'seifu_pow:sq': return '<b>かっこがあるか、ないか</b>をよく見よう。(−' + v.a + ')² は (−' + v.a + ')×(−' + v.a + ')、−' + v.a + '² は ' + v.a + '×' + v.a + ' に − がつくだけ。';
+      case 'seifu_pow:mix': return '<b>かけ算が先</b>、ひき算はあと。' + P(v.y) + ' × ' + v.z + ' から計算しよう。';
+      case 'seifu_pow:pw': return '計算の順番は <b>累乗（²）→ かけ算 → たし算</b>。まず (−' + v.b + ')² から。';
+      case 'moji_calc:e1': return '<b>x の項どうし</b>をまとめよう。数だけの項はそのまま残る。';
+      case 'moji_calc:e2': return '<b>分配法則</b>：かっこの中の<b>両方</b>に ' + S(v.k2) + ' をかける。符号に気をつけて。';
+      case 'moji_calc:e3': return '<b>−( ) をはずすと、中の符号が全部変わる</b>。2つ目のかっこの中の＋と−を入れかえてから、まとめよう。';
+      case 'eq1:q1': return 'ゴールは「x = 数」。数の項を右へ<b>移項</b>（符号が変わる）してから、両辺を x の前の数でわろう。';
+      case 'eq1:q2': return '<b>x の項は左へ、数は右へ</b>移項しよう（移すと符号が変わる）。';
+      case 'eq1:q3': return 'まず<b>かっこをはずそう</b>（' + v.k2 + ' をかっこの中の両方にかける）。両辺を ' + v.k2 + ' でわってもOK。';
+      case 'prop_jr:pa': return '比例の式は <b>y = ax</b>。a = y ÷ x で出せる。符号に注意。';
+      case 'prop_jr:ia': return '反比例の式は <b>xy = a</b>。まず x × y で a を出そう。';
+    }
+    return '公式を思い出して、問題の数を当てはめてみよう。';
+  }
   function make(id) { // 1問つくる（条件に合わないときは作り直す）
     for (var i = 0; i < 200; i++) {
       var p = G[id].gen(); if (!p) continue;
-      p.id = id; p.type = p.type || G[id].type; return p;
+      p.id = id; p.type = p.type || G[id].type; p.hint = hint(p); return p;
     }
     throw new Error('make failed ' + id);
   }
@@ -293,6 +345,11 @@
       if (seen[p.q]) continue; seen[p.q] = 1; out.push(p);
     }
     return out;
+  }
+  function similar(p) { // 同じ種類（同じ形）で数字だけちがう問題
+    for (var i = 0; i < 400; i++) { var x = make(p.id); if (x.p.k === p.p.k && x.q !== p.q) return x; }
+    for (var j = 0; j < 50; j++) { var y = make(p.id); if (y.q !== p.q) return y; }
+    return make(p.id);
   }
   // 答え合わせ（約分していない分数は「おしい」）
   function norm(s) { return String(s).replace(/\s/g, '').replace(/[−ー－]/g, '-').replace(/＋/g, '+').replace(/：/g, ':').replace(/[ｘ×X]/g, 'x').replace(/^\+/, ''); }
@@ -317,5 +374,5 @@
     if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, msg: '' };
     return { ok: Number(s) === Number(a), msg: '' };
   }
-  window.Drill = { G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
+  window.Drill = { G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, similar: similar, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
 })();
