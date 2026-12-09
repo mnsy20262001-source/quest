@@ -1619,8 +1619,9 @@
   }
 
   // ===== 試合（教科ごとのリーグ戦）=====
-  // 特訓でやった種類から出る。制限時間の中で、ドリブル→パス→シュートの3問正解で1ゴール。
-  // まちがえると止められる（失点はしない）。数字ちがいの問題で同じプレーをもう一度。速く正しく解くほどゴールがふえる。
+  // コイントス → 攻撃と守備。1問＝5分（90分＝18問）。
+  // 攻撃：正解でドリブル・パスが成功して前へ。最後はシュート（正解でゴール）。まちがえるとボールをとられる。
+  // 守備：正解でボールをうばう。まちがえると相手が前へ。最後はキーパーのセーブ（まちがえると失点）。
   var LDIVS = ['地区リーグ', '全国リーグ', 'チャンピオンズカップ', 'ワールドカップ'];
   var LTEAMS = [
     ['サンダーFC', 'ブルーオーシャンズ', 'レッドファルコン', 'グリーンリーフSC', 'ゴールデンイーグルス', 'シルバーウルフ', 'ミッドナイトスターズ'],
@@ -1628,12 +1629,12 @@
     ['ノルド・ユナイテッド', 'ミラノ・ステラ', 'リスボン・マリナーズ', 'ロンドン・クラウンズ', 'パリ・ルミエール', 'ミュンヘン・アイゼン', 'アムステル・オランジェ'],
     ['ブラジル', 'アルゼンチン', 'フランス', 'スペイン', 'ドイツ', 'イングランド', 'ポルトガル']
   ];
-  var LOPP = [[0, 1, 1, 1], [1, 1, 2, 2], [2, 2, 3, 3], [3, 3, 4, 4]]; // 相手の点（上の大会ほど強い）
+  var CUP_TEAMS = ['オールスターズ', 'ドリームイレブン', 'レジェンズ', 'ギャラクシー'];
+  var MY_N = [3, 4, 5, 6];  // ゴールまでのプレー数（シュートをふくむ）。上の大会ほど長い
+  var OPP_N = [5, 4, 4, 3]; // 相手がシュートまでに進む数。上の大会ほど短い（強い）
   var LSUBJ = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
-  var LNAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
+  var LNAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会', all: '全教科' };
   var LGAMES = 7; // 1シーズン＝7チームと1回ずつ
-  var LSEC = { math: 240, jp: 180, en: 180, sci: 180, soc: 180 }; // 試合の時間（秒）
-  var PLAYS = ['ドリブル', 'パス', 'シュート'];
   var mtSubj = 'math';
   function lg(subj) {
     S.leagues = S.leagues || {};
@@ -1642,7 +1643,7 @@
     LTEAMS[L.div].forEach(function (n) { if (L.cpu[n] === undefined) L.cpu[n] = 0; });
     return L;
   }
-  function meName(L) { return L.div === 3 ? 'ニッポン（きみ）' : 'きみのチーム'; }
+  function meName(L) { return L && L.div === 3 ? 'ニッポン（きみ）' : 'きみのチーム'; }
   function lgTable(subj) {
     var L = lg(subj), rows = LTEAMS[L.div].map(function (n) { return { n: n, p: L.cpu[n] || 0 }; });
     rows.push({ n: meName(L), p: L.w * 3 + L.d, me: true });
@@ -1651,67 +1652,84 @@
   }
   function lgRank(subj) { var t = lgTable(subj); for (var i = 0; i < t.length; i++) if (t[i].me) return i + 1; return 8; }
   function lgPool(subj) { // 特訓でやったことがある種類だけが試合に出る
-    var dst = S.drill || {}, allowed = subj === 'math' ? mathPool() : null;
-    return Object.keys(dst).filter(function (id) { return Drill.G[id] && (Drill.G[id].subj || 'math') === subj && dst[id].n >= 1 && (!allowed || allowed.indexOf(id) >= 0); });
+    var dst = S.drill || {}, mp = mathPool();
+    return Object.keys(dst).filter(function (id) { var sj = Drill.G[id] && (Drill.G[id].subj || 'math'); return sj && (subj === 'all' || sj === subj) && dst[id].n >= 1 && (sj !== 'math' || mp.indexOf(id) >= 0); });
   }
+  function isWeekend() { var d = new Date().getDay(); return d === 0 || d === 6; }
+  function cupPlayed() { return ((S.days[todayStr()] || {}).cup || 0) > 0; }
   function startLeague(subj) {
     var pool = lgPool(subj); if (!pool.length) return;
-    var dst = S.drill;
-    var shootIds = pool.slice().sort(function (a, b) { return (dst[a].date || '') < (dst[b].date || '') ? 1 : -1; }).slice(0, 3); // シュート＝最近特訓した種類
-    var L = lg(subj), left = LTEAMS[L.div].filter(function (n) { return L.met.indexOf(n) < 0; });
-    var opp = shuf(left.length ? left : LTEAMS[L.div])[0], og = LOPP[L.div][Math.floor(Math.random() * 4)], sec = LSEC[subj];
-    var oppT = []; for (var k = 0; k < og; k++) oppT.push(Math.round(25 + Math.random() * (sec - 40)));
-    oppT.sort(function (a, b) { return a - b; });
-    dr = { mode: 'match', league: subj, pool: pool, shootIds: shootIds, ids: pool, kinds: [], probs: [], i: -1, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], hist: [], phase: 'pre', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0,
-      opp: opp, oppT: oppT, oppG: 0, me: 0, chain: 0, streak: 0, sec: sec, t0: 0, anim: null, flash: '', oppAt: [] };
+    var dst = S.drill, cup = subj === 'all';
+    var shootIds = pool.slice().sort(function (a, b) { return (dst[a].date || '') < (dst[b].date || '') ? 1 : -1; }).slice(0, cup ? 6 : 3); // シュート＝最近特訓した種類
+    var L = cup ? null : lg(subj), div = cup ? Math.max.apply(null, LSUBJ.map(function (x) { return lg(x[0]).div; })) : L.div;
+    var opp;
+    if (cup) opp = shuf(CUP_TEAMS)[0];
+    else { var left = LTEAMS[L.div].filter(function (n) { return L.met.indexOf(n) < 0; }); opp = shuf(left.length ? left : LTEAMS[L.div])[0]; }
+    dr = { mode: 'match', league: subj, cup: cup, div: div, myN: MY_N[div], oN: OPP_N[div], total: cup ? 30 : 18, pool: pool, shootIds: shootIds, ids: pool, kinds: [], probs: [], i: -1, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], hist: [], phase: 'pre', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0,
+      opp: opp, oppG: 0, me: 0, poss: 'me', step: 0, ostep: 0, q: 0, streak: 0, toss: null, first: 'me', anim: null, flash: '', oppAt: [] };
     goTab('drillplay');
   }
-  function lgNext(prev) { // つぎの問題（まちがえた時は同じ形で数字ちがい）
-    var p;
-    if (prev) p = Drill.similar(prev);
-    else {
-      var ids = dr.chain === 2 ? dr.shootIds : dr.pool, seen = {}, id = ids[Math.floor(Math.random() * ids.length)];
-      dr.probs.slice(-6).forEach(function (x) { seen[x.q] = 1; });
-      for (var i = 0; i < 20; i++) { p = Drill.make(id); if (!seen[p.q]) break; }
-    }
+  function lgRole() { return dr.poss === 'me' ? (dr.step >= dr.myN - 1 ? 'shoot' : 'attack') : (dr.ostep >= dr.oN - 1 ? 'save' : 'defend'); }
+  function roleName() {
+    var r = lgRole();
+    if (r === 'shoot') return 'シュート！';
+    if (r === 'save') return 'キーパー セーブ！';
+    if (r === 'attack') return (dr.step % 2 ? 'パス' : 'ドリブル');
+    return (dr.ostep % 2 ? 'パスカット' : 'タックル');
+  }
+  function lgNext(prev) { // つぎの問題（シュートは最近特訓した種類から）
+    var r = lgRole(), ids = (r === 'shoot' || r === 'save') ? dr.shootIds : dr.pool, seen = {}, p;
+    if (dr.cup && dr.q < dr.total / 2) { var f = ids.filter(function (id) { var s = Drill.G[id].subj || 'math'; return s === 'math' || s === 'jp'; }); if (f.length) ids = f; } // 全教科カップ：前半は算数・国語
+    else if (dr.cup) { var f2 = ids.filter(function (id) { var s = Drill.G[id].subj || 'math'; return s !== 'math' && s !== 'jp'; }); if (f2.length) ids = f2; }
+    var id = ids[Math.floor(Math.random() * ids.length)];
+    dr.probs.slice(-8).forEach(function (x) { seen[x.q] = 1; });
+    for (var i = 0; i < 20; i++) { p = Drill.make(id); if (!seen[p.q]) break; }
     dr.probs.push(p); dr.i = dr.probs.length - 1; dr.cur = null;
     dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.tries = 0; dr.qT = Date.now();
   }
-  function lgKick() { dr.t0 = Date.now(); dr.phase = 'q'; lgNext(); dr.anim = { k: 'kick', ok: true, t: Date.now() }; beep([880, 880, 1320]); lgLoop(); }
-  function lgLeft() { return dr && dr.league && dr.t0 ? Math.max(0, dr.sec - (Date.now() - dr.t0) / 1000) : 0; }
+  function lgToss(pick) {
+    var res = Math.random() < 0.5 ? 'omote' : 'ura', win = pick === res;
+    dr.toss = { pick: pick, res: res, win: win, t: Date.now() }; dr.first = win ? 'me' : 'opp';
+    beep(win ? [784, 1047] : [523, 440]);
+  }
+  function lgKick() { dr.phase = 'q'; dr.poss = dr.first; dr.step = 0; dr.ostep = 0; lgNext(); dr.anim = { k: 'kick', t: Date.now() }; beep([880, 880, 1320]); lgLoop(); }
+  function myX(k) { return 25 + 125 * k / (dr.myN - 1); }
+  function opX(k) { return 155 - 125 * k / (dr.oN - 1); }
   function lgAnswer(ok, p) {
-    var play = dr.chain;
-    dr.hist.push({ id: p.id, ok: ok, play: play, sec: (Date.now() - dr.qT) / 1000 });
-    if (ok) {
-      dr.streak++; dr.flash = '';
-      if (play === 2) { dr.me++; dr.chain = 0; dr.anim = { k: 'shoot', ok: true, t: Date.now() }; beep([523, 659, 784, 1047, 1319]); }
-      else { dr.chain++; dr.anim = { k: play === 0 ? 'drib' : 'pass', ok: true, t: Date.now() }; beep([784, 1047]); }
-      if (dr.streak > 0 && dr.streak % 6 === 0) { dr.me++; dr.chain = 0; dr.anim = { k: 'super', ok: true, t: Date.now() }; beep([523, 659, 784, 1047, 1319, 1568]); } // 6問連続正解でスーパーシュート
-      lgNext();
-    } else {
-      dr.streak = 0;
-      dr.anim = { k: ['drib', 'pass', 'shoot'][play], ok: false, t: Date.now(), post: Math.random() < 0.5 };
-      dr.flash = '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + p.unit : '') + '　もう一度' + PLAYS[play] + '！';
-      beep([440, 392]);
-      lgNext(p);
+    if (dr.q >= dr.total) return;
+    var role = lgRole(), now = Date.now(), A = null;
+    dr.hist.push({ id: p.id, ok: ok, role: role, sec: (now - dr.qT) / 1000 });
+    dr.q++; dr.streak = ok ? dr.streak + 1 : 0;
+    if (role === 'attack') {
+      if (ok) { A = { k: 'adv', from: myX(dr.step), to: myX(dr.step + 1), name: dr.step % 2 ? 'ナイスパス！' : 'ドリブル突破！' }; dr.step++; }
+      else { A = { k: 'lost', at: myX(dr.step), name: dr.step % 2 ? 'パスカットされた！' : '止められた！' }; dr.poss = 'opp'; dr.ostep = Math.max(0, Math.min(dr.oN - 3, Math.round((155 - myX(dr.step)) / (125 / (dr.oN - 1))))); }
+    } else if (role === 'shoot') {
+      if (ok) { dr.me++; A = { k: 'goal', from: myX(dr.step), name: 'GOAL!!' }; beep([523, 659, 784, 1047, 1319]); }
+      else A = { k: 'miss', from: myX(dr.step), post: Math.random() < 0.5, name: '' };
+      if (!ok) A.name = A.post ? 'ポスト！ おしい！' : 'キーパーに止められた！';
+      dr.poss = 'opp'; dr.ostep = 0;
+    } else if (role === 'defend') {
+      if (ok) { A = { k: 'steal', at: opX(dr.ostep), name: dr.ostep % 2 ? 'パスカット成功！' : 'ボールをうばった！' }; dr.poss = 'me'; dr.step = Math.max(0, Math.min(dr.myN - 2, Math.round((opX(dr.ostep) - 25) / (125 / (dr.myN - 1))))); }
+      else { A = { k: 'oadv', from: opX(dr.ostep), to: opX(dr.ostep + 1), name: '相手が前へ…' }; dr.ostep++; }
+    } else { // save
+      if (ok) { A = { k: 'save', from: opX(dr.ostep), name: 'ナイスセーブ！' }; }
+      else { dr.oppG++; A = { k: 'ogoal', from: opX(dr.ostep), name: '失点…' }; }
+      dr.poss = 'me'; dr.step = 0;
     }
-    render(); screen.scrollTop = 0;
+    A.ok = ok; A.t = now; dr.anim = A;
+    if (ok && role !== 'shoot') beep([784, 1047]); else if (!ok) beep(role === 'save' ? [330, 262] : [440, 392]);
+    dr.flash = ok ? '' : '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + p.unit : '');
+    if (dr.q === dr.total / 2) { dr.poss = dr.first === 'me' ? 'opp' : 'me'; dr.step = 0; dr.ostep = 0; dr.half = now; } // ハーフタイム：後半は相手ボールから
+    if (dr.q >= dr.total) { dr.endAt = now; render(); setTimeout(lgEnd, 1300); return; }
+    lgNext(); render(); screen.scrollTop = 0;
   }
   function lgEnd() {
     if (!dr || !dr.league || dr.phase === 'end') return;
     dr.phase = 'end'; leagueDone(); beep([523, 659, 784, 1047, 1319]);
-    if (tab === 'drillplay') render();
+    if (tab === 'drillplay') { render(); screen.scrollTop = 0; }
     if (dr.lvUp) { var mlv = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(mlv) + '<div class="win98"><div class="body"><span style="font-size:17px">試合でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 600); }
   }
-  setInterval(function () { // 試合の時計と、相手の攻撃
-    if (!dr || !dr.league || dr.phase !== 'q' || !dr.t0) return;
-    var el = (Date.now() - dr.t0) / 1000;
-    while (dr.oppG < dr.oppT.length && dr.oppT[dr.oppG] <= el) { dr.oppG++; dr.anim = { k: 'opp', ok: false, t: Date.now() }; beep([330, 262]); var so = document.getElementById('lg-op'); if (so) so.textContent = dr.oppG; }
-    var c = document.getElementById('lg-clock'), left = lgLeft();
-    if (c) { c.textContent = mmss(Math.ceil(left)); c.classList.toggle('hurry', left <= 30); }
-    if (left <= 0) lgEnd();
-  }, 250);
-  // 上の小さなピッチ（問題の上で1秒ほどのアニメ）
+  // 上の小さなピッチ（左がきみのゴール、右が相手のゴール）
   var LW = 180, LH = 46;
   function lgLoop() {
     var cv = document.getElementById('lg-cv');
@@ -1721,47 +1739,50 @@
   }
   function lgDraw(c) {
     c.imageSmoothingEnabled = false;
-    var t = Date.now(), a = dr.anim, p = a ? Math.min(1, (t - a.t) / 900) : 1;
+    var t = Date.now(), a = dr.anim, p = a ? Math.min(1, (t - a.t) / 800) : 1, run = a && p < 1;
     for (var x = 0; x < LW; x += 12) { c.fillStyle = (x / 12) % 2 ? '#1F7A3A' : '#24883F'; c.fillRect(x, 0, 12, LH); }
-    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(90, 0, 1, LH); c.fillRect(150, 4, 1, 32); c.fillRect(150, 4, 30, 1); c.fillRect(150, 35, 30, 1);
-    c.fillStyle = '#FFF'; c.fillRect(172, 12, 2, 18); c.fillRect(172, 12, 8, 1); c.fillRect(172, 29, 8, 1); // ゴール
-    c.fillStyle = 'rgba(255,255,255,0.3)'; for (var n = 0; n < 4; n++) c.fillRect(174 + (n % 2) * 3, 14 + n * 4, 2, 1);
-    var POS = [28, 78, 122], ch = dr.chain, k = a ? a.k : '', ok = a ? a.ok : true;
-    // ボールを持つ選手の位置（アニメ中は前の位置から動く）
-    var from = POS[Math.max(0, ch - 1)], to = POS[ch], bx, by = 28, px2 = POS[ch];
-    if (k === 'drib' && ok) { px2 = from + (to - from) * p; bx = px2 + 5; }
-    else if (k === 'pass' && ok) { px2 = to; bx = from + (to - from) * p; by = 28 - Math.sin(p * Math.PI) * 8; }
-    else if ((k === 'shoot' || k === 'super') && ok) { px2 = POS[2]; bx = POS[2] + (176 - POS[2]) * p; by = 28 - (k === 'super' ? Math.sin(p * Math.PI) * 14 : 6 * p); if (p >= 1) { bx = POS[0] + 5; px2 = POS[0]; } }
-    else if (!ok && k === 'drib') { bx = to + 5 + p * 14; px2 = to; }
-    else if (!ok && k === 'pass') { bx = to + (p < 0.5 ? p * 2 * 20 : 20); by = 28; px2 = to; }
-    else if (!ok && k === 'shoot') { px2 = POS[2]; bx = POS[2] + (a.post ? (p < 0.6 ? p / 0.6 * 50 : 50 - (p - 0.6) * 60) : (p < 0.5 ? p * 2 * 30 : 30 - (p - 0.5) * 30)); by = a.post ? 14 + p * 8 : 28; }
-    else { bx = px2 + 5; }
-    // 味方（パスの受け手）
-    if (ch < 2) { mini(c, POS[ch + 1], 33, '#004D98', '#A50044'); }
-    // 相手：ドリブルの時は前に1人、パスの時はコースに1人、シュートはキーパー
-    var dx = ch === 0 ? POS[0] + 24 : ch === 1 ? (POS[1] + POS[2]) / 2 : 168, dCol = ['#FFFFFF', '#222222'];
-    if (k === 'drib' && ok && p < 1) dx = POS[0] + 24 + p * 4;
-    if (!ok && k === 'drib') dx = to + 14 + p * 6;
-    if (!ok && k === 'pass') dx = to + 20;
-    if (ch === 2 || (k === 'shoot' && p < 1)) mini(c, 168, 33, '#EDBB00', '#111111'); else mini(c, dx, 33, dCol[0], dCol[1], k === 'drib' && ok);
-    mini(c, px2, 33, '#004D98', '#A50044');
-    // ドリブル▶パス▶シュート（いまのプレーが金色）
-    c.font = '8px Dot, sans-serif'; var cx2 = 3; PLAYS.forEach(function (nm, j) { var w2 = c.measureText(nm).width + 4; c.fillStyle = j === dr.chain ? '#EDBB00' : j < dr.chain ? '#2E9E5B' : 'rgba(0,0,0,0.55)'; c.fillRect(cx2, 36, w2, 10); c.fillStyle = j === dr.chain ? '#000' : '#FFF'; c.fillText(nm, cx2 + 2, 44); cx2 += w2 + 3; });
+    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(90, 0, 1, LH); c.fillRect(150, 4, 1, 32); c.fillRect(150, 4, 30, 1); c.fillRect(150, 35, 30, 1); c.fillRect(30, 4, 1, 32); c.fillRect(0, 4, 30, 1); c.fillRect(0, 35, 30, 1);
+    c.fillStyle = '#FFF'; c.fillRect(172, 12, 2, 18); c.fillRect(172, 12, 8, 1); c.fillRect(172, 29, 8, 1); c.fillRect(6, 12, 2, 18); c.fillRect(0, 12, 8, 1); c.fillRect(0, 29, 8, 1);
+    var BL = ['#004D98', '#A50044'], OP = ['#FFFFFF', '#222222'], GK = ['#EDBB00', '#111111'], OGK = ['#33E1FF', '#111111'];
+    var holder, hx, bx, by = 28, other, ox2, fall = false;
+    // ふだんの位置
+    if (dr.poss === 'me') { holder = BL; hx = myX(dr.step); other = OP; ox2 = Math.min(160, hx + 18); }
+    else { holder = OP; hx = opX(dr.ostep); other = BL; ox2 = Math.max(20, hx - 18); }
+    bx = dr.poss === 'me' ? hx + 5 : hx - 5;
+    if (run) { // アニメ
+      var k = a.k;
+      if (k === 'adv') { holder = BL; hx = a.from + (a.to - a.from) * p; bx = hx + 5; other = OP; ox2 = a.from + 18; fall = true; }
+      if (k === 'oadv') { holder = OP; hx = a.from + (a.to - a.from) * p; bx = hx - 5; other = BL; ox2 = a.from - 18; fall = true; }
+      if (k === 'lost') { holder = BL; hx = a.at; other = OP; ox2 = a.at + 14; bx = hx + 5 + p * 12; }
+      if (k === 'steal') { holder = OP; hx = a.at; other = BL; ox2 = a.at - 14; bx = hx - 5 - p * 12; }
+      if (k === 'goal') { holder = BL; hx = a.from; other = GK; ox2 = 166; bx = a.from + 5 + (176 - a.from - 5) * p; by = 28 - 6 * p; }
+      if (k === 'miss') { holder = BL; hx = a.from; other = GK; ox2 = 166; bx = a.from + 5 + (a.post ? (p < 0.6 ? p / 0.6 * (167 - a.from) : (167 - a.from) - (p - 0.6) * 60) : (p < 0.7 ? p / 0.7 * (161 - a.from) : 161 - a.from)); by = a.post ? 28 - p * 14 : 28 - 6 * Math.min(1, p / 0.7); }
+      if (k === 'save') { holder = OP; hx = a.from; other = OGK; ox2 = 14; bx = a.from - 5 - (p < 0.7 ? p / 0.7 * (a.from - 24) : a.from - 24); by = 28 - 6 * Math.min(1, p / 0.7); }
+      if (k === 'ogoal') { holder = OP; hx = a.from; other = OGK; ox2 = 14; bx = a.from - 5 - (a.from - 9) * p; by = 28 - 6 * p; }
+    } else if (dr.poss === 'me' && lgRole() === 'shoot') { other = GK; ox2 = 166; }
+    else if (dr.poss === 'opp' && lgRole() === 'save') { other = OGK; ox2 = 14; }
+    mini(c, ox2, 33, other[0], other[1], fall && p > 0.3);
+    mini(c, hx, 33, holder[0], holder[1]);
     Sprite.ball(c, bx, by, 3, t / 80);
+    // 下の帯：攻撃 or 守備と、いまのプレー
+    c.font = '8px Dot, sans-serif';
+    var lab = (dr.poss === 'me' ? '攻撃 ' : '守備 ') + roleName(), w0 = c.measureText(lab).width + 6;
+    c.fillStyle = dr.poss === 'me' ? '#EDBB00' : '#4A90E2'; c.fillRect(2, 36, w0, 10); c.fillStyle = '#000'; c.fillText(lab, 5, 44);
+    var n = dr.poss === 'me' ? dr.myN : dr.oN, st = dr.poss === 'me' ? dr.step : dr.ostep;
+    for (var j = 0; j < n; j++) { c.fillStyle = j < st ? (dr.poss === 'me' ? '#2E9E5B' : '#FF6B6B') : j === st ? '#FFF' : 'rgba(0,0,0,0.5)'; c.fillRect(w0 + 6 + j * 7, 39, 5, 5); }
     // 文字
     var txt = '', col = '#FFF';
-    if (a && t - a.t < 1300) {
-      if (k === 'kick') txt = 'KICK OFF!';
-      else if (k === 'opp') { txt = '失点…カウンターをくらった'; col = '#FF8080'; }
-      else if (ok) { txt = k === 'super' ? 'SUPER SHOT!! +1点' : k === 'shoot' ? 'GOAL!!' : k === 'drib' ? 'ドリブル突破！' : 'ナイスパス！'; col = k === 'shoot' || k === 'super' ? '#EDBB00' : '#9FD9AE'; }
-      else { txt = k === 'drib' ? '止められた！' : k === 'pass' ? 'パスカット！' : a.post ? 'ポスト！ おしい！' : 'ブロックされた！'; col = '#FF8080'; }
+    if (a && t - a.t < 1400) {
+      if (a.k === 'kick') txt = dr.first === 'me' ? 'KICK OFF! きみのボール' : 'KICK OFF! 相手のボール';
+      else { txt = a.name; col = a.ok ? (a.k === 'goal' ? '#EDBB00' : '#9FD9AE') : (a.k === 'ogoal' ? '#FF5050' : '#FF8080'); }
     }
-    if (txt) { c.font = '10px Dot, sans-serif'; c.textAlign = 'center'; var w = c.measureText(txt).width + 10; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(90 - w / 2, 1, w, 13); c.fillStyle = col; c.fillText(txt, 90, 11); c.textAlign = 'left'; }
-    if (a && (k === 'shoot' || k === 'super') && ok && t - a.t < 500) { c.fillStyle = 'rgba(237,187,0,' + (0.35 - (t - a.t) / 1500) + ')'; c.fillRect(0, 0, LW, LH); }
+    if (dr.half && t - dr.half < 1800 && !(a && t - a.t < 900)) { txt = 'HALF TIME → 後半'; col = '#FFF'; }
+    if (txt) { c.textAlign = 'center'; c.font = '10px Dot, sans-serif'; var w = c.measureText(txt).width + 10; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(90 - w / 2, 1, w, 13); c.fillStyle = col; c.fillText(txt, 90, 11); c.textAlign = 'left'; }
+    if (a && a.k === 'goal' && t - a.t < 500) { c.fillStyle = 'rgba(237,187,0,' + (0.35 - (t - a.t) / 1500) + ')'; c.fillRect(0, 0, LW, LH); }
   }
-  function mini(c, x, y, c1, c2, fall) { // 小さな選手（たて14ドット）
+  function mini(c, x, y, c1, c2, fall) { // 小さな選手（たて15ドット）
     x = Math.round(x); y = Math.round(y);
-    if (fall) { c.fillStyle = c1; c.fillRect(x - 5, y - 3, 10, 3); c.fillStyle = '#E0A070'; c.fillRect(x + 5, y - 4, 3, 3); return; }
+    if (fall) { c.fillStyle = '#111'; c.fillRect(x - 6, y - 4, 13, 4); c.fillStyle = c1; c.fillRect(x - 5, y - 3, 8, 2); c.fillStyle = '#E0A070'; c.fillRect(x + 3, y - 3, 3, 2); return; }
     c.fillStyle = '#111'; c.fillRect(x - 3, y - 15, 7, 15);
     c.fillStyle = '#E0A070'; c.fillRect(x - 2, y - 14, 5, 4);
     c.fillStyle = '#3B2416'; c.fillRect(x - 2, y - 14, 5, 1);
@@ -1770,46 +1791,56 @@
     c.fillStyle = '#E0A070'; c.fillRect(x - 2, y - 3, 1, 3); c.fillRect(x + 2, y - 3, 1, 3);
   }
   function leagueHeadHTML() {
-    var steps = PLAYS.map(function (n, j) { return '<span class="' + (j < dr.chain ? 'done' : j === dr.chain ? 'now' : '') + '">' + n + '</span>'; }).join('<i>▶</i>');
-    var h = '<div class="scoreb lg-sb"><button class="lg-quit' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">' + (sure === 'nav' ? 'もう1回<br>おすと終了' : 'やめる') + '</button><span class="sb-me">きみ <b class="pix" id="lg-me">' + dr.me + '</b></span><span class="sb-min pix" id="lg-clock">' + mmss(Math.ceil(lgLeft())) + '</span><span class="sb-op"><b class="pix" id="lg-op">' + dr.oppG + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
+    var min = Math.min(90, Math.round(dr.q * 90 / dr.total));
+    var h = '<div class="scoreb lg-sb"><button class="lg-quit' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">' + (sure === 'nav' ? 'もう1回<br>おすと終了' : 'やめる') + '</button><span class="sb-me">きみ <b class="pix">' + dr.me + '</b></span><span class="sb-min pix">' + min + "'</span><span class=\"sb-op\"><b class=\"pix\">" + dr.oppG + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
     h += '<canvas id="lg-cv" class="lg-cv" width="' + LW + '" height="' + LH + '"></canvas>';
     if (dr.flash) h += '<p class="lg-flash">✕ ' + dr.flash + '</p>';
     return h;
   }
   function leaguePreHTML() {
-    var L = lg(dr.league), stars = '';
-    for (var i = 0; i < 4; i++) stars += i <= L.div ? '★' : '☆';
-    var h = '<section class="kickoff"><p class="pix ko-t">MATCH DAY</p><p class="small">' + LNAME[dr.league] + '・' + LDIVS[L.div] + '・第' + (L.played + 1) + '節（全' + LGAMES + '節）</p>';
+    var L = dr.cup ? null : lg(dr.league), stars = '';
+    for (var i = 0; i < 4; i++) stars += i <= dr.div ? '★' : '☆';
+    var h = '<section class="kickoff"><p class="pix ko-t">' + (dr.cup ? 'ALL-STAR CUP' : 'MATCH DAY') + '</p><p class="small">' + (dr.cup ? '週末の全教科カップ（前半：算数・国語／後半：英語・理科・社会）' : LNAME[dr.league] + '・' + LDIVS[L.div] + '・第' + (L.played + 1) + '節（全' + LGAMES + '節）') + '</p>';
     h += '<div class="ko-vs"><span>' + esc(meName(L)) + '</span><b class="pix">VS</b><span>' + esc(dr.opp) + '</span></div>';
-    h += '<p class="small" style="text-align:center;margin:4px 0">相手の強さ <span style="color:var(--gold)">' + stars + '</span>　試合時間 ' + (dr.sec / 60) + '分</p>';
-    h += '<ul class="ko-rules"><li><b>ドリブル → パス → シュート</b>の3問正解で1ゴール！</li><li>速く正しく解くほど、ゴールがふえる。6問連続正解でスーパーシュート</li><li>まちがえると止められる。失点はしない。数字をかえて、もう一度！</li><li>相手は時間で点をとってくる。勝つと +3 EXP</li></ul></section>';
+    h += '<p class="small" style="text-align:center;margin:4px 0">相手の強さ <span style="color:var(--gold)">' + stars + '</span>　' + dr.total + '問（1問＝' + (90 / dr.total) + '分）</p>';
+    if (!dr.toss) h += '<ul class="ko-rules"><li><b>攻撃</b>：正解でドリブル・パス成功。' + dr.myN + 'つ目がシュート。正解でゴール！</li><li><b>守備</b>：正解でボールをうばう。キーパーのセーブをまちがえると失点</li><li>まちがえた時は答えが出るよ。勝つと +' + (dr.cup ? 5 : 3) + ' EXP</li></ul>';
+    if (!dr.toss) {
+      h += '<p style="text-align:center;margin:10px 0 0">コイントス！ 当たったら先攻（きみのボール）</p></section>';
+      return h + '<div class="dr-dock"><div class="dr-act"><button class="btn big" data-act="l-coin" data-v="omote">表</button><button class="btn big" data-act="l-coin" data-v="ura">裏</button></div></div>';
+    }
+    var tz = dr.toss;
+    h += '<div class="coin ' + tz.res + '"><b class="pix">' + (tz.res === 'omote' ? '表' : '裏') + '</b></div><p style="text-align:center;font-size:18px">' + (tz.win ? '当たり！ きみのボールでキックオフ' : 'はずれ…相手ボールから。守備でうばおう！') + '</p></section>';
     return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">キックオフ ▶</button></div>';
   }
   function leagueDone() {
-    var subj = dr.league, g = dr.me, og = dr.oppG, t = todayStr(), r = dayRec(t), L = lg(subj), before = levelNow();
+    var subj = dr.league, g = dr.me, og = dr.oppG, t = todayStr(), r = dayRec(t), before = levelNow();
     var res = g > og ? 'w' : g === og ? 'd' : 'l', nAns = dr.hist.length, nOk = dr.hist.filter(function (x) { return x.ok; }).length;
-    L.played++; L[res]++; L.gf += g; L.ga += og; L.met.push(dr.opp);
-    LTEAMS[L.div].forEach(function (n) {
-      if (n === dr.opp) { L.cpu[n] += res === 'l' ? 3 : res === 'd' ? 1 : 0; return; }
-      var x = Math.random(); L.cpu[n] += x < 0.4 ? 3 : x < 0.65 ? 1 : 0;
-    });
-    dr.result = res; dr.nAns = nAns; dr.nOk = nOk;
-    dr.gain = { base: 1, win: res === 'w' ? 2 : 0, perfect: nAns >= 6 && nOk === nAns ? 1 : 0, promo: 0 };
+    dr.result = res; dr.nAns = nAns; dr.nOk = nOk; dr.season = null;
+    dr.gain = { base: 1, win: res === 'w' ? (dr.cup ? 4 : 2) : 0, perfect: nAns >= 6 && nOk === nAns ? 1 : 0, promo: 0 };
+    if (dr.cup) {
+      r.cup = (r.cup || 0) + 1; S.cup = S.cup || { n: 0, w: 0 }; S.cup.n++; if (res === 'w') S.cup.w++;
+    } else {
+      var L = lg(subj);
+      L.played++; L[res]++; L.gf += g; L.ga += og; L.met.push(dr.opp);
+      LTEAMS[L.div].forEach(function (n) {
+        if (n === dr.opp) { L.cpu[n] += res === 'l' ? 3 : res === 'd' ? 1 : 0; return; }
+        var x = Math.random(); L.cpu[n] += x < 0.4 ? 3 : x < 0.65 ? 1 : 0;
+      });
+      if (L.played >= LGAMES) {
+        var rk = lgRank(subj), d0 = L.div; dr.season = { rank: rk, div: LDIVS[d0], up: '', champ: false };
+        if (rk <= 2) {
+          L.titles.push({ season: L.season, div: LDIVS[d0], rank: rk });
+          if (d0 < LDIVS.length - 1) { L.div++; dr.season.up = LDIVS[L.div]; dr.gain.promo = 5; }
+          else if (rk === 1) { dr.season.champ = true; dr.gain.promo = 5; }
+        }
+        L.season++; L.played = 0; L.w = L.d = L.l = L.gf = L.ga = 0; L.cpu = {}; L.met = [];
+        lg(subj);
+      }
+    }
     // まちがえた種類 → 特訓の「にがて」へ（特訓で4問以上できたら消える）
     S.drill = S.drill || {}; dr.wrongIds = [];
     dr.hist.forEach(function (x) { if (!x.ok && S.drill[x.id] && dr.wrongIds.indexOf(x.id) < 0) { dr.wrongIds.push(x.id); S.drill[x.id].last = S.drill[x.id].last.concat([3]).slice(-10); } });
     S.lgStat = S.lgStat || { n: 0, w: 0, gf: 0 }; S.lgStat.n++; if (res === 'w') S.lgStat.w++; S.lgStat.gf += g;
-    dr.season = null;
-    if (L.played >= LGAMES) {
-      var rk = lgRank(subj), d0 = L.div; dr.season = { rank: rk, div: LDIVS[d0], up: '', champ: false };
-      if (rk <= 2) {
-        L.titles.push({ season: L.season, div: LDIVS[d0], rank: rk });
-        if (d0 < LDIVS.length - 1) { L.div++; dr.season.up = LDIVS[L.div]; dr.gain.promo = 5; }
-        else if (rk === 1) { dr.season.champ = true; dr.gain.promo = 5; }
-      }
-      L.season++; L.played = 0; L.w = L.d = L.l = L.gf = L.ga = 0; L.cpu = {}; L.met = [];
-      lg(subj);
-    }
     var gx = dr.gain.base + dr.gain.win + dr.gain.perfect + dr.gain.promo;
     r.tk = (r.tk || 0) + gx; r.lgN = (r.lgN || 0) + 1;
     r.drillQ = (r.drillQ || 0) + nAns; r.drillOk = (r.drillOk || 0) + nOk;
@@ -1823,27 +1854,31 @@
     return h;
   }
   function leagueEndHTML() {
-    var res = dr.result, L = lg(dr.league), subj = dr.league;
+    var res = dr.result, subj = dr.league;
     var h = '<section class="res match-res"><p class="pix res-title">' + (res === 'w' ? 'YOU WIN!' : res === 'd' ? 'DRAW' : 'LOSE…') + '</p>';
     h += '<div class="ft"><span>きみ</span><b class="pix">' + dr.me + ' - ' + dr.oppG + '</b><span>' + esc(dr.opp) + '</span></div>';
-    var avg = dr.nAns ? Math.round(dr.hist.reduce(function (s2, x) { return s2 + x.sec; }, 0) / dr.nAns) : 0;
-    h += '<p class="small" style="text-align:center">' + dr.nAns + '問中 ' + dr.nOk + '問正解・1問 平均' + avg + '秒</p>';
-    h += '<p class="res-msg">' + (res === 'w' ? 'ナイスゲーム！ 特訓の成果が出た！' : res === 'd' ? 'おしい！ あと1点だった' : 'まけた…でも、どこでまちがえたかわかった。特訓して速くなれば勝てる！') + '</p>';
+    h += '<p class="small" style="text-align:center">' + dr.nAns + '問中 ' + dr.nOk + '問正解</p>';
+    h += '<p class="res-msg">' + (res === 'w' ? 'ナイスゲーム！ 特訓の成果が出た！' : res === 'd' ? 'おしい！ あと1点だった' : 'まけた…でも、どこでまちがえたかわかった。特訓すれば勝てる！') + '</p>';
     var gx = dr.gain.base + dr.gain.win + dr.gain.perfect + dr.gain.promo, gli = lvInfo(totalXP());
-    h += '<div class="res-exp"><span class="pix">+' + gx + ' EXP</span><span class="small">試合 +1' + (dr.gain.win ? '・勝ち +2' : '') + (dr.gain.perfect ? '・ノーミス +1' : '') + (dr.gain.promo ? '・' + (dr.season.champ ? '優勝' : '昇格') + ' +5' : '') + '</span><div class="xpbar"><i style="width:' + Math.round(gli.into / gli.need * 100) + '%"></i></div></div>';
+    h += '<div class="res-exp"><span class="pix">+' + gx + ' EXP</span><span class="small">試合 +1' + (dr.gain.win ? '・勝ち +' + dr.gain.win : '') + (dr.gain.perfect ? '・ノーミス +1' : '') + (dr.gain.promo ? '・' + (dr.season.champ ? '優勝' : '昇格') + ' +5' : '') + '</span><div class="xpbar"><i style="width:' + Math.round(gli.into / gli.need * 100) + '%"></i></div></div>';
     if (dr.season) h += '<div class="card-get"><span class="pix">' + (dr.season.champ ? 'CHAMPION!' : dr.season.up ? 'PROMOTED!' : 'SEASON END') + '</span><b>' + esc(dr.season.div) + ' ' + dr.season.rank + '位</b><span class="small">' + (dr.season.champ ? 'ワールドカップ優勝！ 世界一！' : dr.season.up ? 'つぎは「' + esc(dr.season.up) + '」に挑戦！' : '2位以内で上の大会へ。つぎのシーズンもがんばろう') + '</span></div>';
-    else h += '<div class="mini-table"><p class="small">' + LNAME[subj] + '・' + LDIVS[L.div] + '　' + L.played + '/' + LGAMES + '試合（2位以内で上の大会へ）</p>' + lgTableHTML(subj, true) + '</div>';
+    else if (!dr.cup) { var L = lg(subj); h += '<div class="mini-table"><p class="small">' + LNAME[subj] + '・' + LDIVS[L.div] + '　' + L.played + '/' + LGAMES + '試合（2位以内で上の大会へ）</p>' + lgTableHTML(subj, true) + '</div>'; }
     if (dr.wrongIds.length) h += '<p class="small" style="text-align:center">まちがえた種類：' + dr.wrongIds.map(function (id) { return esc(Drill.name(id)); }).join('、') + '（特訓の「にがて」に入れたよ）</p>';
     h += '</section><div class="dr-dock">';
-    if (dr.wrongIds.length) h += '<button class="btn big" data-act="dr-start" data-v="' + dr.wrongIds[0] + '">まちがえた所を特訓 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="l-start" data-v="' + subj + '">もう1試合</button><button class="btn sub" data-act="go-match">試合メニュー</button></div>';
-    else h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">もう1試合 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="go-drill">特訓へ</button><button class="btn sub" data-act="go-match">試合メニュー</button></div>';
+    var again = dr.cup ? '' : '<button class="btn sub" data-act="l-start" data-v="' + subj + '">もう1試合</button>';
+    if (dr.wrongIds.length) h += '<button class="btn big" data-act="dr-start" data-v="' + dr.wrongIds[0] + '">まちがえた所を特訓 ▶</button><div class="dr-act" style="margin-top:8px">' + again + '<button class="btn sub" data-act="go-match">試合メニュー</button></div>';
+    else h += (dr.cup ? '<button class="btn big" data-act="go-match">試合メニュー ▶</button>' : '<button class="btn big" data-act="l-start" data-v="' + subj + '">もう1試合 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="go-drill">特訓へ</button><button class="btn sub" data-act="go-match">試合メニュー</button></div>');
     return h + '</div>';
   }
   function matchTabHTML() {
     var li = lvInfo(totalXP());
     var h = '<header class="pg-head"><h1>試合</h1><span class="lv-chip pix">LV ' + li.level + '</span></header>';
     h += rewardCardHTML(true);
-    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。ドリブル→パス→シュートの3問正解で1ゴール。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
+    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。コイントスでキックオフ、攻撃と守備の18問（1問＝5分）。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
+    // 週末の全教科カップ
+    var allPool = lgPool('all');
+    if (isWeekend()) h += '<section class="panel cup-card"><div class="row"><h2>ALL-STAR CUP</h2><span class="small">週末だけ</span></div><p class="small" style="margin:0 0 8px">全教科30問の長い試合。前半は算数・国語、後半は英語・理科・社会。勝つと +5 EXP！</p>' + (cupPlayed() ? '<p style="color:var(--green)">今日はもう出場したよ。また来週！</p>' : allPool.length ? '<button class="btn big" data-act="l-start" data-v="all">全教科カップに出る ▶</button>' : '<p>特訓を1回やると出られるよ</p>') + '</section>';
+    else h += '<p class="small" style="margin:0 0 10px;color:var(--muted)">土日は「全教科カップ」（30問・勝つと +5 EXP）があるよ</p>';
     h += '<div class="subj-tabs sticky">';
     LSUBJ.forEach(function (x) { var L = lg(x[0]); h += '<button class="subj-tab' + (mtSubj === x[0] ? ' on' : '') + '" data-act="mt-subj" data-v="' + x[0] + '" style="--sc:' + SUBJ_COLOR[x[1]] + '">' + x[1] + '<br><span style="font-size:10px">' + ['地区', '全国', 'CC', 'W杯'][L.div] + '</span></button>'; });
     h += '</div>';
@@ -1851,7 +1886,7 @@
     h += '<section class="panel lg-card"><div class="lg-ladder">';
     LDIVS.forEach(function (d, i) { h += '<span class="' + (i === L.div ? 'on' : i < L.div ? 'done' : '') + '">' + d + '</span>'; });
     h += '</div><div class="row"><h2>' + LNAME[subj] + '・' + LDIVS[L.div] + '</h2><span class="small">第' + L.season + 'シーズン ' + L.played + '/' + LGAMES + '</span></div>';
-    if (pool.length) h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">' + LNAME[subj] + 'の試合 ▶</button><p class="small" style="margin:6px 0">特訓でやった ' + pool.length + ' 種類から出るよ（' + (LSEC[subj] / 60) + '分間）</p>';
+    if (pool.length) h += '<button class="btn big" data-act="l-start" data-v="' + subj + '">' + LNAME[subj] + 'の試合 ▶</button><p class="small" style="margin:6px 0">特訓でやった ' + pool.length + ' 種類から出るよ。ゴールまで ' + MY_N[L.div] + 'プレー</p>';
     else h += '<p style="margin:8px 0">まだ試合に出られない。<b>特訓で' + LNAME[subj] + 'を1回やる</b>と出られるよ！</p><button class="btn" data-act="go-drill" data-v="' + subj + '">' + LNAME[subj] + 'の特訓へ ▶</button>';
     h += lgTableHTML(subj, false);
     h += '<p class="small" style="margin:6px 0 0">' + L.w + '勝 ' + L.d + '分 ' + L.l + '敗　得点 ' + L.gf + '　失点 ' + L.ga + '</p>';
@@ -1863,6 +1898,7 @@
   function leaguesSummaryHTML() {
     var h = '<section class="panel"><h2>試合（リーグ）</h2>';
     LSUBJ.forEach(function (x) { var L = lg(x[0]); h += '<div class="row"><span>' + x[1] + '</span><span class="small">' + LDIVS[L.div] + '・' + lgRank(x[0]) + '位（' + L.w + '勝' + L.d + '分' + L.l + '敗）' + (L.titles.length ? '・タイトル' + L.titles.length : '') + '</span></div>'; });
+    if (S.cup && S.cup.n) h += '<div class="row"><span>全教科カップ</span><span class="small">' + S.cup.n + '試合 ' + S.cup.w + '勝</span></div>';
     return h + '</section>';
   }
   function skillCardsHTML() {
@@ -2293,7 +2329,8 @@
     if (act === 'dr-back') return goTab('quest');
     if (act === 'dr-start') { if ((Drill.G[v].subj || 'math') === 'math') { dr = null; return startMatch(v); } return startDrill([v]); }
     if (act === 'dr-again') return startDrill(dr.ids);
-    if (act === 'm-kick' && dr && dr.league) { lgKick(); return render(); }
+    if (act === 'l-coin' && dr && dr.league && !dr.toss) { lgToss(v); return render(); }
+    if (act === 'm-kick' && dr && dr.league) { if (!dr.toss) return; lgKick(); return render(); }
     if (act === 'm-kick' && dr && dr.mode === 'match') { matchBegin(0); beep([880, 880, 1320]); return render(); }
     if (act === 'm-again') { dr = null; return startMatch(omakaseMath()); }
     if (act === 'l-start') { dr = null; if (!lgPool(v).length) { mtSubj = v; return goTab('match'); } return startLeague(v); }
