@@ -419,3 +419,14 @@ button.coach:active .bubble { transform: translate(3px, 3px); box-shadow: 1px 1p
 .bubble .go { align-self: flex-end; font-family: "Pix", monospace; font-size: 10px; background: #A50044; color: #fff; padding: 6px 10px; }
 .quest.flash { animation: qflash .4s steps(2) 3; }
 @keyframes qflash { 50% { box-shadow: 4px 4px 0 #000, 0 0 0 4px #fff; } }
+/* いっしょにとく */
+.memo-open { font: inherit; font-size: 15px; min-height: 44px; background: none; color: #7FB8FF; border: 2px dashed #4A90E2; margin: 4px 0; }
+.dr-2nd { text-align: center; font-size: 17px; color: var(--gold); }
+.guide p { opacity: .8; }
+.guide p.g-now { opacity: 1; font-size: 19px; background: #1E1638; padding: 8px; border-left: 4px solid var(--gold); }
+.g-box { display: inline-block; min-width: 48px; text-align: center; color: var(--gold); border: 2px solid var(--gold); padding: 0 6px; margin: 0 2px; }
+.gkeys { grid-template-columns: repeat(7, 1fr); }
+.gkeys .dk { font-size: 20px; height: 52px; }
+.dk-ok { background: var(--gold) !important; color: #000 !important; font-size: 14px !important; }
+.dk { height: 54px; }
+.dr-judge.ng { font-size: 20px; }

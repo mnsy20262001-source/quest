@@ -1464,7 +1464,8 @@
       });
       h += '</div>';
     }
-    if (dr.phase === 'q' && p.type !== 'choice') h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    if (dr.phase === 'q' && p.type !== 'choice' && !S.memoOn) h += '<button class="memo-open" data-act="memo">✎ 計算メモをひらく</button>';
+    if (dr.phase === 'q' && p.type !== 'choice' && S.memoOn) h += '<button class="memo-open" data-act="memo">✎ 計算メモをとじる</button><div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
     if (p.type === 'choice') {
       // 4択は答えの箱とキーはなし
@@ -1478,8 +1479,9 @@
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
+      if (dr.tries) h += '<p class="dr-2nd">おしい！ ヒントを見て、もう1回やってみよう</p>';
       if (dr.hint) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
-      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : '<button class="btn sub" data-act="dr-hint"' + (dr.hint ? ' disabled' : '') + '>ヒント</button>';
+      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
       else {
         h += '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
@@ -1489,21 +1491,46 @@
       }
     } else {
       var okNow = dr.last;
-      h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? (dr.retry ? '○ リベンジ成功！' : '○ せいかい！') : '× ざんねん') + '</p>';
+      h += '<p class="dr-judge ' + (okNow ? 'ok' : 'ng') + '">' + (okNow ? (dr.retry ? '○ リベンジ成功！' : dr.tries ? '○ 2回目でせいかい！' : '○ せいかい！') : 'いっしょに 1つずつ といてみよう') + '</p>';
       if (dr.msg) h += '<p class="small" style="text-align:center">' + dr.msg + '</p>';
       if (!okNow) {
-        if (p.type !== 'choice') h += '<p style="text-align:center">あなたの答え：' + esc(dr.my.replace(/-/g, '−')) + '　→　正しい答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p>';
-        else h += '<p style="text-align:center">正しい答え：<b>' + esc(p.a) + '</b></p>';
-        h += '<div class="dr-steps sol"><p class="small" style="color:var(--gold)">とき方（1つずつ、ゆっくり読もう）</p>';
-        p.steps.forEach(function (st, j) { h += '<p><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + '</p>'; });
-        h += '</div>';
-        h += '<button class="btn" data-act="dr-retry">わかった！ 数字をかえてもう1問</button>';
-        if (dr.retry) h += '<button class="btn sub" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題へ' : 'けっかへ') + '</button>';
+        h += guideHTML(p);
       } else {
         if (dr.retry) h += '<p class="small" style="text-align:center">とき方を使って、自分でとけたね！</p>';
         h += '<button class="btn" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題' : 'けっか') + '</button>';
       }
     }
+    return h;
+  }
+  // まちがえたら「いっしょにとく」：とき方を1行ずつ出し、計算の行は答えの数を自分で入れる
+  function blankOf(st) {
+    var m = /^([\s\S]*=\s*)(−?\d+(?:\.\d+)?)([^<=]*)$/.exec(st);
+    if (!m || /[<\d×÷+−]/.test(m[3]) || !/\d/.test(m[1])) return null;
+    return { pre: m[1], val: m[2], post: m[3] };
+  }
+  function guideHTML(p) {
+    var g = dr.guide || (dr.guide = { k: 0, inp: '', miss: 0, done: [] }), h = '<div class="dr-steps sol guide">';
+    p.steps.forEach(function (st, j) {
+      if (j > g.k) return;
+      var bl = blankOf(st), cur = j === g.k && g.k < p.steps.length;
+      if (cur && bl && !g.done[j]) h += '<p class="g-now"><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + bl.pre + '<b class="g-box">' + (g.inp ? esc(g.inp) : '？') + '</b>' + bl.post + '</p>';
+      else h += '<p' + (cur ? ' class="g-now"' : '') + '><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + (g.done[j] === 'ok' ? ' <b style="color:var(--green)">○</b>' : '') + '</p>';
+    });
+    h += '</div>';
+    if (g.k < p.steps.length) {
+      var bl2 = blankOf(p.steps[g.k]);
+      if (bl2 && !g.done[g.k]) {
+        if (g.miss) h += '<p class="small" style="text-align:center">もう少し！ 計算しなおしてみよう（' + (g.miss >= 2 ? '答えは ' + esc(bl2.val) + '。入れてみよう' : 'ゆっくりでOK') + '）</p>';
+        else h += '<p class="small" style="text-align:center">？に入る数を入れよう</p>';
+        h += '<div class="dkeys gkeys">';
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '.', '⌫', 'OK'].forEach(function (k) { h += '<button class="dk' + (k === 'OK' ? ' dk-ok' : '') + '" data-act="gk" data-v="' + k + '">' + k + '</button>'; });
+        h += '</div>';
+      } else h += '<button class="btn" data-act="g-next">' + (g.k + 1 < p.steps.length ? 'なるほど → つぎ' : 'なるほど → 答えを見る') + '</button>';
+      return h;
+    }
+    h += '<p style="text-align:center">正しい答え：<b>' + (p.type === 'choice' ? esc(p.a) : ansHTML(p)) + '</b>' + (p.unit ? ' ' + p.unit : '') + (p.type !== 'choice' && dr.my ? '<br><span class="small">（きみの答え：' + esc(dr.my.replace(/-/g, '−')) + '）</span>' : '') + '</p>';
+    h += '<button class="btn" data-act="dr-retry">わかった！ 数字をかえてもう1問</button>';
+    h += '<button class="btn sub" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題へ' : 'けっかへ') + '</button>';
     return h;
   }
   function alertFr() { var el = document.querySelector('.frans'); if (el) { el.classList.add('shake'); setTimeout(function () { el.classList.remove('shake'); }, 500); } var n = document.querySelector('.frans + .small'); if (n) n.textContent = '帯分数は、分子を分母より小さくしてね'; }
@@ -1750,23 +1777,43 @@
     if (act === 'frbox' && dr && dr.phase === 'q') { dr.fr.f = v; return render(); }
     if (act === 'sc-clear' && dr) { dr.strokes = []; return render(); }
     if (act === 'dr-hint' && dr) { dr.hint = true; return render(); }
+    if (act === 'memo') { S.memoOn = !S.memoOn; save(); return render(); }
+    if (act === 'dr-help' && dr && dr.phase === 'q' && dr.mode !== 'test') { // わからない → いっしょにとく
+      if (!dr.retry) dr.ok.push(false); else dr.rev++;
+      dr.last = false; dr.my = ''; dr.msg = ''; dr.guide = null; dr.phase = 'judge'; screen.scrollTop = 0; return render();
+    }
+    if (act === 'g-next' && dr && dr.guide) { dr.guide.k++; dr.guide.inp = ''; dr.guide.miss = 0; return render(); }
+    if (act === 'gk' && dr && dr.guide) {
+      var gg = dr.guide, gp = dr.cur || dr.probs[dr.i], gb = blankOf(gp.steps[gg.k]);
+      if (!gb) return;
+      if (v === '⌫') gg.inp = gg.inp.slice(0, -1);
+      else if (v === 'OK') {
+        if (!gg.inp) return;
+        if (Number(gg.inp.replace('−', '-')) === Number(gb.val.replace('−', '-'))) { gg.done[gg.k] = 'ok'; gg.k++; gg.inp = ''; gg.miss = 0; beep([784, 1047]); }
+        else { gg.miss++; gg.inp = ''; beep([523, 494]); }
+      } else if (gg.inp.length < 10) gg.inp += v;
+      return render();
+    }
     if (act === 'dr-answer' && dr && dr.phase === 'q') {
       if ((dr.cur || dr.probs[dr.i]).type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
       if (!dr.input) return;
       var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
       if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
+      if (!res.ok && !dr.retry && !dr.tries) { // 1回目のまちがいは、ヒントつきでもう1回
+        dr.tries = 1; dr.hint = true; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); return render();
+      }
       if (!dr.retry) dr.ok.push(res.ok); else { dr.rev++; if (res.ok) dr.revOk++; }
       dr.last = res.ok; dr.my = dr.input; dr.msg = res.msg || ''; dr.phase = 'judge';
-      beep(res.ok ? [784, 1047] : [330, 262]);
+      dr.guide = null; beep(res.ok ? [784, 1047] : [440, 392]);
       return render();
     }
     if (act === 'dr-retry' && dr && dr.phase === 'judge') { // とき方を見たあと、同じ形で数字ちがいの問題
-      dr.cur = Drill.similar(dr.cur || dr.probs[dr.i]); dr.retry++;
+      dr.cur = Drill.similar(dr.cur || dr.probs[dr.i]); dr.retry++; dr.tries = 0; dr.guide = null;
       dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0;
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null;
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); if (dr.lvUp) { var lvu = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(lvu) + '<div class="win98"><div class="body"><span style="font-size:17px">特訓でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); } } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
