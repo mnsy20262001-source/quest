@@ -526,3 +526,18 @@ body.focus-mode #tabs { display: none; }
 .dq { font-size: 22px; }
 .dr-judge { font-size: 26px; }
 body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px; box-shadow: none; border-width: 2px; }
+
+/* ごほうびの進み */
+.rw-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; background: linear-gradient(135deg, #2B1A00, #0B1533); color: var(--ink); border: 3px solid var(--gold); box-shadow: 4px 4px 0 #000; }
+.rw-card .pix { font-size: 10px; color: var(--gold); }
+.rw-name { font-size: 21px; font-weight: normal; color: #FFE680; }
+.rw-bar { position: relative; height: 22px; background: #1F2A4D; border: 2px solid #000; }
+.rw-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--gold) 0 10px, #FFD84D 10px 20px); }
+.rw-bar span { position: absolute; right: 6px; top: 1px; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.rw-card b { color: var(--gold); }
+.rw-more { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); border-top: 1px dashed #4A3B10; padding-top: 6px; }
+.rw-card.empty b { color: var(--ink); font-size: 17px; }
+.dr-2nd { font-size: 15px; margin: 4px 0; }
+.memo-open { min-height: 38px; font-size: 14px; }
+.hintbox p { margin: 4px 0; }
+.omakase { padding-top: 18px; }
