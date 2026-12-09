@@ -1303,11 +1303,11 @@
     if (wwait.length) {
       h += '<p style="color:var(--gold)">おねがいが来ています</p>';
       wwait.forEach(function (w) {
-        h += '<div class="item" style="flex-wrap:wrap"><span class="name">' + esc(w.text) + '</span><input id="wl-' + w.id + '" inputmode="numeric" maxlength="3" placeholder="LV" style="width:60px">';
+        h += '<div class="item" style="flex-wrap:wrap"><span class="name">' + esc(w.text) + '</span><input id="wl-' + w.id + '" inputmode="numeric" maxlength="6" placeholder="LV 数字" style="width:84px">';
         h += '<button class="chip on" data-act="wish-ok" data-id="' + w.id + '">OK</button><button class="chip" data-act="wish-no" data-id="' + w.id + '">今回はなし</button></div>';
       });
     }
-    h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="3" placeholder="LV" style="width:70px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
+    h += '<div class="addrow"><input id="f-rlv" inputmode="numeric" maxlength="6" placeholder="LV 数字" style="width:84px"><input id="f-rtx" maxlength="40" placeholder="れい：スパイクを見に行く"></div>';
     h += '<button class="btn" data-act="rw-add">ごほうびを追加</button>';
     S.rewards.slice().sort(function (a, b) { return a.level - b.level; }).forEach(function (r) {
       h += '<div class="item"><span class="pix" style="font-size:9px;color:var(--yellow)">LV' + r.level + '</span><span class="name">' + esc(r.text) + '</span>';
@@ -1924,19 +1924,21 @@
 
   screen.addEventListener('input', function (e) {
     if (e.target.id === 'f-title') form.title = e.target.value;
-    if (e.target.id === 'f-mins') form.mins = e.target.value.replace(/[^0-9]/g, '');
+    if (e.target.id === 'f-mins') form.mins = String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, '');
     if (e.target.id === 'f-bname') bform.name = e.target.value;
     if (e.target.id === 'f-tname') tform.name = e.target.value;
     if (e.target.id === 'f-tdate') tform.date = e.target.value;
     if (e.target.id === 'f-tother') tform.other = e.target.value;
-    if (e.target.dataset.bstart) { var sb = S.books.filter(function (x) { return x.id === e.target.dataset.bstart; })[0]; if (sb) { sb.start = Number(e.target.value); save(); render(); } return; }
-    if (e.target.dataset.tb) { var tb = tform.books[e.target.dataset.tb]; if (tb) tb[e.target.dataset.w] = Number(e.target.value); }
-    if (e.target.dataset.score) { var ts = S.tests.filter(function (x) { return x.id === e.target.dataset.score; })[0]; var sc = e.target.value.replace(/[^0-9]/g, ''); if (ts) { ts.score = sc === '' ? null : Math.min(100, Number(sc)); save(); } }
+    if (e.target.dataset.bstart) { var sb = S.books.filter(function (x) { return x.id === e.target.dataset.bstart; })[0]; if (sb) { sb.start = Number(String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, '')); save(); render(); } return; }
+    if (e.target.dataset.tb) { var tb = tform.books[e.target.dataset.tb]; if (tb) tb[e.target.dataset.w] = Number(String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, '')); }
+    if (e.target.dataset.score) { var ts = S.tests.filter(function (x) { return x.id === e.target.dataset.score; })[0]; var sc = String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, ''); if (ts) { ts.score = sc === '' ? null : Math.min(100, Number(sc)); save(); } }
     if (e.target.id === 'f-btoc') bform.toc = e.target.value;
-    if (e.target.id === 'f-bmins') bform.mins = e.target.value.replace(/[^0-9]/g, '');
+    if (e.target.id === 'f-bmins') bform.mins = String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, '');
   });
 
-  function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function val(id) { var el = document.getElementById(id); return el ? String(el.value).normalize('NFKC').trim() : ''; }
+  function lvVal(id) { var d = val(id).replace(/[^0-9]/g, ''); return d ? parseInt(d, 10) : 0; }
+  function warn(b, msg) { var box = b.closest('.item') || b.parentNode, w = box.querySelector('.warn-msg'); if (!w) { w = document.createElement('p'); w.className = 'warn-msg'; w.style.cssText = 'color:#ff5a6a;width:100%;margin:6px 0 0;font-size:15px'; if (b.closest('.item')) box.appendChild(w); else b.insertAdjacentElement('afterend', w); } w.textContent = msg; }
 
   // リフティングは反応を速くするため、指がふれた瞬間に受けつける
   screen.addEventListener('pointerdown', function (e) {
@@ -2167,7 +2169,7 @@
       b.textContent = '送りました'; document.getElementById('f-msg').value = ''; return;
     }
     if (act === 'wish-add') {
-      var wt = val('f-wish'); if (!wt) return;
+      var wt = val('f-wish'); if (!wt) { warn(b, 'ほしいものを書いてからおしてね'); return; }
       S.wishes = S.wishes || []; S.wishes.push({ id: uid(), text: wt, st: 'wait', date: todayStr() }); save(); beep([660, 880]);
     }
     if (act === 'wish-del') {
@@ -2176,15 +2178,15 @@
     if (act === 'wish-ok' || act === 'wish-no') {
       var ww = (S.wishes || []).filter(function (w) { return w.id === b.dataset.id; })[0]; if (!ww) return;
       if (act === 'wish-ok') {
-        var wlv = parseInt(val('wl-' + ww.id), 10);
-        if (!wlv || wlv <= levelNow()) { var wi = document.getElementById('wl-' + ww.id); if (wi) { wi.placeholder = 'LV' + (levelNow() + 1) + '〜'; wi.value = ''; wi.focus(); } return; }
+        var wlv = lvVal('wl-' + ww.id);
+        if (!wlv || wlv <= levelNow()) { warn(b, !wlv ? 'LVを数字で入れてね（れい：12）' : 'いまLV' + levelNow() + 'なので、LV' + (levelNow() + 1) + '以上にしてね'); return; }
         ww.st = 'ok'; ww.lv = wlv; S.rewards.push({ id: uid(), level: wlv, text: ww.text, wish: ww.id });
       } else ww.st = 'no';
       save();
     }
     if (act === 'rw-add') {
-      var lv = parseInt(val('f-rlv'), 10), rt = val('f-rtx');
-      if (!lv || lv < 1 || !rt) return;
+      var lv = lvVal('f-rlv'), rt = val('f-rtx');
+      if (!lv || lv < 1 || !rt) { warn(b, !lv ? 'LVを数字で入れてね（れい：12）' : 'ごほうびの中身を書いてね'); return; }
       S.rewards.push({ id: uid(), level: lv, text: rt }); save();
     }
     if (act === 'rw-del') {
