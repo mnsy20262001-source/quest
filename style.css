@@ -330,3 +330,11 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 @keyframes shk { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .dk-s { font-size:12px; padding:0; }
 .dq { margin:2px 0 6px; }
+.figbox { background:#0B1F4D; border:2px solid #24407A; margin:0 0 8px; }
+.figbox svg { display:block; width:100%; height:auto; max-height:170px; }
+.figbox text { font-family: "Dot", sans-serif; }
+.figcap { display:block; text-align:right; padding:0 6px 2px; color:#7FB2FF; font-size:11px; }
+.dq.long { font-size:18px; line-height:1.5; }
+.figbox svg { max-height:120px; }
+.scratch-wrap.small #scratch { height:100px; }
+.dr-q .pix { margin:0; }

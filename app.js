@@ -1259,8 +1259,8 @@
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.task ? '　ふくしゅう' : '') + '</span><span class="dr-dots">';
     dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>';
-    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq">' + p.q + '</div>';
-    h += '<div class="scratch-wrap"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
+    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
+    h += '<div class="scratch-wrap' + (p.fig ? ' small' : '') + '"><canvas id="scratch" width="700" height="360" aria-label="計算メモ"></canvas><span class="small scratch-label">計算メモ（指で書ける）</span><button class="scratch-clear" data-act="sc-clear">けす</button></div>';
     var jc = dr.phase === 'judge' ? (dr.ok[dr.i] ? ' ok' : ' ng') : '';
     if (p.type === 'frac') {
       var fr = dr.fr, box = function (k, ph) { return '<button class="frbox' + (dr.phase === 'q' && fr.f === k ? ' on' : '') + '" data-act="frbox" data-v="' + k + '">' + (fr[k] ? esc(fr[k]) : '<span class="small">' + ph + '</span>') + '</button>'; };

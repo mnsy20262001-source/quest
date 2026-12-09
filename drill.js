@@ -37,6 +37,49 @@
     return (n < 0 ? ' − ' : ' + ') + body;
   }
 
+  // ===== 図（SVG）=====  ラベルには data-v に数を入れておき、問題文と合っているか自動で確かめる
+  var FIG = {
+    wrap: function (body, h) { return '<svg class="fig" viewBox="0 0 300 ' + (h || 190) + '" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; },
+    t: function (x, y, v, unit, anchor) { return '<text x="' + x + '" y="' + y + '" data-v="' + v + '" text-anchor="' + (anchor || 'middle') + '" fill="#FFD84D" font-size="15">' + v + unit + '</text>'; },
+    ln: function (x1, y1, x2, y2, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (dash ? '#7FB2FF' : '#F4EDD8') + '" stroke-width="' + (dash ? 2 : 3) + '"' + (dash ? ' stroke-dasharray="6 5"' : '') + '/>'; },
+    poly: function (pts) { return '<polygon points="' + pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') + '" fill="rgba(74,144,226,.18)" stroke="#F4EDD8" stroke-width="3" stroke-linejoin="round"/>'; },
+    sq: function (x, y, dir) { return '<polyline points="' + x + ',' + (y - 10) + ' ' + (x + 10 * dir) + ',' + (y - 10) + ' ' + (x + 10 * dir) + ',' + y + '" fill="none" stroke="#7FB2FF" stroke-width="2"/>'; },
+    fit: function (w, h, maxW, maxH) { var k = Math.min(maxW / w, maxH / h); return [w * k, h * k]; },
+    triangle: function (b, h) {
+      var d = FIG.fit(b, h, 210, 120), W = Math.max(d[0], 160), H = Math.max(d[1], 60), x0 = (300 - W) / 2, y0 = 160, ax = x0 + W * 0.7;
+      return FIG.wrap(FIG.poly([[x0, y0], [x0 + W, y0], [ax, y0 - H]]) + FIG.ln(ax, y0 - H, ax, y0, true) + FIG.sq(ax, y0, -1) + FIG.t(x0 + W / 2, y0 + 22, b, 'cm') + FIG.t(ax - 7, y0 - H * 0.3, h, 'cm', 'end'));
+    },
+    para: function (b, h) {
+      var d = FIG.fit(b, h, 180, 120), W = Math.max(d[0], 110), H = Math.max(d[1], 60), off = 45, x0 = (300 - W - off) / 2, y0 = 160;
+      return FIG.wrap(FIG.poly([[x0, y0], [x0 + W, y0], [x0 + W + off, y0 - H], [x0 + off, y0 - H]]) + FIG.ln(x0 + off, y0 - H, x0 + off, y0, true) + FIG.sq(x0 + off, y0, 1) + FIG.t(x0 + W / 2, y0 + 22, b, 'cm') + FIG.t(x0 + off + 8, y0 - H / 2, h, 'cm', 'start'));
+    },
+    trap: function (u, l, h) {
+      var k = Math.min(210 / l, 120 / h), L = Math.max(l * k, 160), U = Math.max(L * u / l, 50), H = Math.max(h * k, 60), x0 = (300 - L) / 2, y0 = 160, ux = x0 + (L - U) * 0.35, hx = ux + Math.min(U * 0.3, 30);
+      return FIG.wrap(FIG.poly([[x0, y0], [x0 + L, y0], [ux + U, y0 - H], [ux, y0 - H]]) + FIG.ln(hx, y0 - H, hx, y0, true) + FIG.sq(hx, y0, 1) + FIG.t(ux + U / 2, y0 - H - 8, u, 'cm') + FIG.t(x0 + L / 2, y0 + 22, l, 'cm') + FIG.t(hx + 8, y0 - H / 2 + 5, h, 'cm', 'start'));
+    },
+    circle: function (r, isDia) {
+      var cx = 150, cy = 92, R0 = 70;
+      var body = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R0 + '" fill="rgba(74,144,226,.18)" stroke="#F4EDD8" stroke-width="3"/><circle cx="' + cx + '" cy="' + cy + '" r="3" fill="#F4EDD8"/>';
+      if (isDia) body += FIG.ln(cx - R0, cy, cx + R0, cy) + FIG.t(cx, cy - 8, r * 2, 'cm');
+      else body += FIG.ln(cx, cy, cx + R0, cy) + FIG.t(cx + R0 / 2, cy - 8, r, 'cm');
+      return FIG.wrap(body);
+    },
+    cuboid: function (a, b, c) { // a=たて(おく行き) b=横 c=高さ
+      var k = Math.min(170 / b, 100 / c), W = Math.max(b * k, 90), H = Math.max(c * k, 50), D = Math.max(Math.min(a * k * 0.5, 60), 25), x0 = 50, y0 = 170;
+      var f = [[x0, y0], [x0 + W, y0], [x0 + W, y0 - H], [x0, y0 - H]], dx = D, dy = -D * 0.7;
+      var body = FIG.poly(f) + FIG.poly([[x0, y0 - H], [x0 + W, y0 - H], [x0 + W + dx, y0 - H + dy], [x0 + dx, y0 - H + dy]]) + FIG.poly([[x0 + W, y0], [x0 + W + dx, y0 + dy], [x0 + W + dx, y0 - H + dy], [x0 + W, y0 - H]]);
+      body += FIG.t(x0 + W / 2, y0 + 18, b, 'cm') + FIG.t(x0 - 6, y0 - H / 2, c, 'cm', 'end') + FIG.t(x0 + W + dx / 2 + 8, y0 + dy / 2 + 12, a, 'cm', 'start');
+      return FIG.wrap(body, 200);
+    },
+    cylinder: function (r, h) {
+      var k = Math.min(70 / r, 110 / h), R0 = Math.max(Math.min(r * k, 75), 40), H = Math.max(Math.min(h * k, 105), 55), cx = 150, ry = R0 * 0.3, top = ry + 26;
+      var body = '<path d="M' + (cx - R0) + ',' + top + ' L' + (cx - R0) + ',' + (top + H) + ' A' + R0 + ',' + ry + ' 0 0 0 ' + (cx + R0) + ',' + (top + H) + ' L' + (cx + R0) + ',' + top + '" fill="rgba(74,144,226,.18)" stroke="#F4EDD8" stroke-width="3"/>';
+      body += '<ellipse cx="' + cx + '" cy="' + top + '" rx="' + R0 + '" ry="' + ry + '" fill="rgba(74,144,226,.3)" stroke="#F4EDD8" stroke-width="3"/><circle cx="' + cx + '" cy="' + top + '" r="3" fill="#F4EDD8"/>';
+      body += FIG.ln(cx, top, cx + R0, top) + FIG.t(cx + R0 / 2, top - ry - 6, r, 'cm') + FIG.ln(cx + R0 + 14, top, cx + R0 + 14, top + H, true) + FIG.t(cx + R0 + 20, top + H / 2, h, 'cm', 'start');
+      return FIG.wrap(body, 190);
+    }
+  };
+
   var G = {};
 
   // ===== 小学校 =====
@@ -109,21 +152,21 @@
   } };
   G.circle = { name: '円周・円の面積', grade: '小5〜6', type: 'num', gen: function () {
     var r = R(2, 10), v = pick([1, 2]);
-    if (v === 1) { var area = r * r * 314; return { q: '半径' + r + 'cmの円の面積は何cm²？（円周率は3.14）', a: dec(area, 2), unit: 'cm²', steps: ['<b>円の面積 = 半径 × 半径 × 3.14</b>', r + ' × ' + r + ' × 3.14 = ' + (r * r) + ' × 3.14 = ' + D(area, 2)], p: { k: 'c1', r: r } }; }
+    if (v === 1) { var area = r * r * 314; return { fig: FIG.circle(r, false), q: '半径' + r + 'cmの円の面積は何cm²？（円周率は3.14）', a: dec(area, 2), unit: 'cm²', steps: ['<b>円の面積 = 半径 × 半径 × 3.14</b>', r + ' × ' + r + ' × 3.14 = ' + (r * r) + ' × 3.14 = ' + D(area, 2)], p: { k: 'c1', r: r } }; }
     var dia = r * 2, len = dia * 314;
-    return { q: '直径' + dia + 'cmの円の円周は何cm？（円周率は3.14）', a: dec(len, 2), unit: 'cm', steps: ['<b>円周 = 直径 × 3.14</b>', dia + ' × 3.14 = ' + D(len, 2)], p: { k: 'c2', d: dia } };
+    return { fig: FIG.circle(r, true), q: '直径' + dia + 'cmの円の円周は何cm？（円周率は3.14）', a: dec(len, 2), unit: 'cm', steps: ['<b>円周 = 直径 × 3.14</b>', dia + ' × 3.14 = ' + D(len, 2)], p: { k: 'c2', d: dia } };
   } };
   G.area = { name: '三角形・四角形の面積', grade: '小5', type: 'num', gen: function () {
     var v = pick([1, 2, 3]);
-    if (v === 1) { var b = R(3, 20), h = R(2, 15); if (b * h % 2) return null; return { q: '底辺' + b + 'cm、高さ' + h + 'cmの三角形の面積は何cm²？', a: String(b * h / 2), unit: 'cm²', steps: ['<b>三角形の面積 = 底辺 × 高さ ÷ 2</b>', b + ' × ' + h + ' ÷ 2 = ' + (b * h / 2)], p: { k: 'a1', b: b, h: h } }; }
-    if (v === 2) { var b2 = R(3, 20), h2 = R(2, 15); return { q: '底辺' + b2 + 'cm、高さ' + h2 + 'cmの平行四辺形の面積は何cm²？', a: String(b2 * h2), unit: 'cm²', steps: ['<b>平行四辺形の面積 = 底辺 × 高さ</b>', b2 + ' × ' + h2 + ' = ' + (b2 * h2)], p: { k: 'a2', b: b2, h: h2 } }; }
+    if (v === 1) { var b = R(3, 20), h = R(2, 15); if (b * h % 2) return null; return { fig: FIG.triangle(b, h), q: '底辺' + b + 'cm、高さ' + h + 'cmの三角形の面積は何cm²？', a: String(b * h / 2), unit: 'cm²', steps: ['<b>三角形の面積 = 底辺 × 高さ ÷ 2</b>', b + ' × ' + h + ' ÷ 2 = ' + (b * h / 2)], p: { k: 'a1', b: b, h: h } }; }
+    if (v === 2) { var b2 = R(3, 20), h2 = R(2, 15); return { fig: FIG.para(b2, h2), q: '底辺' + b2 + 'cm、高さ' + h2 + 'cmの平行四辺形の面積は何cm²？', a: String(b2 * h2), unit: 'cm²', steps: ['<b>平行四辺形の面積 = 底辺 × 高さ</b>', b2 + ' × ' + h2 + ' = ' + (b2 * h2)], p: { k: 'a2', b: b2, h: h2 } }; }
     var u = R(2, 12), l = R(3, 16), h3 = R(2, 12); if (u >= l || (u + l) * h3 % 2) return null;
-    return { q: '上底' + u + 'cm、下底' + l + 'cm、高さ' + h3 + 'cmの台形の面積は何cm²？', a: String((u + l) * h3 / 2), unit: 'cm²', steps: ['<b>台形の面積 = (上底 + 下底) × 高さ ÷ 2</b>', '(' + u + ' + ' + l + ') × ' + h3 + ' ÷ 2 = ' + (u + l) + ' × ' + h3 + ' ÷ 2 = ' + ((u + l) * h3 / 2)], p: { k: 'a3', u: u, l: l, h: h3 } };
+    return { fig: FIG.trap(u, l, h3), q: '上底' + u + 'cm、下底' + l + 'cm、高さ' + h3 + 'cmの台形の面積は何cm²？', a: String((u + l) * h3 / 2), unit: 'cm²', steps: ['<b>台形の面積 = (上底 + 下底) × 高さ ÷ 2</b>', '(' + u + ' + ' + l + ') × ' + h3 + ' ÷ 2 = ' + (u + l) + ' × ' + h3 + ' ÷ 2 = ' + ((u + l) * h3 / 2)], p: { k: 'a3', u: u, l: l, h: h3 } };
   } };
   G.volume = { name: '体積', grade: '小5〜6', type: 'num', gen: function () {
-    if (Math.random() < 0.5) { var a = R(2, 12), b = R(2, 12), c = R(2, 12); return { q: 'たて' + a + 'cm、横' + b + 'cm、高さ' + c + 'cmの直方体の体積は何cm³？', a: String(a * b * c), unit: 'cm³', steps: ['<b>直方体の体積 = たて × 横 × 高さ</b>', a + ' × ' + b + ' × ' + c + ' = ' + (a * b * c)], p: { k: 'v1', a: a, b: b, c: c } }; }
+    if (Math.random() < 0.5) { var a = R(2, 12), b = R(2, 12), c = R(2, 12); return { fig: FIG.cuboid(a, b, c), q: 'たて' + a + 'cm、横' + b + 'cm、高さ' + c + 'cmの直方体の体積は何cm³？', a: String(a * b * c), unit: 'cm³', steps: ['<b>直方体の体積 = たて × 横 × 高さ</b>', a + ' × ' + b + ' × ' + c + ' = ' + (a * b * c)], p: { k: 'v1', a: a, b: b, c: c } }; }
     var r = R(1, 6), h = R(2, 10), v = r * r * h * 314;
-    return { q: '底面の半径' + r + 'cm、高さ' + h + 'cmの円柱の体積は何cm³？（円周率は3.14）', a: dec(v, 2), unit: 'cm³', steps: ['<b>柱の体積 = 底面積 × 高さ</b>', '底面積 = ' + r + ' × ' + r + ' × 3.14 = ' + D(r * r * 314, 2), D(r * r * 314, 2) + ' × ' + h + ' = ' + D(v, 2)], p: { k: 'v2', r: r, h: h } };
+    return { fig: FIG.cylinder(r, h), q: '底面の半径' + r + 'cm、高さ' + h + 'cmの円柱の体積は何cm³？（円周率は3.14）', a: dec(v, 2), unit: 'cm³', steps: ['<b>柱の体積 = 底面積 × 高さ</b>', '底面積 = ' + r + ' × ' + r + ' × 3.14 = ' + D(r * r * 314, 2), D(r * r * 314, 2) + ' × ' + h + ' = ' + D(v, 2)], p: { k: 'v2', r: r, h: h } };
   } };
   G.lcm_gcd = { name: '倍数と約数', grade: '小5', type: 'num', gen: function () {
     var a = R(4, 30), b = R(4, 30); if (a === b) return null;
