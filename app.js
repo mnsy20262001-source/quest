@@ -258,7 +258,34 @@
   function todays() {
     var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t, rv.map(function (k) { return k.title; }));
     var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
-    return rv.concat(tq, bq, plannedOn(t), extrasOn(t)); // ふくしゅう・テスト対策がいちばん上、おかわりは最後
+    return rv.concat(tq, bq, dailyDrillOn(t, bq), plannedOn(t), extrasOn(t)); // ふくしゅう・テスト対策がいちばん上、おかわりは最後
+  }
+  // きょうの5問：勉強する日に1つ、アプリの問題5問のクエスト。
+  // えらび方：今日の教材の単元 → ドリルでにがてだった種類（古い順）→ まだやっていない種類 → いちばん前にやった種類
+  // その日の最初に決めたら、1日の中では変わらない（S.days[日].dq に覚える）
+  function dailyDrillOn(t, bq) {
+    if (!window.Drill || S.dailyDrill === false) return [];
+    if (S.plan && S.plan.days.length && S.plan.days.indexOf(parse(t).getDay()) < 0) return [];
+    var r = S.days[t];
+    if (!r || !r.dq) {
+      var pick = null, why = '';
+      (bq || []).forEach(function (k) { if (pick || k.review) return; var ids = Drill.skillsFor(k.title); if (ids.length) { pick = ids; why = 'book'; } });
+      var pool = S.mode === 'junior' ? Drill.GROUPS[1].ids.concat(Drill.GROUPS[0].ids) : Drill.GROUPS[0].ids;
+      var st = S.drill || {};
+      if (!pick) {
+        var weak = pool.filter(function (id) { var x = st[id]; return x && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && x.date < t; })
+          .sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; });
+        if (weak.length) { pick = [weak[0]]; why = 'weak'; }
+      }
+      if (!pick) {
+        var fresh = pool.filter(function (id) { return !st[id]; });
+        if (fresh.length) { pick = [fresh[0]]; why = 'new'; }
+        else { pick = [pool.slice().sort(function (a, b) { return st[a].date < st[b].date ? -1 : st[a].date > st[b].date ? 1 : 0; })[0]]; why = 'again'; }
+      }
+      r = dayRec(t); r.dq = { ids: pick, why: why }; save();
+    }
+    var names = r.dq.ids.map(function (id) { return Drill.name(id); }).join('・');
+    return [{ id: 'dq-' + t, title: 'きょうの5問：' + names, cat: 'homework', stat: 'smart', mins: 10, daily: true, ids: r.dq.ids, dqWhy: r.dq.why }];
   }
   // おかわり：その日の分を全部クリアしたら、教材の次の項目を前倒しでできる（S.days[日].extras に教材idをためる）
   function extrasOn(date) {
@@ -358,7 +385,7 @@
       if (before && date >= before) return; // before より前の日だけ数える
       var dn = S.days[date].done;
       Object.keys(dn).forEach(function (id) {
-        var r = dn[id]; if (!r.res || !r.title) return;
+        var r = dn[id]; if (!r.res || !r.title || r.daily) return;
         if (!map[r.title]) { map[r.title] = []; order.push(r.title); }
         map[r.title].push({ date: date, res: r.res, why: r.why || '', probs: r.probs || null, cat: r.cat, stat: r.stat, book: r.book });
       });
@@ -500,8 +527,8 @@
         var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.daily ? 'ドリル' : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
+        h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? 'アプリの問題5問　' + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
@@ -513,7 +540,7 @@
       h += '</section>';
     }
     var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
-    h += '<button class="pkbar drillbar" data-act="drill"><span class="pix" style="font-size:12px">MATH DRILL</span><span class="small">アプリの問題で練習</span></button>';
+    h += '<button class="pkbar drillbar" data-act="drill"><span class="pix" style="font-size:12px">MATH DRILL</span><span class="small">じゆう練習（好きな種類をえらべる）</span></button>';
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
     h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
     return h;
@@ -958,6 +985,9 @@
       h += '<div class="field">おかわり（全部クリアしたあと、前倒しでできる数）<div class="chips">';
       [[0, 'なし'], [1, '1つ'], [2, '2つ'], [99, '上限なし']].forEach(function (o) { h += '<button class="chip' + ((S.extraMax == null ? 1 : S.extraMax) === o[0] ? ' on' : '') + '" data-act="extra-max" data-v="' + o[0] + '">' + o[1] + '</button>'; });
       h += '</div></div>';
+      h += '<div class="field">きょうの5問（勉強する日に、アプリの問題5問をクエストに出す）<div class="chips">';
+      [[true, '出す'], [false, '出さない']].forEach(function (o) { h += '<button class="chip' + ((S.dailyDrill !== false) === o[0] ? ' on' : '') + '" data-act="daily-drill" data-v="' + (o[0] ? 1 : 0) + '">' + o[1] + '</button>'; });
+      h += '</div></div>';
       h += '<div class="field">勉強する曜日<div class="chips">';
       DOW.forEach(function (w, i) { h += '<button class="chip' + (S.plan.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="plan-dow" data-v="' + i + '">' + w + '</button>'; });
       h += '</div></div>';
@@ -1211,9 +1241,11 @@
     if (!k) return;
     // ふくしゅうで、アプリが問題を作れる単元なら、まずアプリの問題を解く
     if (!opts && k.review && window.Drill && Drill.skillsFor(k.title).length) { startDrill(Drill.skillsFor(k.title), k); return; }
+    if (!opts && k.daily) { startDrill(k.ids, k); return; }
     r.done[id] = { title: k.title, cat: k.cat, stat: k.stat, mins: Number(k.mins) || 0 };
     if (opts) { r.done[id].res = opts.res; r.done[id].drill = opts.score; }
     if (k.review) r.done[id].review = true;
+    if (k.daily) r.done[id].daily = true;
     if (k.test) r.done[id].test = true;
     if (k.book && !k.review) r.done[id].book = k.book; // ふくしゅうは教材の進みに数えない
     var list = todays();
@@ -1481,6 +1513,7 @@
       var er = dayRec(todayStr()); er.extras = er.extras || []; er.extras.push(v); save(); beep([660, 880, 1320]);
     }
     if (act === 'extra-max') { S.extraMax = Number(v); save(); }
+    if (act === 'daily-drill') { S.dailyDrill = v === '1'; save(); }
     if (act === 'plan-set') { setupPlan(); save(); beep([523, 659, 784, 1047]); }
     if (act === 'plan-dow') {
       var pdi = Number(v), pdp = S.plan.days.indexOf(pdi);
