@@ -92,7 +92,8 @@
       books: [],                           // 教材（目次から登録）：{ id, name, units:[...], days:[曜日], mins }
       tests: [],                           // 定期テスト：{ id, name, date, items:[タイトル], score }（中学から）
       plan: null,                          // 勉強プラン：{ end:'卒業の日', days:[曜日] }
-      mode: 'elementary'                   // 小学生モード（勉強プラン）／中学生モード junior（定期テストも使う）
+      mode: 'elementary',                  // 小学生モード（勉強プラン）／中学生モード junior（定期テストも使う）
+      extraMax: 1                          // おかわり：全部クリアしたあと前倒しでできる数（0=なし、99=上限なし）
     };
   }
   function migrate(d) {
@@ -256,7 +257,31 @@
   function todays() {
     var t = todayStr(), rv = reviewsOn(t), bq = booksOn(t, rv.map(function (k) { return k.title; }));
     var tq = testQuestsOn(t, rv.concat(bq).map(function (k) { return k.title; })); // 同じ内容が2回出ないように
-    return rv.concat(tq, bq, plannedOn(t)); // ふくしゅう・テスト対策がいちばん上
+    return rv.concat(tq, bq, plannedOn(t), extrasOn(t)); // ふくしゅう・テスト対策がいちばん上、おかわりは最後
+  }
+  // おかわり：その日の分を全部クリアしたら、教材の次の項目を前倒しでできる（S.days[日].extras に教材idをためる）
+  function extrasOn(date) {
+    var r = S.days[date], out = [], cnt = {};
+    if (!r || !r.extras) return out;
+    r.extras.forEach(function (bid) {
+      var bk = (S.books || []).filter(function (b) { return b.id === bid; })[0]; if (!bk) return;
+      var base = bookPos(bk, date), dow = parse(date).getDay();
+      if (!bk.days.length || bk.days.indexOf(dow) >= 0) base += 1; // 今日の分のつぎから
+      var i = base + (cnt[bid] || 0); cnt[bid] = (cnt[bid] || 0) + 1;
+      var len = bk.units.length, u = i % len;
+      out.push({ id: 'bx-' + bk.id + '-' + i, title: bk.name + '：' + bk.units[u], cat: 'homework', stat: 'smart', mins: bk.mins || 0, book: bk.id, unit: u + 1, of: len, round: Math.floor(i / len) + 1, extra2: true });
+    });
+    return out;
+  }
+  function extrasLeft() {
+    var r = S.days[todayStr()], used = r && r.extras ? r.extras.length : 0;
+    return Math.max(0, (S.extraMax == null ? 1 : S.extraMax) - used);
+  }
+  function nextUnitTitle(bk) {
+    var t = todayStr(), r = S.days[t], n = (r && r.extras ? r.extras.filter(function (x) { return x === bk.id; }).length : 0);
+    var i = bookPos(bk, t) + n, dow = parse(t).getDay();
+    if (!bk.days.length || bk.days.indexOf(dow) >= 0) i += 1;
+    return bk.units[i % bk.units.length];
   }
   function nextTest() {
     var t = todayStr();
@@ -472,11 +497,17 @@
         var isDone = done.indexOf(k.id) >= 0, c = CATS[k.cat] || CATS.task, s = STATS[k.stat] || STATS.focus;
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="background:' + c.color + ';color:' + c.fg + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
-        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.test ? 'テスト' : c.label) + '</span>';
+        h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
         h += '<span class="name">' + esc(k.title) + '<span class="sub">' + (k.review ? (k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end">' + (isDone ? 'CLEAR' : 'START') + '</span></button>';
       });
       h += '</div>';
+    }
+    if (list.length && doneCount === list.length && (S.books || []).length && extrasLeft() > 0) {
+      h += '<section class="extra"><div class="row"><span class="pix" style="font-size:11px;color:var(--gold)">BONUS STAGE</span><span class="small">おかわり あと' + (S.extraMax >= 99 ? '∞' : extrasLeft()) + 'こ</span></div>';
+      h += '<p class="small" style="margin:4px 0 8px">今日の分はぜんぶクリア！ もっとやりたいなら、つぎの項目を先にやれるよ</p>';
+      S.books.forEach(function (bk) { h += '<button class="btn sub" data-act="extra" data-v="' + bk.id + '">' + esc(bk.name) + '：' + esc(nextUnitTitle(bk)) + '</button>'; });
+      h += '</section>';
     }
     var kl = kicksLeft(), ll = liftsLeft(), any = kl || ll;
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
@@ -917,6 +948,9 @@
       });
       h += '<button class="btn sub" data-act="jump" data-v="pm-books">参考書がふえたら：教材を追加</button>';
       h += '<p class="note"><b>にがての定期ふくしゅう</b>：「むずかしい」「できなかった」の項目は、次の日・3日後・7日後・そのあとは毎週出ます。バッチリになったら1週間後にもう一度チェックして、2回つづけてバッチリで卒業です。1周目がおわった教材は、にがてを先に出してから2周目に入ります。</p>';
+      h += '<div class="field">おかわり（全部クリアしたあと、前倒しでできる数）<div class="chips">';
+      [[0, 'なし'], [1, '1つ'], [2, '2つ'], [99, '上限なし']].forEach(function (o) { h += '<button class="chip' + ((S.extraMax == null ? 1 : S.extraMax) === o[0] ? ' on' : '') + '" data-act="extra-max" data-v="' + o[0] + '">' + o[1] + '</button>'; });
+      h += '</div></div>';
       h += '<div class="field">勉強する曜日<div class="chips">';
       DOW.forEach(function (w, i) { h += '<button class="chip' + (S.plan.days.indexOf(i) >= 0 ? ' on' : '') + '" data-act="plan-dow" data-v="' + i + '">' + w + '</button>'; });
       h += '</div></div>';
@@ -1255,6 +1289,11 @@
       S.tasks.push({ id: uid(), title: title, cat: form.cat, stat: form.stat, mins: Number(form.mins) || 0, repeat: form.repeat, days: form.days.slice(), date: form.repeat === 'once' ? todayStr() : '' });
       save(); form.title = ''; form.mins = ''; form.days = [];
     }
+    if (act === 'extra') {
+      if (extrasLeft() <= 0) return;
+      var er = dayRec(todayStr()); er.extras = er.extras || []; er.extras.push(v); save(); beep([660, 880, 1320]);
+    }
+    if (act === 'extra-max') { S.extraMax = Number(v); save(); }
     if (act === 'plan-set') { setupPlan(); save(); beep([523, 659, 784, 1047]); }
     if (act === 'plan-dow') {
       var pdi = Number(v), pdp = S.plan.days.indexOf(pdi);
