@@ -1521,8 +1521,9 @@
   var dr = null; // { ids, probs, i, input, ok:[], phase:'q'|'judge'|'end', steps, hint, task }
   var DR_N = 5;
   window.__drill = function () { return dr; }; // 動作確認用
-  function startDrill(ids, task) {
-    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0 };
+  function startDrill(ids, task, ext) {
+    dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, ext: !!ext };
+    if (ids.length === 1 && !task && !ext && !lessonSeen(ids[0])) openLesson(ids[0], true);
     goTab('drillplay');
   }
   // ===== r3：算数の「試合」 =====
@@ -1559,16 +1560,18 @@
     return rows;
   }
   function myRank() { var t = table(); for (var i = 0; i < t.length; i++) if (t[i].me) return i + 1; return 8; }
-  function startMatch(target, task) {
+  function startMatch(target, task, ext) {
     var dst = S.drill || {}, st = dst[target], fresh = !st, weak = st && st.last && st.last.length && st.last[st.last.length - 1] <= 3;
     var w = warmIds([target]), kinds, ids;
-    if (fresh) { kinds = ['warm', 'demo', 'guided', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
+    if (ext) { kinds = ['solo', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
+    else if (fresh) { kinds = ['warm', 'demo', 'guided', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
     else if (weak) { kinds = ['warm', 'guided', 'solo', 'solo', 'warm']; ids = [w[0], target, target, target, w[1] || w[0]]; }
     else { kinds = ['warm', 'solo', 'solo', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
     var probs = [], seen = {};
     ids.forEach(function (id) { var q; for (var i = 0; i < 30; i++) { q = Drill.make(id); if (!seen[q.q]) break; } seen[q.q] = 1; probs.push(q); });
     var opp = '', oppAt = []; // 特訓（自主練）なので相手はいない
-    dr = { mode: 'match', ids: [target], target: target, kinds: kinds, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'pre', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0, opp: opp, oppAt: oppAt, fresh: fresh };
+    dr = { mode: 'match', ids: [target], target: target, kinds: kinds, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'pre', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0, opp: opp, oppAt: oppAt, fresh: fresh, ext: !!ext };
+    if (!lessonSeen(target) && !ext) openLesson(target, true);
     goTab('drillplay');
   }
   function goals() { return dr.ok.filter(function (x) { return x === true; }).length; }
@@ -1581,10 +1584,12 @@
   function preHTML() {
     if (dr.league) return leaguePreHTML();
     var use = USE[dr.target] || '';
-    var h = '<section class="kickoff"><p class="pix ko-t">TRAINING</p><p class="small">算数の特訓（自主練）</p>';
+    var h = '<section class="kickoff"><p class="pix ko-t">' + (dr.ext ? 'EXTRA TIME' : 'TRAINING') + '</p><p class="small">算数の特訓（自主練）</p>';
     h += '<div class="ko-theme"><span class="small">きょうのテーマ</span><b>' + esc(Drill.name(dr.target)) + '</b>' + (use ? '<span class="ko-use">こんな時に使える：' + esc(use) + '</span>' : '') + '</div>';
-    h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
-    return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">特訓スタート ▶</button></div>';
+    if (dr.ext) h += '<ul class="ko-rules"><li><b>延長戦</b>：同じ単元をもう5問。ヒントも授業も使えるよ</li></ul></section>';
+    else h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
+    if (window.Lessons && Lessons.has(dr.target)) h += '<button class="ls-open-btn" data-act="ls-open" data-v="' + dr.target + '">📖 授業（MTG）を' + (lessonSeen(dr.target) ? 'もう一度見る' : '見る') + '</button>';
+    return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">' + (dr.ext ? '延長戦スタート ▶' : '特訓スタート ▶') + '</button></div>';
   }
   function scoreHTML() {
     var mins = ['15', '30', '45', '60', '75'];
@@ -2029,7 +2034,7 @@
     if (!dr.task) h += '<p class="small" style="text-align:center;color:var(--gold)">うまくなったら「試合」で力だめし！ 勝つと +3 EXP</p>';
     h += '</section><div class="dr-dock">';
     if (dr.task) h += '<button class="btn big" data-act="dr-finish">クエストクリア！</button>';
-    else h += '<button class="btn big" data-act="l-start" data-v="math">算数の試合に出る ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="m-again">もう1回特訓</button><button class="btn sub" data-act="drill">特訓メニュー</button></div>';
+    else h += '<button class="btn big ext-btn" data-act="m-ext">延長戦：同じ単元をもう5問 ▶</button><div class="dr-act" style="margin-top:8px;grid-template-columns:1fr 1fr 1fr"><button class="btn sub" data-act="l-start" data-v="math">試合に出る</button><button class="btn sub" data-act="m-again">ほかの単元</button><button class="btn sub" data-act="drill">メニュー</button></div>';
     return h + '</div>';
   }
 
@@ -2042,6 +2047,7 @@
   }
   function drillHTML() {
     if (!dr) return drillMenuHTML();
+    if (dr.lesson) return lessonHTML();
     var h = '';
     if (dr.phase === 'end' && dr.mode === 'test') return jtEndHTML();
     if (dr.mode === 'match' && dr.phase === 'pre') return preHTML();
@@ -2060,7 +2066,7 @@
       }
       h += '</section><div class="dr-dock">';
       if (dr.task) h += '<button class="btn big" data-act="dr-finish">クエストクリア！</button>';
-      else h += '<button class="btn big" data-act="dr-omakase">つぎの特訓（おまかせ）▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="drill">メニュー</button><button class="btn sub" data-act="dr-again">同じ種類をもう一度</button></div>';
+      else h += '<button class="btn big" data-act="dr-omakase">つぎの特訓（おまかせ）▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="drill">メニュー</button><button class="btn sub" data-act="dr-ext">延長戦：もう5問</button></div>';
       return h + '</div>';
     }
     var p = dr.cur || dr.probs[dr.i];
@@ -2075,19 +2081,20 @@
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
-    if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう') + '</p>';
-    if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント（考え方）</p><p>' + p.hint + '</p></div>';
+    if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">' + (dr.diag ? dr.diag : 'おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう')) + '</p>';
+    if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p><p>' + p.hint + '</p>' + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + hint2(p) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
     if (p.type === 'choice') {
       h += '<div class="choices">';
       p.choices.forEach(function (c, ci) {
         var cls = 'chc';
-        var off = dr.phase === 'q' && dr.tries && c === dr.wrong1;
+        var off = dr.phase === 'q' && ((dr.tries && c === dr.wrong1) || (dr.hint2 && dr.elim && dr.elim.indexOf(c) >= 0));
         if (dr.phase === 'judge') cls += c === p.a ? ' right' : c === dr.my ? ' wrong' : ' dim';
         else if (off) cls += ' wrong';
         h += '<button class="' + cls + '" data-act="dc" data-v="' + ci + '"' + (dr.phase === 'judge' || off ? ' disabled' : '') + '>' + (off ? '✕ ' : '') + esc(c) + '</button>';
       });
       h += '</div>';
     }
+    if (dr.phase === 'q' && !dr.league && dr.mode !== 'test' && window.Lessons && Lessons.has(p.id)) h += '<button class="ls-mini" data-act="ls-open" data-v="' + p.id + '">📖 授業</button>';
     if (dr.phase === 'q' && p.type !== 'choice' && !dr.league) h += '<button class="memo-open" data-act="memo">✎ 計算メモ（大きな画面で書く）' + (dr.strokes.length ? '　書いたメモあり' : '') + '</button>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
     var noBox = dr.mode === 'match' && dr.phase === 'judge' && !dr.last && !dr.my && !dr.retry;
@@ -2104,7 +2111,7 @@
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
       if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
-      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.league ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint ? '<button class="btn sub" data-act="dr-help">わからない</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
+      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.league ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint2 ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint ? '<button class="btn sub" data-act="dr-hint2">ヒント2</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
       else {
         h += '<div class="dr-dock">' + (p.type === 'frac' ? frHTML : '') + (p.type !== 'frac' ? '<div class="dans dock-ans">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>' : '') + '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
@@ -2126,6 +2133,74 @@
     }
     return h;
   }
+  // ヒント2：とき方の最初の一歩（答えの数が出てくる行は見せない）
+  function plainStep(st) { return st.replace(/<span class="fr"><b>(\d+)<\/b><b>(\d+)<\/b><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/−/g, '-'); }
+  function hasAns(st, p) {
+    var t = plainStep(st), a = String(p.a).replace(/−/g, '-'), re = new RegExp('(^|[^\\d./])' + a.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\d.]|/\\d)');
+    if (re.test(t)) return true;
+    if (p.type === 'frac') { var q = a.split('/'), n = Number(q[0]), d = Number(q[1] || 1), m, r2 = /(-?\d+)\/(\d+)/g; while ((m = r2.exec(t))) if (Number(m[1]) * d === n * Number(m[2])) return true; }
+    return false;
+  }
+  function hint2(p) {
+    var out = [];
+    var hp = plainStep(p.hint || '').replace(/\s/g, '');
+    for (var j = 0; j < p.steps.length - 1 && out.length < 2; j++) { if (hasAns(p.steps[j], p)) break; if (hp.indexOf(plainStep(p.steps[j]).replace(/\s/g, '').replace(/。$/, '')) >= 0) continue; out.push(p.steps[j]); }
+    if (!out.length) return '<p>' + (p.type === 'frac' ? '分子と分母を、それぞれ順番に計算してみよう。' : '式を書いて、ひとつずつ計算しよう。計算メモを使ってもOK。') + '</p>';
+    return out.map(function (x) { return '<p>' + x + '</p>'; }).join('');
+  }
+  window.__hint2 = function (p) { return hint2(p); }; // 確認用
+
+  // ===== 授業（MTG）=====
+  function lessonSeen(id) { return !!(S.lessons && S.lessons[id]); }
+  function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; return true; }
+  function lessonHTML() {
+    var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
+    var h = '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
+    for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
+    h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.h) + '</p>';
+    var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
+    if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + sl.b + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
+    else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + sl.b + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
+    else if (sl.t === 'ex') {
+      h += '<div class="ls-exq">' + sl.q + '</div><ol class="ls-steps">';
+      for (var k = 0; k < ls.rev && k < sl.s.length; k++) h += '<li class="' + (k === ls.rev - 1 ? 'new' : '') + '">' + sl.s[k] + '</li>';
+      h += '</ol>';
+      if (ls.rev < sl.s.length) { canNext = true; nextLab = ls.rev ? 'つぎの1行 ▼' : 'とき方を見る ▼'; nextAct = 'ls-rev'; }
+    } else if (sl.t === 'q') {
+      h += '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
+      sl.o.forEach(function (o, j) { var wrong = ls.pick.indexOf(j) >= 0 && j !== sl.a, right = ls.ok && j === sl.a; h += '<button class="ls-opt' + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '" data-act="ls-pick" data-v="' + j + '"' + (ls.ok || wrong ? ' disabled' : '') + '>' + o + '</button>'; });
+      h += '</div>';
+      if (ls.ok) h += '<p class="ls-why"><b>○ せいかい！</b> ' + sl.why + '</p>';
+      else if (ls.pick.length) h += '<p class="ls-why ng">おしい！ もう1回えらんでみよう</p>';
+      canNext = ls.ok;
+    } else if (sl.t === 'trap') {
+      h += '<div class="ls-ng"><b>✕</b> ' + sl.ng + '</div><div class="ls-ok"><b>○</b> ' + sl.ok + '</div>' + (sl.b ? '<p class="ls-b">' + sl.b + '</p>' : '');
+    } else if (sl.t === 'cards') {
+      if (!ls.cards) { ls.cards = []; var seen = {}; for (var c = 0; ls.cards.length < (sl.n || 5) && c < 60; c++) { var pq = Drill.make(ls.id); if (!seen[pq.q]) { seen[pq.q] = 1; ls.cards.push(pq); } } }
+      var cd = ls.cards[ls.card];
+      h += '<p class="small" style="text-align:center">カード ' + (ls.card + 1) + ' / ' + ls.cards.length + '</p><div class="ls-flash"><div class="ls-exq">' + cd.q + '</div>';
+      if (ls.flip) h += '<p class="ls-ans">' + (cd.type === 'choice' ? esc(cd.a) : ansHTML(cd)) + (cd.unit ? ' ' + cd.unit : '') + '</p><p class="ls-b small">' + (cd.steps[0] || '') + '</p>';
+      h += '</div>';
+      if (!ls.flip) { nextLab = '答えを見る'; nextAct = 'ls-flip'; }
+      else if (ls.card + 1 < ls.cards.length) { nextLab = 'つぎのカード ▶'; nextAct = 'ls-card'; }
+    }
+    h += '</div></section><div class="dr-dock"><button class="btn big" data-act="' + nextAct + '"' + (canNext ? '' : ' disabled') + '>' + nextLab + '</button>';
+    h += '<div class="dr-act" style="margin-top:8px">' + (ls.i ? '<button class="btn sub" data-act="ls-back">もどる</button>' : '') + '<button class="btn sub" data-act="ls-end">' + (ls.auto ? 'とばして練習へ' : '授業をとじる') + '</button></div></div>';
+    return h;
+  }
+  function lessonAct(act, v) {
+    var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i];
+    if (act === 'ls-rev') { ls.rev++; beep([660]); }
+    else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cards = null; beep([523]); }
+    else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cards = null; }
+    else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }
+    else if (act === 'ls-flip') { ls.flip = true; beep([660]); }
+    else if (act === 'ls-card') { ls.card++; ls.flip = false; }
+    else if (act === 'ls-end') { S.lessons = S.lessons || {}; if (ls.i === def.slides.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; }
+    render(); screen.scrollTop = 0;
+  }
+  window.__lesson = function () { return dr && dr.lesson ? { id: dr.lesson.id, i: dr.lesson.i, n: Lessons.L[dr.lesson.id].slides.length, t: Lessons.L[dr.lesson.id].slides[dr.lesson.i].t } : null; }; // 確認用
+
   // まちがえたら「いっしょにとく」：とき方を1行ずつ出し、計算の行は答えの数を自分で入れる
   function blankOf(st) {
     var m = /^([\s\S]*=\s*)(−?\d+(?:\.\d+)?)([^<=]*)$/.exec(st);
@@ -2155,6 +2230,7 @@
     if (g.demo) return h + '<p style="text-align:center">答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p><div class="dr-dock"><button class="btn big" data-act="dr-next">わかった！ つぎは いっしょに ▶</button></div>';
     if (g.assist && !dr.retry) return h + '<p class="dr-judge ok goal">GOAL! ナイスアシスト</p><p style="text-align:center">答え：<b>' + ansHTML(p) + '</b>' + (p.unit ? ' ' + p.unit : '') + '</p><div class="dr-dock"><button class="btn big" data-act="dr-next">つぎは 自分でシュート ▶</button></div>';
     h += '<p style="text-align:center">正しい答え：<b>' + (p.type === 'choice' ? esc(p.a) : ansHTML(p)) + '</b>' + (p.unit ? ' ' + p.unit : '') + (p.type !== 'choice' && dr.my ? '<br><span class="small">（きみの答え：' + esc(dr.my.replace(/-/g, '−')) + '）</span>' : '') + '</p>';
+    if (window.Lessons && Lessons.has(p.id) && dr.mode !== 'test' && !dr.league) h += '<button class="ls-open-btn" data-act="ls-open" data-v="' + p.id + '">📖 授業を見なおす</button>';
     h += '<div class="dr-dock"><button class="btn big" data-act="dr-retry">わかった！ 数字をかえてもう1問</button>';
     h += '<button class="btn sub" style="margin-top:8px;width:100%" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題へ' : 'けっかへ') + '</button></div>';
     return h;
@@ -2433,6 +2509,8 @@
     if (act === 'dr-back') return goTab('quest');
     if (act === 'dr-start') { if ((Drill.G[v].subj || 'math') === 'math') { dr = null; return startMatch(v); } return startDrill([v]); }
     if (act === 'dr-again') return startDrill(dr.ids);
+    if (act === 'dr-ext') return startDrill(dr.ids, null, true);
+    if (act === 'm-ext') { var tg = dr.target; dr = null; return startMatch(tg, null, true); }
     if (act === 'l-coin' && dr && dr.league && !dr.toss) { lgToss(v); return render(); }
     if (act === 'm-kick' && dr && dr.league) { if (!dr.toss) return; lgKick(); return render(); }
     if (act === 'm-kick' && dr && dr.mode === 'match') { matchBegin(0); beep([880, 880, 1320]); return render(); }
@@ -2458,7 +2536,10 @@
     if (act === 'frbox' && dr && dr.phase === 'q') { dr.fr.f = v; return render(); }
     if (act === 'sc-clear' && dr) { dr.strokes = []; return render(); }
     if (act === 'sc-undo' && dr) { dr.strokes.pop(); return render(); }
+    if (/^ls-/.test(act) && dr && dr.lesson) return lessonAct(act, v);
+    if (act === 'ls-open' && dr) { var lid = v || dr.target || (dr.cur || dr.probs[dr.i] || {}).id; if (openLesson(lid, false)) { render(); screen.scrollTop = 0; } return; }
     if (act === 'dr-hint' && dr) { dr.hint = true; render(); screen.scrollTop = 0; return; }
+    if (act === 'dr-hint2' && dr) { var hp = dr.cur || dr.probs[dr.i]; dr.hint = true; dr.hint2 = true; if (hp.type === 'choice') dr.elim = shuf(hp.choices.filter(function (c) { return c !== hp.a && c !== dr.wrong1; })).slice(0, dr.wrong1 ? 1 : 2); render(); screen.scrollTop = 0; return; }
     if (act === 'memo' && dr) { dr.memo = !dr.memo; document.body.classList.toggle('memo-mode', dr.memo); screen.scrollTop = 0; return render(); }
     if (act === 'dr-help' && dr && dr.league && dr.phase === 'q') return lgAnswer(false, dr.cur || dr.probs[dr.i]);
     if (act === 'dr-help' && dr && dr.phase === 'q' && dr.mode !== 'test') { // わからない → いっしょにとく
@@ -2484,7 +2565,7 @@
       if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
       if (dr.league) return lgAnswer(res.ok, cp);
       if (!res.ok && !dr.retry && !dr.tries) { // 1回目のまちがいは、ヒントつきでもう1回
-        dr.tries = 1; dr.hint = true; dr.wrong1 = dr.input; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); render(); screen.scrollTop = 0; return;
+        dr.tries = 1; dr.hint = true; dr.diag = res.msg || ''; dr.wrong1 = dr.input; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; beep([523, 494]); render(); screen.scrollTop = 0; return;
       }
       if (!dr.retry) dr.ok.push(res.ok); else { dr.rev++; if (res.ok) { dr.revOk++; if (dr.mode === 'match' && dr.ok[dr.i] !== true) { dr.ok[dr.i] = true; dr.growth++; } } }
       dr.last = res.ok; dr.my = dr.input; dr.msg = res.msg || ''; dr.phase = 'judge';
@@ -2493,18 +2574,18 @@
     }
     if (act === 'dr-retry' && dr && dr.phase === 'judge') { // とき方を見たあと、同じ形で数字ちがいの問題
       dr.cur = Drill.similar(dr.cur || dr.probs[dr.i]); dr.retry++; dr.tries = 0; dr.guide = null;
-      dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.phase = 'q';
+      dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-next' && dr && dr.mode === 'match') {
       if (dr.ok.length <= dr.i) dr.ok.push(dr.kinds[dr.i] === 'demo' ? 'demo' : dr.kinds[dr.i] === 'guided' ? true : false);
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; matchDone(); beep([523, 659, 784, 1047, 1319]); if (dr.lvUp) { var mlv = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(mlv) + '<div class="win98"><div class="body"><span style="font-size:17px">試合でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 600); } }
       else matchBegin(dr.i);
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); if (dr.lvUp) { var lvu = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(lvu) + '<div class="win98"><div class="body"><span style="font-size:17px">特訓でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); } } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }

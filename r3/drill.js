@@ -354,7 +354,8 @@
   }
   // 答え合わせ（約分していない分数は「おしい」）
   function norm(s) { return String(s).replace(/\s/g, '').replace(/[−ー－]/g, '-').replace(/＋/g, '+').replace(/：/g, ':').replace(/[ｘ×X]/g, 'x').replace(/^\+/, ''); }
-  function check(p, input) {
+  function check(p, input) { var r = check0(p, input); if (!r.ok && !r.msg && p.type !== 'choice') { try { r.msg = diagnose(p, input); } catch (e) { r.msg = ''; } } return r; }
+  function check0(p, input) {
     if (p.type === 'choice') return { ok: String(input) === p.a, msg: '' };
     var s = norm(input); if (!s) return { ok: false, msg: '' };
     var a = norm(p.a);
@@ -376,7 +377,62 @@
     if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, msg: '' };
     return { ok: Number(s) === Number(a), msg: '' };
   }
+
+  // まちがえた答えから「よくあるミス」を見つける（その計算ミスの数とぴったり同じときだけ言う）
+  function qv(str) { // 文字 → [分子, 分母]（整数・小数・分数）
+    var t = norm(str), m;
+    if ((m = t.match(/^(-?\d+)\/(\d+)$/))) return Number(m[2]) ? [Number(m[1]), Number(m[2])] : null;
+    if ((m = t.match(/^(-?)(\d+)(?:\.(\d+))?$/))) { var dd = Math.pow(10, (m[3] || '').length); return [(m[1] ? -1 : 1) * Number(m[2] + (m[3] || '')), dd]; }
+    return null;
+  }
+  function same(x, n, d) { return x && x[0] * (d || 1) === n * x[1]; } // x が n/d と同じ数か
+  function diagnose(p, input) {
+    var v = p.p || {}, k = p.id + ':' + v.k, x = qv(input), A = qv(p.a), r;
+    if (!x || !A) {
+      if (p.type === 'expr' && v.k === 'e3' && norm(input) === norm(lin(v.a - v.c, v.b + v.d)) && v.d) return 'もしかして：−( ) の中の<b>数の符号</b>も変えた？ ' + S(v.d) + ' → ' + S(-v.d);
+      if (p.type === 'expr' && v.k === 'e2' && norm(input) === norm(lin(v.k2 * v.p, v.q))) return 'もしかして：かっこの中の<b>うしろの数</b>にもかけた？ 両方にかけよう';
+      return '';
+    }
+    function is(n, d) { return same(x, n, d) && !same(A, n, d); }
+    switch (k) {
+      case 'frac_add:add': if (is(v.a + v.c, v.b + v.d)) return 'もしかして：<b>分母どうしもたした</b>？ 分母がちがう時は、まず通分しよう'; break;
+      case 'frac_add:sub': if (v.b !== v.d && is(v.a - v.c, v.b - v.d)) return 'もしかして：<b>分母どうしもひいた</b>？ 分母がちがう時は、まず通分しよう'; break;
+      case 'frac_mul:mul': if (is(v.a * v.d, v.b * v.c)) return 'もしかして：わり算のやり方（ひっくり返す）をした？ かけ算は<b>そのまま</b>分子×分子、分母×分母'; break;
+      case 'frac_div:div': if (is(v.a * v.c, v.b * v.d)) return 'もしかして：<b>ひっくり返すのをわすれた</b>？ わる数を逆数にしてかけよう';
+        if (is(v.b * v.c, v.a * v.d)) return 'もしかして：<b>前の分数</b>をひっくり返した？ ひっくり返すのは ÷ のうしろだけ'; break;
+      case 'dec_mul:dmul': for (r = 0; r <= 4; r++) if (r !== v.px + v.py && is(v.x * v.y, Math.pow(10, r))) return 'もしかして：<b>小数点の位置</b>がずれた？ 2つの数の、小数点より右のけた数を合計しよう'; break;
+      case 'dec_div:ddiv': var q0 = v.x / v.y; if (is(q0 * 10, 1) || is(q0, 10) || is(q0 * 100, 1)) return 'もしかして：小数点の位置？ わる数とわられる数を<b>両方</b>10倍しよう'; break;
+      case 'percent:p1': if (is(v.base * v.pc, 1)) return 'もしかして：%をそのままかけた？ ' + v.pc + '% は <b>' + dec(v.pc, 2) + '</b>（100でわる）'; break;
+      case 'percent:p2': if (is(v.part, v.all)) return 'それは<b>割合</b>（小数）。%にするには<b>100倍</b>しよう'; break;
+      case 'percent:p3': if (is(v.cmp * v.pc, 100)) return 'もしかして：かけ算をした？ もとにする量 ＝ くらべる量 <b>÷</b> 割合'; break;
+      case 'speed:s1': if (is(v.sp, v.h)) return 'もしかして：わり算をした？ 道のり ＝ 速さ <b>×</b> 時間'; break;
+      case 'speed:s2': if (is(v.dist * v.h, 1)) return 'もしかして：かけ算をした？ 速さ ＝ 道のり <b>÷</b> 時間'; break;
+      case 'speed:s3': if (is(v.dist * v.sp, 1)) return 'もしかして：かけ算をした？ 時間 ＝ 道のり <b>÷</b> 速さ'; if (is(v.sp, v.dist)) return 'もしかして：わる順番が逆？ 時間 ＝ <b>道のり ÷ 速さ</b>'; break;
+      case 'ratio:r2': if (is(v.b + v.c - v.a, 1)) return 'もしかして：<b>たし算</b>で考えた？ 比は<b>かけ算</b>（何倍か）で考えよう'; break;
+      case 'area:a1': if (is(v.b * v.h, 1)) return 'もしかして：<b>÷2 をわすれた</b>？ 三角形は 底辺×高さ÷2'; break;
+      case 'area:a2': if (is(v.b * v.h, 2)) return 'もしかして：÷2 した？ 平行四辺形は 底辺×高さ（<b>÷2 しない</b>）'; break;
+      case 'area:a3': if (is((v.u + v.l) * v.h, 1)) return 'もしかして：<b>÷2 をわすれた</b>？ 台形は (上底＋下底)×高さ÷2'; break;
+      case 'circle:c1': if (is(v.r * 2 * 314, 100)) return 'それは<b>円周</b>の長さ。面積は 半径×半径×3.14'; if (is(v.r * v.r, 1)) return 'もしかして：<b>3.14 をかけわすれた</b>？'; if (is(4 * v.r * v.r * 314, 100)) return 'もしかして：直径を使った？ 面積は<b>半径</b>×半径×3.14'; break;
+      case 'circle:c2': if (is(v.d * 314, 200)) return 'もしかして：半径を使った？ 円周は<b>直径</b>×3.14'; if (is(v.d * 2 * 314, 100)) return 'もしかして：直径をさらに2倍した？ 円周は 直径×3.14'; if (is(v.d * v.d * 314, 400)) return 'それは<b>面積</b>の計算。円周は 直径×3.14'; break;
+      case 'volume:v2': if (is(v.r * v.r * v.h, 1)) return 'もしかして：<b>3.14 をかけわすれた</b>？ 底面は円'; if (is(4 * v.r * v.r * v.h * 314, 100)) return 'もしかして：直径を使った？ 底面積は<b>半径</b>×半径×3.14'; break;
+      case 'lcm_gcd:lcm': if (is(v.a * v.b, 1)) return v.a + '×' + v.b + ' も公倍数だけど、<b>もっと小さい</b>公倍数があるよ'; if (is(gcd(v.a, v.b), 1)) return 'それは<b>最大公約数</b>。聞かれているのは最小公倍数'; break;
+      case 'lcm_gcd:gcd': if (is(lcm(v.a, v.b), 1)) return 'それは<b>最小公倍数</b>。聞かれているのは最大公約数'; break;
+      case 'avg:avg': var sm = v.arr.reduce(function (a, b) { return a + b; }, 0); if (is(sm, 1)) return 'それは<b>合計</b>。平均は 合計 ÷ 個数（' + v.arr.length + '）'; break;
+      case 'moji:m1': if (is(v.a * (v.x + v.b), 1)) return 'もしかして：たし算を先にした？ <b>かけ算が先</b>'; break;
+      case 'moji:m2': if (is(v.tot + v.b, v.a)) return 'もしかして：消しゴムの分を<b>たした</b>？ 合計から<b>ひこう</b>'; if (is(v.tot, v.a)) return 'もしかして：先に消しゴムの分（' + v.b + '円）を<b>ひく</b>のをわすれた？'; break;
+      case 'prop:pr': if (is(v.y1 * v.x1, v.x2)) return 'それは<b>反比例</b>の計算。比例は y ＝ きまった数 × x'; break;
+      case 'prop:inv': if (is(v.y1 * v.x2, v.x1)) return 'それは<b>比例</b>の計算。反比例は x × y ＝ きまった数'; break;
+      case 'case_:c2': if (is(v.n * (v.n - 1), 1)) return 'もしかして：A対B と B対A を<b>2回数えた</b>？ 2でわろう'; break;
+      case 'case_:p2': if (is(v.n * (v.n - 1), 2)) return '代表と副代表は<b>ちがう役</b>。2でわらなくていいよ'; break;
+      case 'seifu_add:sub': if (is(v.a + v.b, 1)) return 'もしかして：たし算にした？ ひく数の<b>符号を変えて</b>からたそう'; break;
+      case 'seifu_pow:mix': if (is((v.x - v.y) * v.z, 1)) return 'もしかして：ひき算を先にした？ <b>かけ算が先</b>'; break;
+      case 'eq1:q1': if (is(v.c + v.b, v.a)) return 'もしかして：移項で<b>符号を変えわすれた</b>？'; break;
+      case 'prop_jr:pa': if (is(v.x1, v.y1)) return 'もしかして：x ÷ y にした？ 比例定数 a ＝ <b>y ÷ x</b>'; break;
+    }
+    if (/^seifu_|^eq1|^prop_jr/.test(p.id) && A[0] !== 0 && same(x, -A[0], A[1])) return 'おしい！ <b>符号（＋−）が逆</b>だよ。符号のきまりを確かめよう';
+    return '';
+  }
   // 教科の問題（4択）を追加する口：bank.js から使う
   function addSkill(id, def) { G[id] = def; }
-  window.Drill = { addSkill: addSkill, R: R, pick: pick, G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, similar: similar, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
+  window.Drill = { diagnose: diagnose, addSkill: addSkill, R: R, pick: pick, G: G, GROUPS: GROUPS, skillsFor: skillsFor, make: make, set: set, similar: similar, check: check, name: function (id) { return G[id] ? G[id].name : id; }, _lin: lin };
 })();
