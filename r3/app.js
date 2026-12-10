@@ -1718,10 +1718,11 @@
       dr.poss = 'me'; dr.step = 0;
     }
     A.ok = ok; A.t = now; dr.anim = A;
+    upShow(role, ok, p, A.name);
     if (ok && role !== 'shoot') beep([784, 1047]); else if (!ok) beep(role === 'save' ? [330, 262] : [440, 392]);
-    dr.flash = ok ? '' : '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + p.unit : '');
+    dr.flash = ''; // 答えはアップ演出の中で見せる（画面には残さない）
     if (dr.q === dr.total / 2) { dr.poss = dr.first === 'me' ? 'opp' : 'me'; dr.step = 0; dr.ostep = 0; dr.half = now; } // ハーフタイム：後半は相手ボールから
-    if (dr.q >= dr.total) { dr.endAt = now; render(); setTimeout(lgEnd, 1300); return; }
+    if (dr.q >= dr.total) { dr.endAt = now; render(); setTimeout(function () { upHide(); lgEnd(); }, ok ? 2000 : 3000); return; }
     lgNext(); render(); screen.scrollTop = 0;
   }
   function lgEnd() {
@@ -1791,10 +1792,89 @@
     c.fillStyle = '#0A1230'; c.fillRect(x - 2, y - 5, 5, 2);
     c.fillStyle = '#E0A070'; c.fillRect(x - 2, y - 3, 1, 3); c.fillRect(x + 2, y - 3, 1, 3);
   }
+
+  // ===== 答えたあとのアップ演出：プレーが始まって → 成功（正解）か失敗（不正解）=====
+  var UP_W = 180, UP_H = 170, upState = null;
+  function upShow(role, ok, p, name) {
+    var el = document.getElementById('lg-up');
+    if (!el) { el = document.createElement('div'); el.id = 'lg-up'; el.innerHTML = '<canvas width="' + UP_W + '" height="' + UP_H + '"></canvas><p class="up-ans"></p><p class="small up-skip">タップでつぎへ</p>'; document.body.appendChild(el); el.addEventListener('click', upHide); }
+    el.querySelector('.up-ans').innerHTML = ok ? '' : '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + esc(p.unit) : '');
+    el.hidden = false;
+    upState = { role: role, ok: ok, name: name, t0: Date.now(), post: Math.random() < 0.5, dur: ok ? 1900 : 2900 };
+    clearTimeout(upState.tm); upState.tm = setTimeout(upHide, upState.dur);
+    requestAnimationFrame(upLoop);
+  }
+  function upHide() { var el = document.getElementById('lg-up'); if (el) el.hidden = true; if (upState) clearTimeout(upState.tm); upState = null; }
+  function upLoop() {
+    if (!upState) return;
+    var el = document.getElementById('lg-up'); if (!el || el.hidden) return;
+    upDraw(el.querySelector('canvas').getContext('2d'), (Date.now() - upState.t0) / 1000);
+    requestAnimationFrame(upLoop);
+  }
+  function upDraw(c, t) {
+    var s = upState, ok = s.ok, role = s.role, A = 0.85; // A秒までがプレー、そのあと結果
+    c.imageSmoothingEnabled = false;
+    var scr = Math.min(t, A) * 90;
+    for (var y = -12; y < UP_H + 12; y += 12) { var yy = y + (scr % 24); c.fillStyle = (Math.floor((y + 12) / 12) % 2) ? '#1F7A3A' : '#24883F'; c.fillRect(0, yy, UP_W, 12); }
+    var me = S.avatar, num = Sprite.typeOf(me).num, opAv = { style: 5, hair: '#222222', skin: '#E0A070', band: '', beard: false };
+    var OPK = ['#FFFFFF', '#222222'], GKK = ['#EDBB00', '#111111'];
+    function P(x, y, sc, o) { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(sc, sc); o.x = 0; o.foot = 0; Sprite.player(c, o); c.restore(); }
+    function goal(y) { c.fillStyle = '#FFF'; c.fillRect(50, y, 80, 3); c.fillRect(50, y, 3, 22); c.fillRect(127, y, 3, 22); c.fillStyle = 'rgba(255,255,255,0.3)'; for (var i = 0; i < 9; i++) c.fillRect(54 + i * 8, y + 3, 1, 18); }
+    var run = Math.floor(t * 9) % 2 ? 'run0' : 'run1', q = Math.max(0, Math.min(1, (t - A) / 0.5)), bx, by;
+    if (role === 'attack' || role === 'defend') {
+      // きみ（下・うしろ向き）と相手（上・こっち向き）
+      var meHas = role === 'attack';
+      var dy = 40 + Math.min(t, A) / A * 50; // 相手が近づく
+      var mx = 90, ox = 90, mPose = run, oPose = run, oFall = false;
+      if (t > A) {
+        if (role === 'attack' && ok) { mx = 90 + 40 * q; oPose = 'sad'; oFall = true; }
+        if (role === 'attack' && !ok) { oPose = 'keep'; mPose = 'sad'; }
+        if (role === 'defend' && ok) { mPose = 'kick'; oPose = 'sad'; }
+        if (role === 'defend' && !ok) { ox = 90 - 45 * q; mPose = 'sad'; }
+      }
+      P(ox, dy + (t > A && !ok && role === 'defend' ? 40 * q : 0), 1.6, { av: opAv, kit: OPK, pose: oFall ? 'sad' : oPose, mood: oFall ? 'sad' : 'focus' });
+      P(mx, 160, 2, { av: me, pose: mPose, view: mPose === 'sad' ? 'front' : 'back', num: num, side: 1, mood: mPose === 'sad' ? 'sad' : 'focus' });
+      // ボール
+      if (t <= A) { bx = meHas ? mx + 6 : ox - 6; by = meHas ? 150 : dy - 4; }
+      else if (role === 'attack') { bx = ok ? mx + 6 : 90 + 4; by = ok ? 150 - 20 * q : 150 - (150 - (dy - 4)) * q; }
+      else { bx = ok ? 90 + 6 : ox - 6; by = ok ? (dy - 4) + (150 - dy + 4) * q : dy - 4 + 40 * q; }
+      Sprite.ball(c, bx, by, 5, t * 12);
+    } else if (role === 'shoot') {
+      goal(14);
+      var kx = 90; // キーパー：成功ならボールと反対にとぶ、失敗ならボールの方へ
+      if (t > A) kx = 90 + (ok ? (s.post ? 30 : -30) : (s.post ? 0 : 0)) * q;
+      P(kx, 46, 1.4, { av: opAv, kit: GKK, hands: '#FFFFFF', pose: 'keep', mood: t > A && ok ? 'sad' : 'focus' });
+      var kickT = Math.min(1, t / A);
+      P(90, 160, 2, { av: me, pose: t < A * 0.6 ? run : t < A ? 'kick' : (ok ? 'cheer' : 'sad'), view: t > A + 0.2 ? 'front' : 'back', num: num, side: 1, mood: t > A ? (ok ? 'cheer' : 'sad') : 'focus' });
+      var sx0 = 96, sy0 = 150, tx = ok ? (s.post ? 62 : 118) : (s.post ? 128 : 90), ty = ok ? 24 : (s.post ? 22 : 40);
+      if (t < A * 0.6) { bx = sx0; by = sy0; }
+      else { var f = Math.min(1, (t - A * 0.6) / (A * 0.7)); bx = sx0 + (tx - sx0) * f; by = sy0 + (ty - sy0) * f; if (!ok && s.post && f >= 1) { bx = tx + 20 * q; by = ty + 30 * q; } }
+      Sprite.ball(c, bx, by, 5 - 2 * Math.min(1, Math.max(0, (t - A * 0.6) / A)), t * 14);
+    } else { // save：きみはキーパー（下）、相手が上からシュート
+      goal(UP_H - 26);
+      P(90, 40, 1.6, { av: opAv, kit: OPK, pose: t < A * 0.6 ? run : 'kick', mood: t > A && ok ? 'sad' : 'focus' });
+      var gx = 90 + (t > A ? (ok ? 0 : -30 * q) : 0);
+      P(gx, UP_H - 8, 2, { av: me, kit: GKK, hands: '#FFFFFF', pose: t > A && ok ? 'cheer' : 'keep', view: 'front', mood: t > A ? (ok ? 'cheer' : 'sad') : 'focus' });
+      var f2 = Math.max(0, Math.min(1, (t - A * 0.6) / (A * 0.7)));
+      bx = 92 + (ok ? 0 : 28) * f2; by = 44 + ((ok ? UP_H - 50 : UP_H - 12) - 44) * f2;
+      Sprite.ball(c, bx, by, 3 + 2 * f2, t * 14);
+    }
+    // 結果の文字
+    if (t > A + 0.15) {
+      var txt = s.name, col = ok ? '#EDBB00' : '#FF6B6B';
+      c.font = '14px Dot, sans-serif'; c.textAlign = 'center';
+      var w = c.measureText(txt).width + 16; c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(90 - w / 2, UP_H / 2 - 16, w, 24);
+      c.fillStyle = col; c.fillText(txt, 90, UP_H / 2 + 2); c.textAlign = 'left';
+      if (ok && (role === 'shoot')) { c.fillStyle = 'rgba(237,187,0,' + Math.max(0, 0.3 - (t - A) * 0.4) + ')'; c.fillRect(0, 0, UP_W, UP_H); }
+    } else if (t < 0.5) {
+      var lab = { attack: 'こうげき！', shoot: 'シュート！', defend: 'しゅび！', save: 'セーブ！' }[role];
+      c.font = '10px Pix, monospace'; c.fillStyle = '#FFF'; c.textAlign = 'center'; c.fillText(lab, 90, 14); c.textAlign = 'left';
+    }
+  }
   function leagueHeadHTML() {
     var min = Math.min(90, Math.round(dr.q * 90 / dr.total));
     var h = '<div class="scoreb lg-sb"><button class="lg-quit' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">' + (sure === 'nav' ? 'もう1回<br>おすと終了' : 'やめる') + '</button><span class="sb-me">きみ <b class="pix">' + dr.me + '</b></span><span class="sb-min pix">' + min + "'</span><span class=\"sb-op\"><b class=\"pix\">" + dr.oppG + '</b> ' + esc(dr.opp.slice(0, 6)) + '</span></div>';
-    h += '<canvas id="lg-cv" class="lg-cv" width="' + LW + '" height="' + LH + '"></canvas>';
+    h += '<div class="lg-wrap"><canvas id="lg-cv" class="lg-cv" width="' + LW + '" height="' + LH + '"></canvas><button class="lg-memo" data-act="memo">✎ 計算メモ' + (dr.strokes.length ? '＊' : '') + '</button></div>';
     if (dr.flash) h += '<p class="lg-flash">✕ ' + dr.flash + '</p>';
     return h;
   }
@@ -2250,7 +2330,7 @@
     return '<button class="skill' + (weak ? ' weak' : '') + '" data-act="dr-start" data-v="' + id + '" style="--sc:' + SUBJ_COLOR[sj] + '"><span class="sk-top"><span class="small">' + Drill.G[id].grade + (st ? '・' + st.n + '回' : '') + '</span>' + (!st ? '<span class="tag-new pix">NEW</span>' : weak ? '<span class="tag-weak">にがて</span>' : '') + '</span><b>' + esc(Drill.name(id)) + '</b><span class="stars">' + sh + '</span></button>';
   }
 
-  function goTab(t) { if (t !== 'drillplay') { document.body.classList.remove('memo-mode'); if (dr) dr.memo = false; } tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
+  function goTab(t) { if (typeof upHide === 'function') upHide(); if (t !== 'drillplay') { document.body.classList.remove('memo-mode'); if (dr) dr.memo = false; } tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
