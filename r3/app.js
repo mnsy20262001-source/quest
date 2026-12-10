@@ -504,7 +504,7 @@
   var pop = document.getElementById('pop');
   var pinOk = false;
 
-  var BACK_TABS = ['drillplay', 'games', 'pk', 'lift', 'drib', 'avatar', 'manage', 'pin'];
+  var BACK_TABS = ['dict', 'drillplay', 'games', 'pk', 'lift', 'drib', 'avatar', 'manage', 'pin'];
   function render() {
     var navOn = tab === 'drillplay' ? (dr && dr.league ? 'match' : 'drill') : (tab === 'games' || tab === 'pk' || tab === 'lift' || tab === 'drib') ? 'quest' : tab === 'box' ? 'card' : tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === navOn); });
@@ -528,6 +528,7 @@
     else if (tab === 'lift') { screen.innerHTML = liftHTML(); mountLift(); }
     else if (tab === 'drib') { screen.innerHTML = dribHTML(); mountDrib(); }
     else if (tab === 'drill') screen.innerHTML = drillMenuHTML();
+    else if (tab === 'dict') screen.innerHTML = dictHTML();
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
     else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
@@ -1245,6 +1246,8 @@
     Object.keys(S.days).forEach(function (d) { if (d < since) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { var w = dn[id].why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; }); });
     h += moshiHTML(true);
     h += '<section class="panel" id="pm-report"><h2>つまずきレポート</h2>';
+    var lk = Object.keys(S.lookups || {}).sort(function (a, b) { return S.lookups[b].n - S.lookups[a].n; }).slice(0, 10);
+    if (lk.length) h += '<p class="small">よく調べたことば（ことばじてん）</p><p>' + lk.map(function (w) { return esc(w) + '<span class="small">×' + S.lookups[w].n + '</span>'; }).join('　') + '</p><p class="note">何度も調べていることばは、意味があいまいなまま使っているかも。いっしょに例を作ると定着しやすいです。</p>';
     if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
       h += '<p class="small">いまのにがて</p>';
@@ -2080,9 +2083,9 @@
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
-    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + p.q + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
+    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : GL(p.q)) + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
     if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">' + (dr.diag ? dr.diag : 'おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう')) + '</p>';
-    if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p><p>' + p.hint + '</p>' + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + hint2(p) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
+    if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p><p>' + (p.type === 'choice' ? p.hint : GL(p.hint)) + '</p>' + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + GL(hint2(p)) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
     if (p.type === 'choice') {
       h += '<div class="choices">';
       p.choices.forEach(function (c, ci) {
@@ -2133,6 +2136,32 @@
     }
     return h;
   }
+  // ===== ことばじてん =====
+  function GL(h) { return window.Glossary ? Glossary.link(h) : h; }
+  function glShow(w) {
+    var g = Glossary.get(w); if (!g) return;
+    S.lookups = S.lookups || {}; var L0 = S.lookups[w] || { n: 0 }; L0.n++; L0.last = todayStr(); S.lookups[w] = L0; save();
+    var el = document.getElementById('gl-sheet');
+    if (!el) { el = document.createElement('div'); el.id = 'gl-sheet'; document.body.appendChild(el); }
+    el.innerHTML = '<div class="gl-bg" data-gl-close="1"></div><div class="gl-box"><p class="small" style="color:var(--gold)">📕 ことばじてん</p><p class="gl-w">' + esc(g.w) + ' <span class="small">（' + esc(g.y) + '）</span></p><p class="gl-m">' + g.m + '</p>' + (g.ex ? '<p class="gl-ex">例：' + g.ex + '</p>' : '') + '<button class="btn" data-gl-close="1">わかった</button></div>';
+    el.hidden = false;
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-gl-close]')) { var el = document.getElementById('gl-sheet'); if (el) el.hidden = true; }
+  });
+  var glQ = '';
+  function dictListHTML() {
+    var q = glQ.trim(), rows = Glossary.T.filter(function (t) { return !q || t[0].indexOf(q) >= 0 || t[1].indexOf(q) >= 0 || t[2].replace(/<[^>]+>/g, '').indexOf(q) >= 0; });
+    if (!rows.length) return '<p class="note">「' + esc(q) + '」は、まだじてんにありません。パパに聞いてみよう。</p>';
+    return rows.map(function (t) { return '<button class="dict-row" data-act="gl" data-v="' + esc(t[0]) + '"><b>' + esc(t[0]) + '</b><span class="small">' + esc(t[1]) + '</span><span class="dict-m">' + t[2] + '</span></button>'; }).join('');
+  }
+  function dictHTML() {
+    var h = '<header class="pg-head"><h1>ことばじてん</h1></header>';
+    h += '<p class="note">わからないことばは、ここでさがせるよ。問題や授業の中の<u style="text-decoration:underline dotted #7FB2FF">点線のことば</u>をタップしても調べられる。</p>';
+    h += '<input id="gl-q" class="gl-search" type="search" placeholder="ことばをさがす（例：約分、ぶんぼ）" value="' + esc(glQ) + '" autocomplete="off">';
+    return h + '<div id="dict-list">' + dictListHTML() + '</div>';
+  }
+
   // ヒント2：とき方の最初の一歩（答えの数が出てくる行は見せない）
   function plainStep(st) { return st.replace(/<span class="fr"><b>(\d+)<\/b><b>(\d+)<\/b><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/−/g, '-'); }
   function hasAns(st, p) {
@@ -2159,22 +2188,22 @@
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
     h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.h) + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
-    if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + sl.b + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
-    else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + sl.b + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
+    if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
+    else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + GL(sl.b) + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'ex') {
       h += '<div class="ls-exq">' + sl.q + '</div><ol class="ls-steps">';
-      for (var k = 0; k < ls.rev && k < sl.s.length; k++) h += '<li class="' + (k === ls.rev - 1 ? 'new' : '') + '">' + sl.s[k] + '</li>';
+      for (var k = 0; k < ls.rev && k < sl.s.length; k++) h += '<li class="' + (k === ls.rev - 1 ? 'new' : '') + '">' + GL(sl.s[k]) + '</li>';
       h += '</ol>';
       if (ls.rev < sl.s.length) { canNext = true; nextLab = ls.rev ? 'つぎの1行 ▼' : 'とき方を見る ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'q') {
       h += '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
       sl.o.forEach(function (o, j) { var wrong = ls.pick.indexOf(j) >= 0 && j !== sl.a, right = ls.ok && j === sl.a; h += '<button class="ls-opt' + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '" data-act="ls-pick" data-v="' + j + '"' + (ls.ok || wrong ? ' disabled' : '') + '>' + o + '</button>'; });
       h += '</div>';
-      if (ls.ok) h += '<p class="ls-why"><b>○ せいかい！</b> ' + sl.why + '</p>';
+      if (ls.ok) h += '<p class="ls-why"><b>○ せいかい！</b> ' + GL(sl.why) + '</p>';
       else if (ls.pick.length) h += '<p class="ls-why ng">おしい！ もう1回えらんでみよう</p>';
       canNext = ls.ok;
     } else if (sl.t === 'trap') {
-      h += '<div class="ls-ng"><b>✕</b> ' + sl.ng + '</div><div class="ls-ok"><b>○</b> ' + sl.ok + '</div>' + (sl.b ? '<p class="ls-b">' + sl.b + '</p>' : '');
+      h += '<div class="ls-ng"><b>✕</b> ' + GL(sl.ng) + '</div><div class="ls-ok"><b>○</b> ' + GL(sl.ok) + '</div>' + (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '');
     } else if (sl.t === 'cards') {
       if (!ls.cards) { ls.cards = []; var seen = {}; for (var c = 0; ls.cards.length < (sl.n || 5) && c < 60; c++) { var pq = Drill.make(ls.id); if (!seen[pq.q]) { seen[pq.q] = 1; ls.cards.push(pq); } } }
       var cd = ls.cards[ls.card];
@@ -2213,7 +2242,7 @@
       if (j > g.k) return;
       var bl = blankOf(st), cur = j === g.k && g.k < p.steps.length;
       if (cur && bl && !g.done[j] && !g.demo) h += '<p class="g-now"><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + bl.pre + '<b class="g-box">' + (g.inp ? esc(g.inp) : '？') + '</b>' + bl.post + '</p>';
-      else h += '<p' + (cur ? ' class="g-now"' : '') + '><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + st + (g.done[j] === 'ok' ? ' <b style="color:var(--green)">○</b>' : '') + '</p>';
+      else h += '<p' + (cur ? ' class="g-now"' : '') + '><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + GL(st) + (g.done[j] === 'ok' ? ' <b style="color:var(--green)">○</b>' : '') + '</p>';
     });
     h += '</div>';
     if (g.k < p.steps.length) {
@@ -2378,6 +2407,7 @@
     // おまかせ：いちばん大事な種類をアプリが選ぶ
     var om = omakase();
     h += '<button class="omakase" data-act="dr-start" data-v="' + om.id + '"><span class="om-l"><span class="pix">AUTO</span><b>おまかせ特訓</b><span class="small">' + esc(Drill.name(om.id)) + '（' + om.why + '）</span></span><span class="om-go">5問 ▶</span></button>';
+    h += '<button class="ls-open-btn" data-act="dict">📕 ことばじてん</button>';
     h += '<p class="note" style="margin:6px 0">特訓は自主練。お手本・ヒントつきで、まちがえても大丈夫。うまくなったら「試合」で力だめし！</p>';
     var SUBJS = [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']];
     h += '<div class="subj-tabs sticky">';
@@ -2431,6 +2461,7 @@
   });
 
   screen.addEventListener('input', function (e) {
+    if (e.target.id === 'gl-q') { glQ = e.target.value; var dl = document.getElementById('dict-list'); if (dl) dl.innerHTML = dictListHTML(); return; }
     if (e.target.id === 'f-title') form.title = e.target.value;
     if (e.target.id === 'f-mins') form.mins = String(e.target.value).normalize('NFKC').replace(/[^0-9]/g, '');
     if (e.target.id === 'f-bname') bform.name = e.target.value;
@@ -2464,6 +2495,8 @@
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
+    if (act === 'gl') { glShow(v); return; }
+    if (act === 'dict') { glQ = ''; goTab('dict'); return; }
     if (act !== 'nav-back' && sure === 'nav') sure = '';
     if (act === 'toggle') return toggle(b.dataset.id);
     if (act === 'drill') { dr = null; return goTab('drill'); }
@@ -2477,6 +2510,7 @@
     if (act === 'nav-back') {
       if (tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i) && sure !== 'nav') { sure = 'nav'; return render(); }
       if (tab === 'drillplay') { var tk0 = dr && dr.task, lg0 = dr && dr.league; dr = null; return goTab(tk0 ? 'quest' : lg0 ? 'match' : 'drill'); }
+      if (tab === 'dict') return goTab('drill');
       if (tab === 'pk' || tab === 'lift' || tab === 'drib') return goTab('games');
       if (tab === 'avatar') return goTab(avFrom === 'quest' ? 'quest' : 'card');
       pinOk = false; return goTab('quest');
