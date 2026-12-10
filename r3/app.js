@@ -1698,7 +1698,7 @@
   function opX(k) { return 155 - 125 * k / (dr.oN - 1); }
   function lgAnswer(ok, p) {
     if (dr.q >= dr.total) return;
-    var role = lgRole(), now = Date.now(), A = null;
+    var role = lgRole(), now = Date.now(), A = null, isPass = (role === 'attack' && dr.step % 2 === 1) || (role === 'defend' && dr.ostep % 2 === 1);
     dr.hist.push({ id: p.id, ok: ok, role: role, sec: (now - dr.qT) / 1000 });
     dr.q++; dr.streak = ok ? dr.streak + 1 : 0;
     if (role === 'attack') {
@@ -1711,14 +1711,14 @@
       dr.poss = 'opp'; dr.ostep = 0;
     } else if (role === 'defend') {
       if (ok) { A = { k: 'steal', at: opX(dr.ostep), name: dr.ostep % 2 ? 'パスカット成功！' : 'ボールをうばった！' }; dr.poss = 'me'; dr.step = Math.max(0, Math.min(dr.myN - 2, Math.round((opX(dr.ostep) - 25) / (125 / (dr.myN - 1))))); }
-      else { A = { k: 'oadv', from: opX(dr.ostep), to: opX(dr.ostep + 1), name: '相手が前へ…' }; dr.ostep++; }
+      else { A = { k: 'oadv', from: opX(dr.ostep), to: opX(dr.ostep + 1), name: dr.ostep % 2 ? 'パスを通された…' : 'ぬかれた…' }; dr.ostep++; }
     } else { // save
       if (ok) { A = { k: 'save', from: opX(dr.ostep), name: 'ナイスセーブ！' }; }
       else { dr.oppG++; A = { k: 'ogoal', from: opX(dr.ostep), name: '失点…' }; }
       dr.poss = 'me'; dr.step = 0;
     }
     A.ok = ok; A.t = now; dr.anim = A;
-    upShow(role, ok, p, A.name);
+    upShow(role, ok, p, A.name, isPass);
     if (ok && role !== 'shoot') beep([784, 1047]); else if (!ok) beep(role === 'save' ? [330, 262] : [440, 392]);
     dr.flash = ''; // 答えはアップ演出の中で見せる（画面には残さない）
     if (dr.q === dr.total / 2) { dr.poss = dr.first === 'me' ? 'opp' : 'me'; dr.step = 0; dr.ostep = 0; dr.half = now; } // ハーフタイム：後半は相手ボールから
@@ -1795,12 +1795,12 @@
 
   // ===== 答えたあとのアップ演出：プレーが始まって → 成功（正解）か失敗（不正解）=====
   var UP_W = 180, UP_H = 170, upState = null;
-  function upShow(role, ok, p, name) {
+  function upShow(role, ok, p, name, isPass) {
     var el = document.getElementById('lg-up');
     if (!el) { el = document.createElement('div'); el.id = 'lg-up'; el.innerHTML = '<canvas width="' + UP_W + '" height="' + UP_H + '"></canvas><p class="up-ans"></p><p class="small up-skip">タップでつぎへ</p>'; document.body.appendChild(el); el.addEventListener('click', upHide); }
     el.querySelector('.up-ans').innerHTML = ok ? '' : '答え <b>' + esc(String(p.a)) + '</b>' + (p.unit ? ' ' + esc(p.unit) : '');
     el.hidden = false;
-    upState = { role: role, ok: ok, name: name, t0: Date.now(), post: Math.random() < 0.5, dur: ok ? 1900 : 2900 };
+    upState = { role: role, pass: !!isPass, ok: ok, name: name, t0: Date.now(), post: Math.random() < 0.5, dur: ok ? 1900 : 2900 };
     clearTimeout(upState.tm); upState.tm = setTimeout(upHide, upState.dur);
     requestAnimationFrame(upLoop);
   }
@@ -1821,7 +1821,26 @@
     function P(x, y, sc, o) { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(sc, sc); o.x = 0; o.foot = 0; Sprite.player(c, o); c.restore(); }
     function goal(y) { c.fillStyle = '#FFF'; c.fillRect(50, y, 80, 3); c.fillRect(50, y, 3, 22); c.fillRect(127, y, 3, 22); c.fillStyle = 'rgba(255,255,255,0.3)'; for (var i = 0; i < 9; i++) c.fillRect(54 + i * 8, y + 3, 1, 18); }
     var run = Math.floor(t * 9) % 2 ? 'run0' : 'run1', q = Math.max(0, Math.min(1, (t - A) / 0.5)), bx, by;
-    if (role === 'attack' || role === 'defend') {
+    if (s.pass) {
+      // パス：下の選手から上の味方へ。間に相手が1人（パスカットをねらう）
+      var mine = role === 'attack', pk = mine ? null : OPK, tk = mine ? null : OPK; // 攻撃＝きみのチーム、守備＝相手チームのパス
+      var passer = { av: mine ? me : opAv, kit: pk, pose: t < A * 0.5 ? run : 'kick', view: mine ? 'back' : 'back', num: mine ? num : 7, side: 1, mood: 'focus' };
+      var mate = { av: mine ? { style: 0, hair: '#1E1610', skin: '#E0A070', band: '', beard: false, boots: '#FFFFFF' } : opAv, kit: tk, pose: 'stand', view: 'back', num: 9, mood: 'focus' };
+      var cutter = { av: mine ? opAv : me, kit: mine ? OPK : null, pose: run, view: 'front', num: num, mood: 'focus' };
+      var f3 = Math.max(0, Math.min(1, (t - A * 0.5) / (A * 0.9))), bx0 = 80, by0 = 150, mx2 = 120, my2 = 44, cx3 = 104, cy3 = 96;
+      var intercept = (mine && !ok) || (!mine && ok);
+      if (intercept) { cutter.pose = f3 > 0.55 ? 'kick' : run; if (t > A + 0.2) { cutter.pose = mine ? 'cheer' : 'cheer'; cutter.mood = 'cheer'; if (!mine) cutter.view = 'front'; } }
+      else if (t > A + 0.2) { mate.pose = 'cheer'; mate.mood = 'cheer'; mate.view = mine ? 'front' : 'back'; cutter.pose = 'sad'; cutter.mood = 'sad'; }
+      P(mx2, my2 + 20, 1.3, mate);
+      P(cx3 + (intercept ? 0 : -6 * f3), cy3 + 20, 1.6, cutter);
+      P(bx0, 172, 1.8, passer);
+      if (f3 <= 0) { bx = bx0 + 6; by = by0; }
+      else if (intercept) { var g3 = Math.min(1, f3 / 0.55); bx = bx0 + 6 + (cx3 - bx0 - 6) * g3; by = by0 + (cy3 + 14 - by0) * g3; }
+      else { bx = bx0 + 6 + (mx2 + 6 - bx0 - 6) * f3; by = by0 + (my2 + 16 - by0) * f3 - Math.sin(f3 * Math.PI) * 10; }
+      Sprite.ball(c, bx, by, 5 - 2 * f3, t * 14);
+      // パスのコース（点線）
+      if (t < A * 0.5) { c.fillStyle = 'rgba(255,255,255,0.5)'; for (var d3 = 0.1; d3 < 0.95; d3 += 0.1) c.fillRect(Math.round(bx0 + 6 + (mx2 - bx0) * d3), Math.round(by0 + (my2 + 16 - by0) * d3), 2, 2); }
+    } else if (role === 'attack' || role === 'defend') {
       // きみ（下・うしろ向き）と相手（上・こっち向き）
       var meHas = role === 'attack';
       var dy = 40 + Math.min(t, A) / A * 50; // 相手が近づく
@@ -1887,7 +1906,7 @@
     if (!dr.toss) h += '<ul class="ko-rules"><li><b>攻撃</b>：正解でドリブル・パス成功。' + dr.myN + 'つ目がシュート。正解でゴール！</li><li><b>守備</b>：正解でボールをうばう。キーパーのセーブをまちがえると失点</li><li>まちがえた時は答えが出るよ。勝つと +' + (dr.cup ? 5 : 3) + ' EXP</li></ul>';
     if (!dr.toss) {
       h += '<p style="text-align:center;margin:10px 0 0">コイントス！ 当たったら先攻（きみのボール）</p></section>';
-      return h + '<div class="dr-dock"><div class="dr-act"><button class="btn big" data-act="l-coin" data-v="omote">表</button><button class="btn big" data-act="l-coin" data-v="ura">裏</button></div></div>';
+      return h + '<div class="dr-dock"><div class="dr-act" style="grid-template-columns:1fr 1fr"><button class="btn big" data-act="l-coin" data-v="omote">表</button><button class="btn big" data-act="l-coin" data-v="ura">裏</button></div></div>';
     }
     var tz = dr.toss;
     h += '<div class="coin ' + tz.res + '"><b class="pix">' + (tz.res === 'omote' ? '表' : '裏') + '</b></div><p style="text-align:center;font-size:18px">' + (tz.win ? '当たり！ きみのボールでキックオフ' : 'はずれ…相手ボールから。守備でうばおう！') + '</p></section>';
