@@ -5,11 +5,11 @@
 
   // 技（レベルでおぼえる）。回数の節目で出て、ボーナスがつく
   var MOVES = [
-    { lv: 1, at: 10, name: 'インステップ', bonus: 1, pose: 'kick', col: '#FFFFFF', y: 0 },
-    { lv: 2, at: 20, name: 'ももリフト', bonus: 2, pose: 'knee', col: GOLD, y: -14 },
-    { lv: 4, at: 30, name: 'ヘディング', bonus: 3, pose: 'header', col: '#33E1FF', y: -52, jump: 8 },
-    { lv: 6, at: 40, name: 'ヒールリフト', bonus: 4, pose: 'heel', col: '#FF6A00', y: -2, back: true },
-    { lv: 9, at: 50, name: 'アラウンド・ザ・ワールド', bonus: 5, pose: 'knee', col: '#C77DFF', y: -4, ring: true }
+    { id: 'instep', lv: 1, at: 10, name: 'インステップ', bonus: 1, pose: 'kick', col: '#FFFFFF', y: 0 },
+    { id: 'thigh', lv: 2, at: 20, name: 'ももリフト', bonus: 2, pose: 'knee', col: GOLD, y: -14 },
+    { id: 'header', lv: 4, at: 30, name: 'ヘディング', bonus: 3, pose: 'header', col: '#33E1FF', y: -52, jump: 8 },
+    { id: 'heel', lv: 6, at: 40, name: 'ヒールリフト', bonus: 4, pose: 'heel', col: '#FF6A00', y: -2, back: true },
+    { id: 'atw', lv: 9, at: 50, name: 'アラウンド・ザ・ワールド', bonus: 5, pose: 'knee', col: '#C77DFF', y: -4, ring: true }
   ];
 
   function LiftGame(cv, o) {
@@ -87,6 +87,7 @@
       if (st.phase === 'over' && b.y < FOOT + 8) b.y += 60 * dt;
       if (st.kick > 0 && !frozen) st.kick -= dt;
       ctx.clearRect(0, 0, W, H);
+      if (frozen) { SkillCam.draw(ctx, W, H, t - st.cut.t0, { id: st.cut.mv.id, mode: 'lift', av: o.av, num: o.num, name: st.cut.mv.name, col: st.cut.mv.col }); requestAnimationFrame(loop); return; }
       drawScene(); drawPlayer(); drawTrail(); drawBall();
       if (frozen) { // 技の動き中：ボールのまわりがキラッ
         var a = (t - st.cut.t0) * 8; ctx.fillStyle = st.cut.mv.col;
@@ -101,7 +102,6 @@
         ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - w / 2, 62, w, 18);
         ctx.fillStyle = st.pop.c; ctx.font = '10px Dot, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(st.pop.text, W / 2, 75); ctx.textAlign = 'left';
       }
-      if (frozen && t - st.cut.t0 > 0.35) Sprite.cutin(ctx, W, H, t - st.cut.t0 - 0.35, CUT - 0.35, o.av, st.cut.mv.name, st.cut.mv.col);
       requestAnimationFrame(loop);
     }
 
@@ -131,7 +131,7 @@
       if (add) { st.bonus += add; st.tcol = GOLD; st.tEnd = t + 0.6; }
       if (!(perfect && st.combo === 5)) o.beep && o.beep(perfect ? [1047] : [660]);
     }
-    var CUT = 1.25; // 技の動きを見せる0.35秒＋カットイン
+    var CUT = SkillCam.DUR; // 技のアップ演出
     function drawTrail() {
       for (var i = 0; i < st.trail.length; i++) {
         var q = st.trail[i], a = (i + 1) / st.trail.length;

@@ -617,8 +617,6 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .db-side { position: absolute; top: 0; bottom: 0; width: 50%; background: transparent; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; }
 .db-side.left { left: 0; } .db-side.right { right: 0; }
 .db-side:active { background: rgba(255,255,255,0.06); }
-.db-skill { position: absolute; left: 28%; right: 28%; top: 16%; z-index: 3; height: 56px; font: bold 22px var(--dot, sans-serif); color: #111; background: var(--gold); border: 3px solid #000; box-shadow: 3px 3px 0 #000; animation: zoom .3s steps(4) both; }
-.db-skill[hidden] { display: none; }
 .coin { width: 84px; height: 84px; margin: 12px auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 30%, #FFE680, #EDBB00 60%, #9C7A00); border: 4px solid #000; animation: coinflip .9s ease-out; }
 .coin.ura { background: radial-gradient(circle at 35% 30%, #EEE, #B8B8B8 60%, #666); }
 .coin b { font-size: 26px; color: #000; }

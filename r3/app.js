@@ -749,9 +749,9 @@
     var h = '<div class="pk-hud"><span class="pix" style="color:var(--gold)">DRIBBLE</span><span>のこり <b class="pix" id="db-left">' + shown(dl) + '</b> 回</span><span>ベスト <b class="pix" id="db-best">' + S.drib.best + '</b></span></div>';
     h += '<div class="pk-stage db-stage"><canvas id="db-cv" width="180" height="200" aria-label="ドリブル"></canvas><div id="db-msg" class="pk-msg" hidden></div>';
     h += '<button class="db-side left" data-act="db-tap" data-v="-1" aria-label="左へ"></button><button class="db-side right" data-act="db-tap" data-v="1" aria-label="右へ"></button>';
-    h += '<button class="db-skill" data-act="db-skill" id="db-skill" hidden>技！</button></div>';
+    h += '</div>';
     h += '<button class="btn pk-tap" data-act="db-start" id="db-btn"' + (dl ? '' : ' disabled') + '>' + (dl ? 'スタート！' : 'また明日') + '</button>';
-    h += '<p class="note" style="text-align:center">画面の左をタップ＝左へ、右をタップ＝右へ。前から来る相手のいない所へよけよう。「！」が出た相手は、こっちへ寄ってくる。3人ぬくと「技！」ボタンが出る→おすと技で相手をぬいてボーナス。5人ぬくとシュートチャンス（左か右をタップ）。</p>';
+    h += '<p class="note" style="text-align:center">画面の左をタップ＝左へ、右をタップ＝右へ。前から来る相手のいない所へよけよう。「！」が出た相手は、こっちへ寄ってくる。3人ぬくと技が使える→画面を上にスワイプすると、エラシコなどの技で相手をぬいてボーナス。5人ぬくとシュートチャンス（左か右をタップ）。</p>';
     h += '<section class="panel"><h2>わざ</h2><div class="tricks">';
     DribbleGame.MOVES.forEach(function (m) {
       var ok = S.freePlay || lv >= m.lv;
@@ -766,8 +766,6 @@
     return h;
   }
   function mountDrib() {
-    var sb = document.getElementById('db-skill');
-    (function watch() { if (!sb.isConnected) return; var on = !!(dribGame && dribGame.canSkill()); if (sb.hidden === on) sb.hidden = !on; setTimeout(watch, 120); })();
     dribGame = DribbleGame(document.getElementById('db-cv'), { av: S.avatar, num: Sprite.typeOf(S.avatar).num, getBest: function () { return S.drib.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelNow(), beep: beep, onEnd: dribEnd });
   }
   function dribStart() {
@@ -821,7 +819,7 @@
     return h;
   }
   function mountLift() {
-    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelNow(), beep: beep, onEnd: liftEnd });
+    liftGame = LiftGame(document.getElementById('lf-cv'), { av: S.avatar, num: Sprite.typeOf(S.avatar).num, getBest: function () { return S.lift.best; }, skills: pkSkills(), level: S.freePlay ? 99 : levelNow(), beep: beep, onEnd: liftEnd });
   }
   function liftStart() {
     if (!liftGame || liftGame.phase() === 'play' || !liftsLeft()) return;
@@ -2380,9 +2378,13 @@
     if (b && liftGame && liftGame.phase() === 'play') { e.preventDefault(); liftGame.tap(Number(b.dataset.v)); }
     var db = e.target.closest('[data-act="db-tap"]');
     if (db && dribGame) { e.preventDefault(); if (dribGame.phase() === 'play') dribGame.tap(Number(db.dataset.v)); else dribStart(); }
-    var dk = e.target.closest('[data-act="db-skill"]');
-    if (dk && dribGame) { e.preventDefault(); dribGame.skill(); }
+    if (db) dbSwipe = { y: e.clientY, t: Date.now() };
   });
+  var dbSwipe = null;
+  function dbMove(e) { if (!dbSwipe || !dribGame) return; if (dbSwipe.y - e.clientY > 30 && Date.now() - dbSwipe.t < 700) { dbSwipe = null; dribGame.swipeUp(); } }
+  screen.addEventListener('pointermove', dbMove);
+  screen.addEventListener('pointerup', function (e) { dbMove(e); dbSwipe = null; });
+  screen.addEventListener('pointercancel', function () { dbSwipe = null; });
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
