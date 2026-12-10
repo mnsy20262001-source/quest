@@ -2749,6 +2749,19 @@
   setTimeout(checkMessages, 400);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    var hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      // アプリに戻ってきたとき・1時間ごとに、新しい版がないか確かめる
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+      setInterval(function () { reg.update().catch(function () {}); }, 3600000);
+    }).catch(function () {});
+    // 新しい版が届いたら、上に「タップで更新」を出す
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadCtl || document.getElementById('upd-bar')) { hadCtl = true; return; }
+      var b = document.createElement('button'); b.id = 'upd-bar'; b.textContent = '新しい版がとどきました → タップで更新';
+      b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:9999;padding:14px;font-size:17px;background:#EDBB00;color:#111;border:3px solid #000;box-shadow:3px 3px 0 #000';
+      b.onclick = function () { location.reload(); };
+      document.body.appendChild(b);
+    });
   }
 })();
