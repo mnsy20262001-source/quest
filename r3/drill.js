@@ -332,10 +332,58 @@
     }
     return '公式を思い出して、問題の数を当てはめてみよう。';
   }
+
+  // 4択の「この問題だけのヒント」：解説から答えをかくして使う。使えないときは答えの最初の字だけ教える
+  var EN_HEAD = [['How old', '何さい'], ['How much', 'いくら'], ['How many', 'いくつ'], ['How was', 'どうだった'], ['How are', '元気？'], ["How's", 'どう'], ['What time', '何時'], ['What day', '何曜日'], ['What sport', '何のスポーツ'], ['What subject', '何の教科'], ["What's", '何'], ['What', '何'], ['Where', 'どこ'], ['When', 'いつ'], ['Who', 'だれ'], ['Can you', '〜できる？'], ['Do you', '〜する？'], ['I want to', '〜したい'], ['I went', '行った（過去）'], ['I enjoyed', '楽しんだ（過去）'], ['Turn', '曲がる'], ['Thank', 'ありがとう'], ['Nice', 'はじめまして'], ['Here', 'はい・ここ'], ["You're", 'あなたは'], ['I am', 'わたしは'], ['We have', 'わたしたちには〜がある'], ['Pardon', 'もう一度']];
+  function stripT(t) { return String(t || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function firstHint(p) {
+    var a = String(p.a), ascii = /^[\x20-\x7E]+$/.test(a);
+    if (ascii) return '答えは <b>' + a.charAt(0) + '</b> で始まる' + (/\s/.test(a) ? '' : '、<b>' + a.length + '文字</b>の') + 'ことば。';
+    return '答えの<b>最初の字</b>は「' + a.charAt(0) + '」。';
+  }
+  function choiceHint(p) {
+    var hq = window.HINTQ && window.HINTQ[stripT(p.q)]; if (hq) return hq;
+    var qs0 = stripT(p.q), asc = /^[\x20-\x7E]+$/.test(String(p.a));
+    if (/述語は/.test(qs0)) return '述語は「どうする・どんなだ・何だ」にあたる言葉。<b>文の終わりの方</b>から見てみよう。';
+    if (/主語は/.test(qs0)) return '先に述語（文の終わりの方）を見つけて、「<b>だれが（何が）</b>〜？」と聞いてみよう。';
+    if (/を英語で言うと/.test(qs0) && asc) { var w = String(p.a); return 'つづりのヒント：<span class="en">' + w.split('').map(function (c, i) { return c === ' ' ? '&nbsp;&nbsp;' : (i === 0 || i % 3 === 2) ? c : '＿'; }).join(' ') + '</span>（' + w.replace(/\s/g, '').length + '文字）'; }
+    if (/の意味は/.test(qs0) && /<span class="en">/.test(p.q)) return '🔊 で音を聞いてみよう。カタカナ語に似ていることもあるよ。わからなければ、ちがうと思うものから消していこう。';
+    if (p.say) {
+      var t = stripT(p.q), w = p.say;
+      if (/つづり/.test(t)) return '全部で <b>' + w.replace(/\s/g, '').length + '文字</b>' + (/\s/.test(w) ? '（2語）' : '') + '。🐢 ゆっくりで、<b>最初の音</b>をよく聞こう。';
+      if (/意味/.test(t)) return '聞こえた単語は <b>' + w.charAt(0) + '</b> で始まる' + (/\s/.test(w) ? '2語' : ' ' + w.length + '文字') + 'のことば。つづりを思いうかべてみよう。';
+      for (var i = 0; i < EN_HEAD.length; i++) if (w.indexOf(EN_HEAD[i][0]) === 0) return '最初の言葉は <b>' + EN_HEAD[i][0] + '</b>（＝' + EN_HEAD[i][1] + '）。そこに合うものをえらぼう。';
+      return '最初の言葉は <b>' + w.split(' ')[0] + '</b>。🐢 ゆっくりでもう一度聞こう。';
+    }
+    var a = String(p.a), ex = stripT(p.steps && p.steps[0]), m = ex;
+    var vs = [a, a.replace(/[。．.!?！？]+$/, ''), a.replace(/^「|」$/g, '')].filter(function (v, i, A) { return v && A.indexOf(v) === i; }).sort(function (x, y) { return y.length - x.length; });
+    if (!/^[\x20-\x7E]+$/.test(a) && a.length >= 4 && /[ぁ-ゖ]$/.test(a)) vs.push(a.slice(0, -1), a.slice(0, -2)); if (a.length >= 6) vs.push(a.slice(0, -3)); // おっしゃった → おっしゃ（る）もかくす
+    if (['jp_doukun', 'jp_kaki', 'jp_kaki2'].indexOf(p.id) >= 0) a.split('').forEach(function (c) { if (/[一-龥]/.test(c) && vs.indexOf(c) < 0) vs.push(c); }); // 漢字1字ずつもかくす（時計・計算 の「計」）
+    vs.sort(function (x, y) { return y.length - x.length; });
+    vs.forEach(function (v) {
+      if (/^[\x20-\x7E]+$/.test(v)) m = m.replace(new RegExp('(^|[^A-Za-z])' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), '$1＿＿');
+      else m = m.split(v).join('＿＿');
+    });
+    var core = m.replace(/＿＿/g, '').replace(/[\s。、・（）()「」→＝=.,!?！？:：]/g, ''), qs = stripT(p.q);
+    var wrongIn = (p.choices || []).some(function (c) { return c !== a && c.length >= 2 && m.indexOf(c) >= 0; });
+    if (core.length >= 8 && qs.indexOf(core) < 0 && !leaks(p, m)) return m + (wrongIn ? '' : '');
+    var fc = String(p.a).charAt(0); if (!(p.choices || []).some(function (c) { return c !== p.a && c.charAt(0) === fc; })) return null; // 最初の字だけで答えが決まるなら出さない（単元のヒントだけ）
+    return firstHint(p);
+  }
+  var MEANING_IDS = ['jp_doukun', 'jp_kaki', 'jp_kaki2', 'jp_yomi', 'jp_yomi2', 'jp_anto'];
+  function leaks(p, h) { // 答えの一部（2字以上）がヒントにあり、ほかの選択肢にはない → 答えがわかってしまう
+    var a = String(p.a), parts = a.split(/[\s・、。→（）()「」,.!?]+/).filter(function (x) { return x.length >= 2; });
+    var hc = h.replace(/＿＿/g, ''), wrongs = (p.choices || []).filter(function (c) { return c !== a; });
+    if (MEANING_IDS.indexOf(p.id) < 0 && wrongs.filter(function (c) { return c.length >= 2 && hc.indexOf(c) >= 0; }).length >= 2) return true; // ほかの答えが並んでいる＝消去法で答えがわかる
+    function sc(c) { var q = stripT(p.q), ch = c.replace(/[\sぁ-ゖ。、・（）()「」→＝=.,!?！？ー〜]/g, '').split('').filter(function (x) { return q.indexOf(x) < 0; }); if (ch.length < 2) ch = c.replace(/[\s。、・（）()「」→＝=.,!?！？]/g, '').split('').filter(function (x) { return q.indexOf(x) < 0; }); if (!ch.length) return 0; return ch.filter(function (x) { return hc.indexOf(x) >= 0; }).length / ch.length; }
+    var sa = sc(a), sw = Math.max.apply(null, wrongs.map(sc).concat([0]));
+    if (sa >= 0.5 && sa - sw >= 0.25) return true; // 言いかえで答えがわかる
+    return parts.some(function (x) { return h.indexOf(x) >= 0 && stripT(p.q).indexOf(x) < 0 && !(p.choices || []).some(function (c) { return c !== a && c.indexOf(x) >= 0; }); });
+  }
   function make(id) { // 1問つくる（条件に合わないときは作り直す）
     for (var i = 0; i < 200; i++) {
       var p = G[id].gen(); if (!p) continue;
-      p.id = id; p.type = p.type || G[id].type; p.hint = p.hint || hint(p); return p;
+      p.id = id; p.type = p.type || G[id].type; p.hint = p.hint || hint(p); if (p.type === 'choice' && !p.hintQ) p.hintQ = choiceHint(p); return p;
     }
     throw new Error('make failed ' + id);
   }

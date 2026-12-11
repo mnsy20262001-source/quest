@@ -401,7 +401,8 @@
   D.addSkill('soc_era', { name: '時代の順番とできごと', grade: '小6', subj: 'soc', type: 'choice', items: EV, gen: function () {
     var v = R(1, 3), i, j;
     if (v === 1) { var it = EV[R(0, EV.length - 1)], k = ERAS.indexOf(it[1]); var near = ERAS.filter(function (e) { return e !== it[1]; }).sort(function (a, b) { return Math.abs(ERAS.indexOf(a) - k) - Math.abs(ERAS.indexOf(b) - k) || Math.random() - 0.5; }).slice(0, 3);
-      var r = mk('「' + it[0] + '」のは何時代？', it[1], near, '<b>' + it[1] + '</b>。' + ERAS.join(' → ').replace(it[1], '<b>' + it[1] + '</b>'), '時代の順番を思い出して、そのころの<b>政治の中心</b>（だれが、どこで）を考えよう。'); r.p.k = 'ev'; return r; }
+      var EH = { '縄文時代': 'まだ米づくりが始まる前の、とても古い時代。', '弥生時代': '米づくりが始まって、むらができたころ。', '古墳時代': '王や豪族の大きな墓がつくられたころ。', '飛鳥時代': '聖徳太子や蘇我氏が政治をしたころ。', '奈良時代': '聖武天皇が仏教の力で国を守ろうとしたころ。', '平安時代': '藤原氏などの貴族が栄えたころ。', '鎌倉時代': '源氏・北条氏による、武士の政治が始まったころ。', '室町時代': '足利氏が将軍だったころ。', '安土桃山時代': '織田信長・豊臣秀吉が天下統一を進めたころ。', '江戸時代': '徳川氏が将軍として260年あまり治めたころ。', '明治時代': 'ちょんまげをやめ、西洋のしくみをとり入れたころ。', '大正時代': '1912年から15年ほど続いた、短い時代。', '昭和時代': '戦争と、そのあとの復興・高度経済成長のころ。' };
+      var r = mk('「' + it[0] + '」のは何時代？', it[1], near, '<b>' + it[1] + '</b>。' + ERAS.join(' → ').replace(it[1], '<b>' + it[1] + '</b>'), '時代の順番を思い出して、そのころの<b>政治の中心</b>（だれが、どこで）を考えよう。'); r.p.k = 'ev'; r.hintQ = EH[it[1]]; return r; }
     var pick4 = shuffle(ERAS.map(function (_, x) { return x; })).slice(0, 4).sort(function (a, b) { return a - b; });
     if (v === 2) { var r2 = mk('次のうち、<b>いちばん古い</b>時代は？', ERAS[pick4[0]], pick4.slice(1).map(function (x) { return ERAS[x]; }), '古い順：' + pick4.map(function (x) { return ERAS[x]; }).join(' → '), '縄文→弥生→古墳→飛鳥→奈良→平安→鎌倉→室町→安土桃山→江戸→明治→大正→昭和 の順番で考えよう。'); r2.p = { k: 'old', a: r2.a }; return r2; }
     i = R(0, ERAS.length - 2); var nx = ERAS[i + 1];
