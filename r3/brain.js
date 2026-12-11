@@ -66,11 +66,24 @@
     harvard: { name: 'ハーバード大学', subjects: null, facts: ['テストの点数に「この点以上なら合格」という線はない（公式：testing cutoffs なし）。', '出願には、SATかACTの点数、2人の先生の推薦状、学校の成績と報告書、5つの短い作文（各150語まで）などが必要。', '出願書類はすべて委員会が読み、テストは「たくさんある判断材料の1つ」とされている。'], src: [{ url: 'https://college.harvard.edu/resources/faq/do-i-need-minimum-required-sat-or-act-score', label: 'Harvard College FAQ（最低点について）' }, { url: 'https://college.harvard.edu/admissions/apply/first-year-applicants/application-requirements', label: 'Harvard College 出願に必要なもの' }] }
   };
   var LINES = [70, 80, 90];
-  function goalOf(S) {
+  // 学年：父の情報「2026年度に小6」。4月で1つ上がる（学校の年度）
+  function fyOf(today) { var y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)); return m >= 4 ? y : y - 1; }
+  function gradeNow(S, today) { var b = S.gradeBase || { fy: 2026, g: 6 }; return b.g + (fyOf(today) - b.fy); }
+  // 本物のテスト（パパが入れた模試の偏差値）だけを使うくらべ
+  function real(S) {
+    var L = (S.moshi || []).filter(function (x) { return x.dev || (x.sdev && Object.keys(x.sdev).length); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var last = L[L.length - 1] || null, weak = null;
+    if (last && last.sdev) { var ks = Object.keys(last.sdev).filter(function (k) { return typeof last.sdev[k] === 'number'; }); if (ks.length >= 2) { ks.sort(function (a, b) { return last.sdev[a] - last.sdev[b]; }); if (last.sdev[ks[0]] < last.sdev[ks[ks.length - 1]]) weak = ks[0]; } }
+    var t = S.goal && S.goal.target && S.goal.target.dev ? S.goal.target : null;
+    return { list: L, last: last, weak: weak, target: t, gap: t && last && last.dev ? Math.round((t.dev - last.dev) * 10) / 10 : null };
+  }
+  function goalOf(S, today) {
     var g = S.goal || {}, line = LINES.indexOf(g.line) >= 0 ? g.line : 80, sc = null;
     if (g.school && SCHOOLS[g.school]) sc = SCHOOLS[g.school];
     else if (g.custom && g.custom.name) sc = { name: g.custom.name, subjects: g.custom.subjects && g.custom.subjects.length ? g.custom.subjects : null, facts: [], custom: true };
-    return { line: line, date: '2027-04-01', dateName: '中学入学', name: '小学校〜中1の全単元で 理解度' + line + '以上', subjects: sc && sc.subjects ? sc.subjects : ALL5, school: sc, schoolKey: g.school || (sc ? 'custom' : '') };
+    var t = today || new Date().toISOString().slice(0, 10), gn = gradeNow(S, t), fy = fyOf(t), rw = real(S).weak;
+    var date = gn >= 9 ? (fy + 1) + '-03-31' : (fy + 1) + '-04-01', dateName = gn >= 9 ? '中3の終わり' : gradeName(gn + 1) + 'になる日';
+    return { line: line, grade: gn, maxGrade: gn + 1, date: date, dateName: dateName, name: gradeName(gn + 1) + 'までの全単元で 理解度' + line + '以上', subjects: sc && sc.subjects ? sc.subjects : ALL5, school: sc, schoolKey: g.school || (sc ? 'custom' : ''), weak: rw };
   }
   function current(goal) { return goal; }
   function reqFor(goal, id) { return goal && goal.line ? goal.line : 80; }
@@ -80,6 +93,7 @@
     return ['math', 'jp', 'en', 'sci', 'soc'].map(function (subj) {
       var sm = subject(S, subj, today), req = 0, ach = 0, n = 0, gaps = [];
       sm.ids.forEach(function (id) {
+        if (goal && goal.maxGrade && grade(id) > goal.maxGrade) return;
         var r = reqFor(goal, id, today), x = sm.by[id]; req += r; n++;
         ach += x.m !== null && x.m >= r ? 1 : 0;
         if (x.m === null || x.m < r) gaps.push({ id: id, req: r, m: x.m, g: grade(id) });
@@ -93,7 +107,8 @@
     compare(S, goal, today).forEach(function (c) { c.gaps.forEach(function (g) { g.core = c.core; list.push(g); seen[g.id] = 1; }); });
     function depth(id, k) { k = k || 0; if (k > 8) return 0; return (PRE[id] || []).reduce(function (s, p) { return Math.max(s, 1 + depth(p, k + 1)); }, 0); }
     list.forEach(function (g) { g.depth = depth(g.id); g.w = IMP[g.id] || 1; g.name = D.name(g.id); g.subj = subjOf(g.id); });
-    list.sort(function (a, b) { return ((b.core ? 1 : 0) - (a.core ? 1 : 0)) || ((a.m === null) - (b.m === null)) || (a.g - b.g) || (a.depth - b.depth) || ((b.req - (b.m || 0)) * b.w - (a.req - (a.m || 0)) * a.w); });
+    list.forEach(function (g) { g.rw = goal && goal.weak === g.subj; });
+    list.sort(function (a, b) { return ((b.core ? 1 : 0) - (a.core ? 1 : 0)) || ((b.rw ? 1 : 0) - (a.rw ? 1 : 0)) || ((a.m === null) - (b.m === null)) || (a.g - b.g) || (a.depth - b.depth) || ((b.req - (b.m || 0)) * b.w - (a.req - (a.m || 0)) * a.w); });
     var days = goal && goal.date && today ? Math.max(0, Math.round((dnum(goal.date) - dnum(today)) / DAY)) : null;
     return { steps: list, days: days };
   }
@@ -124,5 +139,5 @@
     }
     return ids.slice(0, n || 10);
   }
-  window.Brain = { record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
+  window.Brain = { record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, real: real, gradeNow: gradeNow, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
 })();

@@ -1077,18 +1077,22 @@
     L.slice().reverse().forEach(function (x) {
       var sc = MS_SUBJ.filter(function (k) { return x.sc && x.sc[k] !== undefined && x.sc[k] !== ''; }).map(function (k) { return JT_NAME[k] + ' ' + x.sc[k]; }).join('・');
       h += '<div class="ms-item"><div class="row"><b>' + esc(x.name) + '</b><span class="small">' + x.date.replace(/-/g, '/') + '</span></div>';
-      h += '<span class="small">' + [sc, x.dev ? '偏差値 ' + x.dev : '', (forPapa || S.showRank) && x.rank ? x.rank + '位' + (x.of ? ' / ' + x.of + '人' : '') : ''].filter(Boolean).join('　') + '</span>';
+      var sd = MS_SUBJ.filter(function (k) { return x.sdev && typeof x.sdev[k] === 'number'; }).map(function (k) { return JT_NAME[k] + ' ' + x.sdev[k]; }).join('・');
+      h += '<span class="small">' + [sc, x.dev ? '偏差値 ' + x.dev : '', sd ? '（教科の偏差値 ' + sd + '）' : '', (forPapa || S.showRank) && x.rank ? x.rank + '位' + (x.of ? ' / ' + x.of + '人' : '') : ''].filter(Boolean).join('　') + '</span>';
       if (x.wrong && x.wrong.length) h += '<span class="small" style="color:#FF6B6B">にがて → 特訓へ：' + x.wrong.map(function (id) { return esc(Drill.name(id)); }).join('・') + '</span>';
       if (forPapa) h += '<button class="ms-del' + (sure === x.id ? ' sure' : '') + '" data-act="ms-del" data-id="' + x.id + '">' + (sure === x.id ? 'ほんとに消す？' : '消す') + '</button></div>';
     });
     if (!L.length && !forPapa) h += '<p class="small">本物の模試の結果は、パパが入れるとここに出るよ</p>';
     if (!forPapa) return h + '</section>';
     h += '<label class="field small"><span><input type="checkbox" data-act="ms-rank"' + (S.showRank ? ' checked' : '') + '> 順位を子供の画面にも出す</span></label>';
+    h += '<div class="ms-target"><p class="small" style="margin-top:4px">目標の偏差値（パパ用・出典が必要）</p><div class="field"><input id="g-dev" inputmode="decimal" placeholder="偏差値（例 65）" value="' + (S.goal && S.goal.target ? S.goal.target.dev : '') + '"></div><div class="field"><input id="g-src" placeholder="出典（例：○○模試 2026年度 合格判定資料）" value="' + esc(S.goal && S.goal.target ? S.goal.target.src : '') + '"></div><button class="btn sub" data-act="goal-target">目標の偏差値を記録</button></div>';
     if (!ms) h += '<button class="btn sub" data-act="ms-new">＋ 結果を記録する</button>';
     else {
       h += '<div class="ms-form"><label>テスト<select id="ms-name">' + MS_NAMES.map(function (n) { return '<option' + (ms.name === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
       h += '<label>受けた日<input type="date" id="ms-date" value="' + ms.date + '"></label><div class="ms-sc">';
       MS_SUBJ.forEach(function (k) { h += '<label>' + JT_NAME[k] + '<input type="number" inputmode="numeric" id="ms-' + k + '" value="' + (ms.sc[k] === undefined ? '' : ms.sc[k]) + '" placeholder="点"></label>'; });
+      h += '</div><p class="small">教科ごとの偏差値（結果の紙にあれば）</p><div class="ms-sc">';
+      MS_SUBJ.forEach(function (k) { h += '<label>' + JT_NAME[k] + '<input type="number" inputmode="decimal" id="ms-d-' + k + '" value="' + (ms.sdev && ms.sdev[k] !== undefined ? ms.sdev[k] : '') + '" placeholder="偏差値"></label>'; });
       h += '</div><div class="ms-sc"><label>偏差値<input type="number" inputmode="decimal" id="ms-dev" value="' + (ms.dev || '') + '" placeholder="総合"></label><label>順位<input type="number" inputmode="numeric" id="ms-rank" value="' + (ms.rank || '') + '" placeholder="位"></label><label>人数<input type="number" inputmode="numeric" id="ms-of" value="' + (ms.of || '') + '" placeholder="人"></label></div>';
       h += '<p class="small">まちがえた問題の分野をえらぶと、特訓ときょうの5問に「にがて」として出るよ（いくつでも）</p>';
       Drill.GROUPS.forEach(function (g) {
@@ -1105,6 +1109,7 @@
     if (!ms) return;
     ms.name = val('ms-name') || ms.name; ms.date = val('ms-date') || ms.date;
     MS_SUBJ.forEach(function (k) { var x = val('ms-' + k); if (x === '') delete ms.sc[k]; else ms.sc[k] = Number(x); });
+    ms.sdev = ms.sdev || {}; MS_SUBJ.forEach(function (k) { var x = val('ms-d-' + k); if (x === '' || isNaN(Number(x))) delete ms.sdev[k]; else ms.sdev[k] = Number(x); });
     ms.dev = val('ms-dev') ? Number(val('ms-dev')) : ''; ms.rank = val('ms-rank') ? Number(val('ms-rank')) : ''; ms.of = val('ms-of') ? Number(val('ms-of')) : '';
   }
 
@@ -2497,6 +2502,7 @@
       h += '<p class="note"><b>この学校に合格できるかどうかは、このアプリでは判定できません。</b>アプリがはかれるのは、小学校〜中1の内容をどれだけ理解できているかだけです。</p></div>';
     }
     h += '<button class="btn sub" data-act="br-goalform">目標を変える</button>' + (brGoalForm ? goalFormHTML() : '') + '</section>';
+    h += realHTML(g);
     // つぎの1手
     var nx = Brain.next(S, g, t);
     if (nx) h += '<button class="omakase" data-act="br-go" data-v="' + nx.id + '"><span class="om-l"><span class="pix">NEXT</span><b>今日の1手：' + esc(Drill.name(nx.id)) + '</b><span class="small">' + esc(nx.why) + '</span></span><span class="om-go">5問 ▶</span></button>';
@@ -2530,6 +2536,20 @@
     h += '</section>';
     h += '<section class="panel"><h2>この数字について</h2><p class="small">・「いま」は、このアプリの問題に<b>最初に答えたときの正解・不正解</b>だけから出した、アプリの中の理解度（0〜100）です。</p><p class="small">・計算のきまり（アプリで決めたもの）：正解=1、ヒントを見て正解=0.6、不正解=0。新しい答えほど重く数えます。答えが少ないうちは「仮」と出ます。しばらく練習しないと少しずつ下がります。</p><p class="small">・この数字が学校のテストの点数とどれくらい合うかは、まだ確かめていません。テストの点数や偏差値の予想には使えません。</p><p class="small">・はかれるのは、いまアプリにある小3〜中1の内容だけです。</p></section>';
     return h;
+  }
+  function realHTML(g) { // 本物のテスト（パパが入れた数字）だけで、目標とくらべる
+    var R = Brain.real(S), h = '<section class="panel br-real"><div class="row"><h2>本物のテストでくらべる</h2><span class="pix" style="font-size:9px;color:var(--muted)">REAL</span></div>';
+    if (R.target) h += '<p>目標の偏差値 <b class="br-num">' + R.target.dev + '</b></p><p class="small">パパが入力した数字です。出典：' + esc(R.target.src) + '</p>';
+    else h += '<p class="small">目標の偏差値はまだ入っていません。パパが歯車の「模試・テストの結果」から、出典（例：模試の合格判定の資料）といっしょに入れられます。</p>';
+    if (R.last) {
+      h += '<p style="margin-top:8px">いちばん新しい結果：' + esc(R.last.name) + '（' + R.last.date.replace(/-/g, '/') + '）' + (R.last.dev ? '　偏差値 <b class="br-num">' + R.last.dev + '</b>' : '') + '</p>';
+      if (R.gap !== null) h += '<p>' + (R.gap > 0 ? '目標まで あと <b class="br-num" style="color:var(--gold)">' + R.gap + '</b>' : '<b style="color:var(--green)">目標の偏差値に届いています</b>') + '</p>';
+      var dl = R.list.filter(function (x) { return x.dev; }); if (dl.length >= 2) h += bars(dl.slice(-6).map(function (x) { return { v: x.dev, l: x.date.slice(2, 7).replace('-', '/') }; }), 80, 'var(--gold)');
+      if (R.last.sdev) { var ks = MS_SUBJ.filter(function (k) { return typeof R.last.sdev[k] === 'number'; }); if (ks.length) h += '<p class="small">教科ごとの偏差値：' + ks.map(function (k) { return JT_NAME[k] + ' ' + R.last.sdev[k] + (k === R.weak ? '（いちばん低い）' : ''); }).join('　') + '</p>'; }
+      if (R.weak) h += '<p class="small">→ 道筋と「今日の1手」は、<b>' + JT_NAME[R.weak] + '</b>の単元を先に出します（本物のテストでいちばん低かった教科）。</p>';
+      h += '<p class="small">偏差値は、受けた人の集まりがちがうと比べられません。同じ模試どうしで見てください。</p>';
+    } else h += '<p class="small" style="margin-top:8px">模試の結果がまだありません。パパが歯車の「模試・テストの結果」に入れると、ここで目標とくらべ、低い教科から特訓に出します。</p>';
+    return h + '</section>';
   }
   function goalFormHTML() {
     var g = goalNow(), h = '<div class="br-form"><p class="small">ライン（パパが決める数字）</p><div class="br-presets">';
@@ -2637,11 +2657,17 @@
     if (act === 'br-open') { brOpen = brOpen === v ? '' : v; return render(); }
     if (act === 'br-goalform') { brGoalForm = !brGoalForm; return render(); }
     if (act === 'goal-line') { S.goal = S.goal || {}; S.goal.line = Number(v); save(); beep([660, 880]); return render(); }
-    if (act === 'goal-school') { S.goal = { line: (S.goal || {}).line, school: v || '' }; save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return; }
+    if (act === 'goal-school') { S.goal = { line: (S.goal || {}).line, target: (S.goal || {}).target, school: v || '' }; save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return; }
+    if (act === 'goal-target') {
+      var gdv = Number(val('g-dev').replace(/[^0-9.]/g, '')), gsr = val('g-src');
+      if (!val('g-dev')) { S.goal = S.goal || {}; delete S.goal.target; save(); return render(); }
+      if (!(gdv >= 25 && gdv <= 80) || !gsr) return warn(b, '偏差値（25〜80）と出典を入れてね');
+      S.goal = S.goal || {}; S.goal.target = { dev: gdv, src: gsr }; save(); beep([660, 880]); return render();
+    }
     if (act === 'goal-custom') {
       var gn = val('g-name'), gs = [].slice.call(document.querySelectorAll('.g-sub:checked')).map(function (x) { return x.value; });
       if (!gn) return warn(b, '学校名を入れてね');
-      S.goal = { line: (S.goal || {}).line, school: '', custom: { name: gn, subjects: gs } };
+      S.goal = { line: (S.goal || {}).line, target: (S.goal || {}).target, school: '', custom: { name: gn, subjects: gs } };
       save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return;
     }
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
@@ -2658,7 +2684,7 @@
     if (act === 'ms-w' && ms) { var st0 = screen.scrollTop; msCapture(); var wi = ms.wrong.indexOf(v); if (wi >= 0) ms.wrong.splice(wi, 1); else ms.wrong.push(v); render(); screen.scrollTop = st0; return; }
     if (act === 'ms-save' && ms) {
       msCapture();
-      if (!Object.keys(ms.sc).length && !ms.dev && !ms.rank && !ms.wrong.length) return;
+      if (!Object.keys(ms.sc).length && !ms.dev && !ms.rank && !ms.wrong.length && !Object.keys(ms.sdev || {}).length) return;
       ms.id = uid(); S.moshi = (S.moshi || []).concat([ms]); ms = null; save(); beep([660, 990]); return render();
     }
     if (act === 'ms-del') {
