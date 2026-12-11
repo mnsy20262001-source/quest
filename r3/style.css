@@ -686,3 +686,10 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .dict-m { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
 .ls-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ls-choose .btn.big { font-size: 17px; padding-left: 4px; padding-right: 4px; }
+/* 長文の読み取り */
+.dq .passage { font-size: 15px; line-height: 1.8; text-align: left; background: #0B1430; border-left: 4px solid var(--gold); padding: 10px 12px; margin: 0 0 10px; }
+.dq .passage p { margin: 0 0 6px; text-indent: 1em; }
+.dq .passage .psg-t { text-indent: 0; color: var(--gold); font-size: 13px; }
+.dq .pq { font-size: 17px; line-height: 1.6; margin: 0; }
+.ls-cardopts .ls-opt { cursor: default; }
+.dq.long, .dq .passage, .dq .pq { word-break: normal; line-break: strict; }

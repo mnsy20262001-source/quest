@@ -2215,6 +2215,7 @@
       if (!ls.cards) { ls.cards = []; var seen = {}; for (var c = 0; ls.cards.length < (sl.n || 5) && c < 60; c++) { var pq = Drill.make(ls.id); if (!seen[pq.q]) { seen[pq.q] = 1; ls.cards.push(pq); } } }
       var cd = ls.cards[ls.card];
       h += '<p class="small" style="text-align:center">カード ' + (ls.card + 1) + ' / ' + ls.cards.length + '</p><div class="ls-flash"><div class="ls-exq">' + cd.q + '</div>';
+      if (cd.type === 'choice' && cd.choices) { h += '<div class="ls-opts ls-cardopts">'; cd.choices.forEach(function (c) { h += '<div class="ls-opt' + (ls.flip && c === cd.a ? ' right' : '') + '">' + (ls.flip && c === cd.a ? '○ ' : '') + c + '</div>'; }); h += '</div>'; } // 4択はカードにも選択肢を出す（考えてから答えを見る）
       if (ls.flip) h += '<p class="ls-ans">' + (cd.type === 'choice' ? esc(cd.a) : ansHTML(cd)) + (cd.unit ? ' ' + cd.unit : '') + '</p><p class="ls-b small">' + (cd.steps[0] || '') + '</p>';
       h += '</div>';
       if (!ls.flip) { nextLab = '答えを見る'; nextAct = 'ls-flip'; }

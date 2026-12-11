@@ -341,6 +341,7 @@
   }
   function set(ids, n) { // n問のセット（同じ問題文はさける）
     var out = [], seen = {};
+    ids.forEach(function (id) { if (G[id] && G[id].reset) G[id].reset(); }); // 長文：新しい文章の問1から
     for (var i = 0; out.length < n && i < 200; i++) {
       var p = make(ids[out.length % ids.length]);
       if (seen[p.q]) continue; seen[p.q] = 1; out.push(p);
