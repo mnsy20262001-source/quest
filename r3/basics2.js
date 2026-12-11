@@ -473,6 +473,46 @@
   } });
   group('en', ['en_phrase', 'en_word2'], true);
 
+  // ---- リスニング：iPhoneの中の英語の声で読み上げる（外には送らない）。p.say を app.js が読む ----
+  var QA = [
+    ["What's your name?", 'あなたの名前は？', 'My name is Kenta.', 'ぼくの名前はケンタです。', ["I'm fine, thank you.", "I'm twelve years old.", "It's sunny."]],
+    ['How are you?', '元気ですか？', "I'm fine, thank you.", '元気です、ありがとう。', ['My name is Kenta.', "It's seven o'clock.", 'I like soccer.']],
+    ['How old are you?', '何さいですか？', "I'm twelve years old.", '12さいです。', ["I'm fine, thank you.", "It's ten o'clock.", 'I have two brothers.']],
+    ['What time is it?', '何時ですか？', "It's seven o'clock.", '7時です。', ["It's sunny.", "I'm twelve years old.", "It's Monday."]],
+    ["How's the weather?", '天気はどう？', "It's sunny.", '晴れです。', ["It's seven o'clock.", "I'm fine, thank you.", "It's Sunday."]],
+    ['What day is it today?', '今日は何曜日？', "It's Monday.", '月曜日です。', ["It's sunny.", "It's three o'clock.", "I'm hungry."]],
+    ['When is your birthday?', '誕生日はいつ？', 'My birthday is May fifth.', '誕生日は5月5日です。', ["I'm twelve years old.", "It's Monday.", 'I like cake.']],
+    ['What sport do you like?', '何のスポーツが好き？', 'I like soccer.', 'サッカーが好きです。', ['I can swim.', "It's in the park.", 'Yes, I do.']],
+    ['Can you play the piano?', 'ピアノをひけますか？', 'Yes, I can.', 'はい、ひけます。', ['Yes, I do.', 'Yes, I am.', 'Yes, it is.']],
+    ['Do you like dogs?', '犬は好き？', 'Yes, I do.', 'はい、好きです。', ['Yes, I can.', 'Yes, I am.', 'Yes, it is.']],
+    ['Where do you live?', 'どこに住んでいますか？', 'I live in Osaka.', '大阪に住んでいます。', ['I like Osaka.', 'I go to school by bus.', "It's seven o'clock."]],
+    ['What do you want to be?', '何になりたい？', 'I want to be a soccer player.', 'サッカー選手になりたいです。', ['I want to eat pizza.', 'I want to go to Italy.', 'I played soccer.']],
+    ['Where do you want to go?', 'どこに行きたい？', 'I want to go to Spain.', 'スペインに行きたいです。', ['I want to be a doctor.', 'I went to the sea.', 'Yes, I can.']],
+    ['How was your summer vacation?', '夏休みはどうだった？', 'It was fun.', '楽しかったです。', ["It's sunny.", "I'm fine, thank you.", 'I like summer.']],
+    ['What did you do yesterday?', 'きのう何をしたの？', 'I played soccer.', 'サッカーをしました。', ['I play soccer every day.', 'I want to play soccer.', 'I can play soccer.']],
+    ['Who is this?', 'この人はだれ？', 'This is my brother.', 'これはぼくの兄（弟）です。', ['This is my bag.', "It's on the desk.", "It's sunny."]],
+    ['How many balls do you have?', 'ボールを何こ持ってる？', 'I have three balls.', '3こ持っています。', ["It's three o'clock.", "I'm three years old.", "It's three hundred yen."]],
+    ['How much is this?', 'これはいくら？', "It's five hundred yen.", '500円です。', ['I have five.', "It's five o'clock.", "I'm fine."]],
+    ['Where is the station?', '駅はどこ？', 'Go straight and turn left.', 'まっすぐ行って左に曲がって。', ["It's sunny.", 'I like trains.', 'Yes, it is.']],
+    ['Thank you.', 'ありがとう。', "You're welcome.", 'どういたしまして。', ["I'm sorry.", 'Nice to meet you.', 'Good night.']],
+    ['Nice to meet you.', 'はじめまして。', 'Nice to meet you, too.', 'こちらこそ、はじめまして。', ["You're welcome.", 'Good night.', "I'm sorry."]]
+  ];
+  var LS_HINT = '🔊 を何回でも押して聞こう。<b>🐢 ゆっくり</b>もあるよ。最初の言葉（What・Where・Can・Do など）をよく聞くのがコツ。';
+  function lsq(t) { return '<div class="listen"><p class="ls-big">🔊</p><p class="small">英語を聞いて答えよう</p></div><p class="pq">' + t + '</p>'; }
+  D.addSkill('en_listen', { name: 'リスニング（英語を聞く）', grade: '小5〜中1', subj: 'en', type: 'choice', items: QA, gen: function () {
+    var k = R(0, 9), o;
+    if (k < 3) { var it = W2[R(0, W2.length - 1)], same = shuffle(W2.filter(function (x) { return x[2] === it[2] && x !== it; }));
+      o = mk(lsq('聞こえた単語の<b>意味</b>は？'), it[1], same.map(function (x) { return x[1]; }), '<span class="en">' + it[0] + '</span> ＝ ' + it[1], LS_HINT); if (o) o.say = it[0]; }
+    else if (k < 5) { var it2 = W2[R(0, W2.length - 1)], same2 = shuffle(W2.filter(function (x) { return x[2] === it2[2] && x !== it2; }));
+      o = mk(lsq('聞こえた単語の<b>つづり</b>は？'), it2[0], same2.map(function (x) { return x[0]; }), '<span class="en">' + it2[0] + '</span> ＝ ' + it2[1], LS_HINT); if (o) o.say = it2[0]; }
+    else if (k < 7) { var PH = D.G.en_phrase.items, ph = PH[R(0, PH.length - 1)];
+      o = mk(lsq('聞こえた英語は、どんな場面の言葉？'), ph[0], shuffle(PH.filter(function (x) { return x !== ph; })).map(function (x) { return x[0]; }), '<span class="en">' + ph[1] + '</span><br>＝ ' + ph[0], LS_HINT); if (o) o.say = ph[1]; }
+    else { var qa = QA[R(0, QA.length - 1)];
+      o = mk(lsq('聞こえた質問への<b>答え</b>として合うのは？'), qa[2], shuffle(qa[4].slice()), '<span class="en">' + qa[0] + '</span>（' + qa[1] + '）<br>→ <span class="en">' + qa[2] + '</span>（' + qa[3] + '）', LS_HINT); if (o) o.say = qa[0]; }
+    return o;
+  } });
+  group('en', ['en_listen'], true);
+
   // ===== 授業（MTG） =====
   var L = window.Lessons && window.Lessons.L; if (!L) return;
   function table(rows) { return '<table class="ls-tbl">' + rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + c + '</td>' : '<th>' + c + '</th>'; }).join('') + '</tr>'; }).join('') + '</table>'; }
@@ -537,6 +577,7 @@
     ['室町時代のあとすぐ江戸時代', '室町 → <b>安土桃山</b> → 江戸', '織田信長・豊臣秀吉の時代が安土桃山時代。']);
   L.soc_world = les('世界の中の日本（小6）', '世界の国々とどう協力しているか。', 'まとめ',
     table([['ユニセフ', '子どもを守る'], ['ユネスコ', '教育・文化・世界遺産'], ['ODA', '政府の援助／青年海外協力隊'], ['SDGs', '2030年までの17の目標']]), null, null);
+  L.en_listen = { goal: 'リスニング（英語を聞く）', slides: [{ t: 'talk', h: '今日のテーマ', b: '英語は<b>聞いてわかる</b>と、中学の授業がぐっと楽になる。テストにもリスニングが必ず出るよ。' }, { t: 'rule', h: '聞き取りのコツ', b: '① 問題文を先に読む（何を聞けばいいかわかる）<br>② 文の<b>最初の言葉</b>に集中（What＝何、Where＝どこ、When＝いつ、Can you＝できる？、Do you＝〜する？）<br>③ 1回でわからなくても大丈夫。<b>🔊 何回でも</b>、<b>🐢 ゆっくり</b>でも聞ける' }, { t: 'cards', h: '', n: 4 }] };
   L.en_phrase = les('小学校の英語表現（会話）', '中学1年の英語は、小学校で話した表現がそのまま出てくる。', 'たずねる言葉',
     table([['What', '何（What sport do you like?）'], ['Where', 'どこ（Where is the station?）'], ['When', 'いつ（When is your birthday?）'], ['How', 'どう（How was your vacation?）'], ['How much', 'いくら（How much is this?）']]),
     ['「誕生日はいつ？」', ['When is your birthday?', 'Where is your birthday?', 'Who is your birthday?', 'How is your birthday?'], '「いつ」は When。'],

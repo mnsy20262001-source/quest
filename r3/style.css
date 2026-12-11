@@ -699,3 +699,9 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .dq .passage .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
 .dq .passage mark.ev { background: linear-gradient(to left, rgba(237,187,0,.45) 0 100%); color: #000; border-right: 3px solid #A50044; padding: 2px 0; }
 .dq .psg-note { font-size: 12px; color: #9fb0d8; text-align: right; margin: 0 0 8px; }
+
+/* リスニング・読み上げ */
+.say-row { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+.say-row .btn.say { min-height: 48px; font-size: 18px; padding: 6px 16px; width: auto; }
+.dq .listen { text-align: center; margin: 2px 0 6px; }
+.dq .listen .ls-big { font-size: 44px; margin: 0; line-height: 1.2; }
