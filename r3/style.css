@@ -723,3 +723,30 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 
 /* 押せないボタンは、押せないとわかる見た目に */
 .btn:disabled, .btn[disabled] { background: #2A3350 !important; color: #9AA3C0 !important; box-shadow: none !important; border-style: dashed; cursor: default; }
+
+/* 学力マップ */
+.br-card { display: flex; align-items: center; gap: 10px; width: 100%; margin: 8px 0; padding: 10px 12px; background: #0E1A3A; border: 3px solid #4A90E2; box-shadow: 3px 3px 0 #000; color: #F4EDD8; font-family: inherit; text-align: left; }
+.br-tag { background: #4A90E2; color: #000; font-size: 9px; padding: 4px 5px; }
+.br-mid { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.br-mid b { font-size: 17px; } .br-mid .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-bar { height: 10px; background: #2A3350; border: 2px solid #000; display: block; } .br-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4A90E2, #2FBF71); }
+.br-pct { font-size: 14px; color: var(--gold); }
+.br-goal .br-gname { margin: 2px 0 8px; font-size: 20px; }
+.br-ms { margin: 0 0 8px; padding-left: 1.4em; } .br-ms li { margin: 4px 0; display: flex; flex-direction: column; color: #9AA3C0; } .br-ms li.now { color: #fff; } .br-ms li.now b { color: var(--gold); } .br-ms li.past { opacity: .5; }
+.br-days b { color: var(--gold); font-size: 16px; }
+.br-subj { border-left: 6px solid var(--sc); } .br-subj.off { opacity: .8; }
+.br-sn { font-size: 18px; } .br-lv { font-size: 14px; color: var(--sc); }
+.br-meter { position: relative; height: 16px; background: #2A3350; border: 2px solid #000; margin: 8px 0 4px; } .br-meter .now { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sc); } .br-meter .req { position: absolute; top: -5px; bottom: -5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px #000; }
+.br-num { font-family: "Num", sans-serif; font-size: 16px; }
+.br-diag { width: auto; padding: 4px 10px; font-size: 13px; min-height: 0; }
+.br-open { background: none; border: none; color: #9fc3ff; font-family: inherit; padding: 6px 0 0; }
+.br-units { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.br-u { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; background: #111B3D; border: 2px solid #24407A; color: #F4EDD8; font-family: "Num", "Hiragino Sans", sans-serif; text-align: left; font-size: 15px; }
+.br-u i { width: 14px; height: 14px; flex-shrink: 0; border: 2px solid #000; } .br-un { flex: 1; } .br-um { font-family: "Num", sans-serif; }
+.br-steps { padding-left: 1.4em; margin: 6px 0; } .br-steps li { margin: 4px 0; }
+.br-step { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 8px; background: #111B3D; border: 2px solid #24407A; color: #F4EDD8; font-family: "Hiragino Sans", sans-serif; font-size: 15px; text-align: left; }
+.br-form { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #4A90E2; } .br-presets { display: grid; gap: 6px; } .br-presets .btn.on { border-color: var(--gold); color: var(--gold); }
+.br-chk { margin-right: 8px; white-space: nowrap; }
+.br-route p, .br-goal .note { font-family: "Num", "Hiragino Sans", sans-serif; }
+.omakase { height: auto !important; }
+.omakase, .br-card { flex-shrink: 0; }

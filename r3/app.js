@@ -504,7 +504,7 @@
   var pop = document.getElementById('pop');
   var pinOk = false;
 
-  var BACK_TABS = ['dict', 'drillplay', 'games', 'pk', 'lift', 'drib', 'avatar', 'manage', 'pin'];
+  var BACK_TABS = ['brain', 'dict', 'drillplay', 'games', 'pk', 'lift', 'drib', 'avatar', 'manage', 'pin'];
   // 英語の読み上げ：iPhoneに入っている英語の声（端末の中だけ。外には送らない）
   function sayVoice() { if (!window.speechSynthesis) return null; var all = speechSynthesis.getVoices() || [], vs = all.filter(function (v) { return /^en[-_]US/i.test(v.lang); }); if (!vs.length) vs = all.filter(function (v) { return /^en/i.test(v.lang); }); var pref = ['Samantha', 'Ava', 'Allison', 'Susan', 'Alex', 'Google US English']; for (var i = 0; i < pref.length; i++) for (var j = 0; j < vs.length; j++) if (vs[j].name.indexOf(pref[i]) === 0) return vs[j]; return vs[0] || null; }
   function sayEn(t, slow) { try { if (!window.speechSynthesis || !t) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; var v = sayVoice(); if (v) u.voice = v; u.rate = slow ? 0.6 : 0.9; speechSynthesis.speak(u); } catch (e) {} }
@@ -548,6 +548,7 @@
     else if (tab === 'drib') { screen.innerHTML = dribHTML(); mountDrib(); }
     else if (tab === 'drill') screen.innerHTML = drillMenuHTML();
     else if (tab === 'dict') screen.innerHTML = dictHTML();
+    else if (tab === 'brain') screen.innerHTML = brainHTML();
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
     else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
@@ -932,7 +933,7 @@
   var calMonth = null;
   function recordHTML() {
     var tt = totals(), st = streaks(), t = todayStr();
-    var h = '<div class="stats3">';
+    var h = brainCardHTML() + '<div class="stats3">';
     h += '<div class="stat"><span class="pix big" style="color:var(--gold)">' + st.current + '</span><span>つづけた日数</span><span class="small">さいこう ' + st.best + '日</span></div>';
     h += '<div class="stat"><span class="pix big" style="color:#FF6FA5">' + tt.clears + '</span><span>合計クリア</span><span class="small">' + st.days + '日やった</span></div>';
     h += '<div class="stat"><span class="pix big" style="color:#7FB8FF">' + (Math.floor(tt.mins / 60)) + '<small>h</small>' + (tt.mins % 60) + '<small>m</small></span><span>合計時間</span><span class="small">目安の時間</span></div>';
@@ -1545,7 +1546,7 @@
   window.__drill = function () { return dr; }; // 動作確認用
   function startDrill(ids, task, ext) {
     dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, ext: !!ext };
-    if (ids.length === 1 && !task && !ext && !lessonSeen(ids[0])) openLesson(ids[0], true);
+    if (ids.length === 1 && !task && !ext && (!lessonSeen(ids[0]) || reteach(ids[0]))) { var again = lessonSeen(ids[0]); openLesson(ids[0], true); if (again && dr.lesson) dr.lesson.again = true; }
     goTab('drillplay');
   }
   // ===== r3：算数の「試合」 =====
@@ -1594,7 +1595,7 @@
     ids.forEach(function (id) { var q; for (var i = 0; i < 30; i++) { q = Drill.make(id); if (!seen[q.q]) break; } seen[q.q] = 1; probs.push(q); });
     var opp = '', oppAt = []; // 特訓（自主練）なので相手はいない
     dr = { mode: 'match', ids: [target], target: target, kinds: kinds, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'pre', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0, opp: opp, oppAt: oppAt, fresh: fresh, ext: !!ext };
-    if (!lessonSeen(target) && !ext) openLesson(target, true);
+    if ((!lessonSeen(target) || reteach(target)) && !ext) { var again2 = lessonSeen(target); openLesson(target, true); if (again2 && dr.lesson) dr.lesson.again = true; }
     goTab('drillplay');
   }
   function goals() { return dr.ok.filter(function (x) { return x === true; }).length; }
@@ -1731,6 +1732,7 @@
     if (dr.q >= dr.total) return;
     var role = lgRole(), now = Date.now(), A = null, isPass = (role === 'attack' && dr.step % 2 === 1) || (role === 'defend' && dr.ostep % 2 === 1);
     dr.hist.push({ id: p.id, ok: ok, role: role, sec: (now - dr.qT) / 1000 });
+    if (window.Brain) { Brain.record(S, p.id, ok, { date: todayStr(), kind: 'p' }); save(); }
     dr.q++; dr.streak = ok ? dr.streak + 1 : 0;
     if (role === 'attack') {
       if (ok) { A = { k: 'adv', from: myX(dr.step), to: myX(dr.step + 1), name: dr.step % 2 ? 'ナイスパス！' : 'ドリブル突破！' }; dr.step++; }
@@ -2105,7 +2107,7 @@
     }
     h = '';
     if (dr.mode === 'match') h += scoreHTML(); else
-    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
+    h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' && !dr.diag ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
     h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p>' + (p.say ? sayBtns(p.say, true) : '') + '<div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + (p.say ? '' : sayBtns(enOf(p, dr.phase !== 'q'))) + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
@@ -2209,7 +2211,7 @@
   function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; return true; }
   function lessonHTML() {
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
-    var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">はじめての単元は、まず授業から！</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
+    var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
     h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h) + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
@@ -2364,6 +2366,12 @@
     dr = { mode: 'test', subj: subj, ids: ids, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], ans: [], phase: 'q', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, t0: Date.now(), end: Date.now() + JT[subj] * 60000 };
     goTab('drillplay');
   }
+  function startDiag(subj) { // 学力しんだん：まだはかっていない単元を、学年の低い順に1問ずつ（時間制限なし）
+    var ids = Brain.diagIds(S, subj, todayStr(), 10), probs = [], seen = {};
+    ids.forEach(function (id) { var p; for (var i = 0; i < 30; i++) { p = Drill.make(id); if (!seen[p.q]) break; } seen[p.q] = 1; probs.push(p); });
+    dr = { mode: 'test', diag: true, subj: subj, ids: ids, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], ans: [], phase: 'q', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, t0: Date.now(), end: Date.now() + 864e5 };
+    goTab('drillplay');
+  }
   function jtLeft() { return dr && dr.mode === 'test' ? Math.max(0, Math.ceil((dr.end - Date.now()) / 1000)) : 0; }
   function mmss(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function jtNext() { // テスト中は答えたらすぐ次へ（答え合わせは最後）
@@ -2373,6 +2381,7 @@
   }
   function jtFinish() {
     while (dr.ok.length < dr.probs.length) { dr.ok.push(false); dr.ans.push(''); } // 時間切れの問題は×
+    if (dr.diag) { dr.phase = 'end'; dr.score = dr.ok.filter(Boolean).length * 10; var rd = dayRec(todayStr()); if (dr.ans.filter(function (x) { return x !== ''; }).length >= 5) { rd.tk = (rd.tk || 0) + 2; dr.gain3 = true; } save(); beep([523, 659, 784]); return; }
     dr.phase = 'end';
     var sc = dr.ok.filter(Boolean).length * 10, t = todayStr(), prev = jtList(dr.subj).slice(-1)[0] || null, r = dayRec(t), before = levelNow();
     dr.prev = prev; dr.score = sc;
@@ -2384,12 +2393,14 @@
     save(); beep([523, 659, 784]);
   }
   function jtEndHTML() {
-    var h = '<h1 class="title-banner" style="background:#A50044">実力テスト ' + JT_NAME[dr.subj] + '</h1>';
-    h += '<section class="panel dr-end"><p class="pix" style="font-size:30px;color:var(--gold);text-align:center">' + dr.score + '<small style="font-size:14px"> / 100</small></p>';
-    if (dr.prev) { var df = dr.score - dr.prev.score;
+    var h = '<h1 class="title-banner" style="background:' + (dr.diag ? '#004D98' : '#A50044') + '">' + (dr.diag ? '学力しんだん ' : '実力テスト ') + JT_NAME[dr.subj] + '</h1>';
+    if (dr.diag) h += '<section class="panel"><p style="text-align:center;font-size:18px">' + dr.ok.filter(Boolean).length + ' / ' + dr.probs.length + ' 問 正解</p><p class="note">しんだんの結果を学力マップに入れたよ。まちがえた単元は、道筋の「やる順番」に入る。</p><button class="btn big" data-act="brain">📊 学力マップを見る</button></section>';
+    h += '<section class="panel dr-end">' + (dr.diag ? '' : '<p class="pix" style="font-size:30px;color:var(--gold);text-align:center">' + dr.score + '<small style="font-size:14px"> / 100</small></p>');
+    if (dr.diag) {} else if (dr.prev) { var df = dr.score - dr.prev.score;
       h += '<p style="text-align:center;font-size:18px">' + (df > 0 ? '前回より <b style="color:var(--green)">+' + df + '点</b>！ 力がついてる！' : df === 0 ? '前回と同じ点。キープできた！' : '前回より ' + (-df) + '点ダウン。まちがえた所を特訓すれば取りもどせる！') + '</p><p class="small" style="text-align:center">前回 ' + dr.prev.score + '点（' + dr.prev.date.slice(5).replace('-', '/') + '）</p>'; }
     else h += '<p style="text-align:center;font-size:18px">1回目の記録！ 来月のテストでくらべよう</p>';
-    h += (dr.gain3 ? '<p class="pix" style="text-align:center;color:var(--green);font-size:14px">+3 EXP</p>' : '<p class="small" style="text-align:center">5問以上答えると +3 EXP</p>') + '</section>';
+    var ex = dr.diag ? 2 : 3;
+    h += (dr.gain3 ? '<p class="pix" style="text-align:center;color:var(--green);font-size:14px">+' + ex + ' EXP</p>' : '<p class="small" style="text-align:center">5問以上答えると +' + ex + ' EXP</p>') + '</section>';
     h += '<section class="panel"><h2>答え合わせ</h2>';
     dr.probs.forEach(function (p, j) {
       var ok = dr.ok[j];
@@ -2423,7 +2434,7 @@
   }
   var drSubj = 'math';
   setInterval(function () {
-    if (!dr || dr.mode !== 'test' || dr.phase !== 'q' || tab !== 'drillplay') return;
+    if (!dr || dr.mode !== 'test' || dr.diag || dr.phase !== 'q' || tab !== 'drillplay') return;
     var left = jtLeft(), el = document.querySelector('.jt-tm');
     if (el) { el.textContent = mmss(left); el.classList.toggle('hurry', left <= 60); }
     if (left <= 0) { jtFinish(); render(); }
@@ -2432,7 +2443,7 @@
     var tr = S.days[todayStr()] || {}, li = lvInfo(totalXP()), mnr = nextReward(), pct = Math.round(li.into / li.need * 100);
     var h = '<header class="pg-head"><h1>特訓</h1><span class="lv-chip pix">LV ' + li.level + '</span></header>';
     h += '<section class="xp-card"><div class="row"><span>つぎのレベルまで <b>' + (li.need - li.into) + '</b> EXP</span><span class="small">今日 +' + (tr.tk || 0) + '</span></div><div class="xpbar"><i style="width:' + pct + '%"></i></div>';
-    h += '</section>' + rewardCardHTML(true);
+    h += '</section>' + rewardCardHTML(true) + brainCardHTML();
     // おまかせ：いちばん大事な種類をアプリが選ぶ
     var om = omakase();
     h += '<button class="omakase" data-act="dr-start" data-v="' + om.id + '"><span class="om-l"><span class="pix">AUTO</span><b>おまかせ特訓</b><span class="small">' + esc(Drill.name(om.id)) + '（' + om.why + '）</span></span><span class="om-go">5問 ▶</span></button>';
@@ -2458,6 +2469,71 @@
     h += '<p class="note">1回5問で +1 EXP。にがて・はじめての種類は +1、4問以上正解で +1（最大 +3）。</p>';
     return h;
   }
+
+  // ===== 学力マップ（学力の数値化・目標とのくらべ・道筋） =====
+  var SUBJ_JA = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
+  function goalNow() { return window.Brain ? (Brain.goalOf(S) || Brain.PRESETS.teiki80) : null; }
+  function reteach(id) { if (!window.Brain) return false; var x = Brain.mastery(S, id, todayStr()); return x.m !== null && x.conf >= 0.5 && x.m < 45; }
+  function mColor(m, req) { return m === null ? '#3A4466' : m >= req ? '#2FBF71' : m >= req - 15 ? '#EDBB00' : '#E5484D'; }
+  function brainCardHTML() { // 特訓・きろくの上に出す小さなカード
+    if (!window.Brain) return '';
+    var g = goalNow(), t = todayStr(), cs = Brain.compare(S, g, t), core = cs.filter(function (c) { return c.core; }), avg = core.length ? Math.round(core.reduce(function (a, c) { return a + c.pct; }, 0) / core.length) : 0;
+    var h = '<button class="br-card" data-act="brain"><span class="pix br-tag">MAP</span><span class="br-mid"><b>学力マップ</b><span class="small">目標：' + esc(g.name) + '</span><span class="br-bar"><i style="width:' + avg + '%"></i></span></span><span class="br-pct pix">' + avg + '%</span></button>';
+    return h;
+  }
+  var brOpen = '', brGoalForm = false;
+  function brainHTML() {
+    var g = goalNow(), t = todayStr(), cur = Brain.current(g, t), cs = Brain.compare(S, g, t), rt = Brain.route(S, g, t);
+    var h = '<header class="pg-head"><h1>学力マップ</h1></header>';
+    // 目標と関門
+    h += '<section class="panel br-goal"><p class="small">目標</p><h2 class="br-gname">' + esc(g.name) + '</h2><ol class="br-ms">';
+    (g.ms || []).forEach(function (m) { var now = m === cur; h += '<li class="' + (now ? 'now' : m.date < t ? 'past' : '') + '"><b>' + esc(m.name) + '</b><span class="small">' + m.date.slice(0, 7).replace('-', '年') + '月ごろ' + (now ? '　← いま目指す関門' : '') + '</span></li>'; });
+    h += '</ol>' + (g.note ? '<p class="note">' + esc(g.note) + '</p>' : '');
+    h += '<p class="small br-days">いまの関門まで あと <b>' + (rt.days || '-') + '日</b></p>';
+    h += '<button class="btn sub" data-act="br-goalform">目標を変える</button>' + (brGoalForm ? goalFormHTML() : '') + '</section>';
+    // つぎの1手
+    var nx = Brain.next(S, g, t);
+    if (nx) h += '<button class="omakase" data-act="br-go" data-v="' + nx.id + '"><span class="om-l"><span class="pix">NEXT</span><b>今日の1手：' + esc(Drill.name(nx.id)) + '</b><span class="small">' + esc(nx.why) + '</span></span><span class="om-go">5問 ▶</span></button>';
+    // 教科ごと：今の力 と 必要な力
+    h += '<h2 class="sec-h">教科ごとの力 <span class="small">いま／必要</span></h2>';
+    cs.forEach(function (c) {
+      var col = SUBJ_COLOR[SUBJ_JA[c.subj]];
+      h += '<section class="panel br-subj' + (c.core ? '' : ' off') + '" style="--sc:' + col + '"><div class="row"><b class="br-sn">' + SUBJ_JA[c.subj] + (c.core ? '' : ' <span class="small">（この関門では基本だけ）</span>') + '</b><span class="br-lv">' + c.level + '</span></div>';
+      h += '<div class="br-meter"><i class="now" style="width:' + (c.now || 0) + '%"></i><i class="req" style="left:' + c.req + '%"></i></div>';
+      h += '<div class="row small"><span>いま <b class="br-num">' + (c.now === null ? '−' : c.now) + '</b> ／ 必要 <b class="br-num">' + c.req + '</b></span><span>達成 <b class="br-num">' + c.pct + '%</b></span></div>';
+      h += '<div class="row small"><span>はかった単元 ' + c.cov + '%</span>' + (c.cov < 100 ? '<button class="btn sub br-diag" data-act="diag" data-v="' + c.subj + '">しんだん 10問</button>' : '<button class="btn sub br-diag" data-act="diag" data-v="' + c.subj + '">もう一度はかる</button>') + '</div>';
+      h += '<button class="br-open small" data-act="br-open" data-v="' + c.subj + '">' + (brOpen === c.subj ? '▲ 単元をとじる' : '▼ 単元ごとに見る') + '</button>';
+      if (brOpen === c.subj) {
+        h += '<div class="br-units">';
+        Brain.units(c.subj).sort(function (a, b) { return Brain.grade(a) - Brain.grade(b); }).forEach(function (id) {
+          var x = Brain.mastery(S, id, t), r = Brain.reqFor(g, id, t);
+          h += '<button class="br-u" data-act="br-go" data-v="' + id + '"><i style="background:' + mColor(x.m, r) + '"></i><span class="br-un">' + esc(Drill.name(id)) + '<span class="small"> ' + Brain.gradeName(Brain.grade(id)) + '</span></span><span class="br-um">' + (x.m === null ? 'まだ' : x.m + (x.conf < 0.5 ? '<span class="small">仮</span>' : '')) + '<span class="small">/' + r + '</span></span></button>';
+        });
+        h += '</div><p class="small">緑＝目標クリア　黄＝あと少し　赤＝これから　灰＝まだはかっていない　「仮」＝まだ答えが少なく、変わりやすい数字</p>';
+      }
+      h += '</section>';
+    });
+    // 道筋
+    h += '<section class="panel br-route"><h2>目標までの道筋</h2>';
+    if (!rt.steps.length) h += '<p>いまの関門の単元は、ぜんぶクリア！ 復習で力をキープしよう。</p>';
+    else {
+      h += '<p>やる順番（上から）：<b>' + rt.steps.length + '単元</b>・練習 約<b>' + rt.total + '回</b>' + (rt.perWeek ? '　→ 1週間に <b>' + rt.perWeek + '回</b> のペース' : '') + '</p><ol class="br-steps">';
+      rt.steps.slice(0, 8).forEach(function (st) { h += '<li><button class="br-step" data-act="br-go" data-v="' + st.id + '"><span>' + esc(st.name) + ' <span class="small">' + SUBJ_JA[st.subj] + '・' + Brain.gradeName(st.g) + '</span></span><span class="small">' + (st.m === null ? 'しんだん' : 'あと' + st.sessions + '回') + '</span></button></li>'; });
+      h += '</ol>' + (rt.steps.length > 8 ? '<p class="small">ほか ' + (rt.steps.length - 8) + '単元</p>' : '');
+    }
+    h += '</section>';
+    h += '<section class="panel"><h2>この数字について</h2><p class="small">・「いま」は、アプリの問題に<b>最初に答えたときの正解</b>から計算した理解度（0〜100）。ヒントを見て正解は少なめに数え、新しい答えほど重くします。しばらく練習しないと少しずつ下がります（わすれる分）。</p><p class="small">・「必要」は目標から決めた目安です。高校の偏差値は公開されている目安を使っています。アプリの数字は模試の偏差値とは別ものです。</p><p class="small">・アプリではかれるのは、いまは小3〜中1の内容です。</p></section>';
+    return h;
+  }
+  function goalFormHTML() {
+    var h = '<div class="br-form"><p class="small">目標をえらぶ</p><div class="br-presets">';
+    Object.keys(Brain.PRESETS).forEach(function (k) { h += '<button class="btn sub' + ((S.goal && S.goal.preset === k) || (!S.goal && k === 'teiki80') ? ' on' : '') + '" data-act="goal-set" data-v="' + k + '">' + esc(Brain.PRESETS[k].name) + '</button>'; });
+    h += '</div><p class="small" style="margin-top:10px">自分で入力（行きたい高校）</p><div class="field"><input id="g-name" placeholder="学校名" value="' + esc(S.goal && S.goal.custom ? S.goal.custom.name : '') + '"></div><div class="field"><input id="g-hen" inputmode="numeric" placeholder="偏差値のめやす（例 65）"></div><div class="field small">入試の教科：';
+    [['en', '英'], ['math', '数'], ['jp', '国'], ['sci', '理'], ['soc', '社']].forEach(function (x) { h += '<label class="br-chk"><input type="checkbox" class="g-sub" value="' + x[0] + '" checked> ' + x[1] + '</label>'; });
+    h += '</div><div class="field"><input id="g-date" type="month" value="2030-02"></div><button class="btn" data-act="goal-custom">この学校を目標にする</button><p class="small">高校の目標は「中学の定期テストで9割」→「その高校の入試」の2つの関門にします。偏差値は、塾や模試の資料などの目安を入れてください。</p></div>';
+    return h;
+  }
+  function brGo(id) { if ((Drill.G[id].subj || 'math') === 'math') { dr = null; return startMatch(id); } return startDrill([id]); }
   function allWeak() {
     var weakIds = [], dst = S.drill || {};
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
@@ -2468,6 +2544,7 @@
   function omakaseMath() { var keep = drSubj; drSubj = 'math'; var o = omakase().id; drSubj = keep; return o; }
   function omakase() { // にがて → はじめて（今の教科）→ いちばん前にやった種類
     var w = allWeak(), dst = S.drill || {};
+    if (window.Brain) { var bn = Brain.next(S, goalNow(), todayStr(), drSubj); if (bn && Drill.G[bn.id]) return { id: bn.id, why: bn.why }; } // 学力エンジンが目標から決める
     if (w.length) return { id: w[0], why: 'にがてをつぶそう' };
     var pool = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === drSubj && (g.name !== '中1' || S.mode === 'junior' || drSubj !== 'math')) pool = pool.concat(g.ids); });
     var fresh = pool.filter(function (id) { return !dst[id]; });
@@ -2546,6 +2623,18 @@
       pinOk = false; return goTab('quest');
     }
     if (act === 'jt-start') return startTest(v);
+    if (act === 'brain') { dr = null; brGoalForm = false; return goTab('brain'); }
+    if (act === 'diag') return startDiag(v);
+    if (act === 'br-go') return brGo(v);
+    if (act === 'br-open') { brOpen = brOpen === v ? '' : v; return render(); }
+    if (act === 'br-goalform') { brGoalForm = !brGoalForm; return render(); }
+    if (act === 'goal-set') { S.goal = { preset: v }; save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return; }
+    if (act === 'goal-custom') {
+      var gn = val('g-name'), gh = Number(val('g-hen').replace(/[^0-9]/g, '')), gs = [].slice.call(document.querySelectorAll('.g-sub:checked')).map(function (x) { return x.value; }), gd = (document.getElementById('g-date') || {}).value || '2030-02';
+      if (!gn || !gh || gh < 30 || gh > 80 || !gs.length) return warn(b, '学校名・偏差値（30〜80）・教科を入れてね');
+      S.goal = { custom: { name: gn, ms: [{ type: 'teiki', target: 90, name: '中学の定期テストで全教科90点以上', subjects: ['math', 'jp', 'en', 'sci', 'soc'], date: '2027-05-20' }, { type: 'school', name: gn + 'の入試', hensachi: gh, subjects: gs, date: gd + '-10' }], note: '偏差値' + gh + 'は入力した目安です。入試の教科や日程は、学校の入試要項で確認してください。' } };
+      save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return;
+    }
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
     if (act === 'ms-rank') { S.showRank = !S.showRank; save(); return render(); }
     if (act === 'coach') {
@@ -2627,6 +2716,7 @@
       if ((dr.cur || dr.probs[dr.i]).type === 'frac') { dr.input = frInput(); if (dr.input === 'x') { dr.input = ''; dr.msg = ''; alertFr(); return; } }
       if (!dr.input) return;
       var cp = dr.cur || dr.probs[dr.i], res = Drill.check(cp, dr.input);
+      if (window.Brain && !dr.tries && !dr.retry && !dr.league) { Brain.record(S, cp.id, res.ok, { date: todayStr(), hint: !!dr.hint, kind: dr.mode === 'test' ? (dr.diag ? 'd' : 't') : 'p' }); save(); } // 学力エンジンに記録（最初の答えだけ）
       if (dr.mode === 'test') { dr.ok.push(res.ok); dr.ans.push(dr.input); beep([660]); return jtNext(); }
       if (dr.league) return lgAnswer(res.ok, cp);
       if (!res.ok && !dr.retry && !dr.tries) { // 1回目のまちがいは、ヒントつきでもう1回
