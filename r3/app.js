@@ -1567,9 +1567,10 @@
     var dst = S.drill || {}, st = dst[target], fresh = !st, weak = st && st.last && st.last.length && st.last[st.last.length - 1] <= 3;
     var w = warmIds([target]), kinds, ids;
     if (ext) { kinds = ['solo', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
-    else if (fresh) { kinds = ['warm', 'demo', 'guided', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
-    else if (weak) { kinds = ['warm', 'guided', 'solo', 'solo', 'warm']; ids = [w[0], target, target, target, w[1] || w[0]]; }
-    else { kinds = ['warm', 'solo', 'solo', 'solo', 'solo']; ids = [w[0], target, target, target, target]; }
+    // 5問とも、えらんだ単元の問題（ほかの単元のウォームアップは出さない：父の指示 12-11）
+    else if (fresh) { kinds = ['demo', 'guided', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
+    else if (weak) { kinds = ['guided', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
+    else { kinds = ['solo', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
     var probs = [], seen = {};
     ids.forEach(function (id) { var q; for (var i = 0; i < 30; i++) { q = Drill.make(id); if (!seen[q.q]) break; } seen[q.q] = 1; probs.push(q); });
     var opp = '', oppAt = []; // 特訓（自主練）なので相手はいない
@@ -1590,7 +1591,7 @@
     var h = '<section class="kickoff"><p class="pix ko-t">' + (dr.ext ? 'EXTRA TIME' : 'TRAINING') + '</p><p class="small">算数の特訓（自主練）</p>';
     h += '<div class="ko-theme"><span class="small">きょうのテーマ</span><b>' + esc(Drill.name(dr.target)) + '</b>' + (use ? '<span class="ko-use">こんな時に使える：' + esc(use) + '</span>' : '') + '</div>';
     if (dr.ext) h += '<ul class="ko-rules"><li><b>延長戦</b>：同じ単元をもう5問。ヒントも授業も使えるよ</li></ul></section>';
-    else h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
+    else h += '<ul class="ko-rules"><li>5問とも「' + esc(Drill.name(dr.target)) + '」の問題</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
     var hasL = window.Lessons && Lessons.has(dr.target);
     if (hasL && !dr.ext) { // 2回目からは「授業を見る」か「すぐ練習」をえらぶ
       h += '<p class="note" style="text-align:center;margin:10px 0 4px">どうする？</p>';

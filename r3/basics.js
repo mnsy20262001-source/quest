@@ -10,6 +10,7 @@
     if (pl > 0) { while (s.length <= pl) s = '0' + s; s = s.slice(0, s.length - pl) + '.' + s.slice(s.length - pl); s = s.replace(/0+$/, '').replace(/\.$/, ''); }
     return (neg ? '-' : '') + s;
   }
+  function decPad(v, pl) { var s0 = String(v); while (s0.length <= pl) s0 = '0' + s0; return pl ? s0.slice(0, s0.length - pl) + '.' + s0.slice(s0.length - pl) : s0; } // 0を消さない（4.40 など）
   function F(n, d) { return d === 1 ? String(n) : '<span class="fr"><b>' + n + '</b><b>' + d + '</b></span>'; }
   function fa(n, d) { var g = gcd(n, d); n /= g; d /= g; return d === 1 ? String(n) : n + '/' + d; }
   function add(id, name, grade, type, gen) { D.addSkill(id, { name: name, grade: grade, type: type, gen: gen }); }
@@ -75,9 +76,9 @@
   add('dec_add', '小数のたし算・ひき算', '小4', 'num', function () {
     var pa = pick([1, 2]), pb = pick([1, 2]), a = R(11, 999), b = R(11, 999); if (a % 10 === 0 || b % 10 === 0) return null;
     var P = Math.max(pa, pb), A = a * Math.pow(10, P - pa), B = b * Math.pow(10, P - pb);
-    if (Math.random() < 0.5) return { q: dec(a, pa) + ' ＋ ' + dec(b, pb) + ' = ?', a: dec(A + B, P), hint: '<b>小数点の位置をそろえて</b>たそう。けたが足りない所は 0 があると考える。', steps: ['小数点をそろえる：' + dec(A, P) + (pa < P ? '（' + dec(a, pa) + ' のうしろに0）' : '') + ' と ' + dec(B, P) + (pb < P ? '（' + dec(b, pb) + ' のうしろに0）' : ''), dec(a, pa) + ' ＋ ' + dec(b, pb) + ' = ' + dec(A + B, P)], dg: pa !== pb ? [[dec(a + b, P), 'もしかして：<b>右はしをそろえて</b>計算した？ そろえるのは小数点']] : [], p: { k: 'add' } };
+    if (Math.random() < 0.5) return { q: dec(a, pa) + ' ＋ ' + dec(b, pb) + ' = ?', a: dec(A + B, P), hint: '<b>小数点の位置をそろえて</b>たそう。けたが足りない所は 0 があると考える。', steps: ['小数点をそろえる：' + decPad(A, P) + (pa < P ? '（' + dec(a, pa) + ' のうしろに0）' : '') + ' と ' + decPad(B, P) + (pb < P ? '（' + dec(b, pb) + ' のうしろに0）' : ''), dec(a, pa) + ' ＋ ' + dec(b, pb) + ' = ' + dec(A + B, P)], dg: pa !== pb ? [[dec(a + b, P), 'もしかして：<b>右はしをそろえて</b>計算した？ そろえるのは小数点']] : [], p: { k: 'add' } };
     if (A <= B) return null;
-    return { q: dec(a, pa) + ' − ' + dec(b, pb) + ' = ?', a: dec(A - B, P), hint: '<b>小数点の位置をそろえて</b>ひこう。けたが足りない所は 0 があると考える。', steps: ['小数点をそろえる：' + dec(A, P) + ' と ' + dec(B, P), dec(a, pa) + ' − ' + dec(b, pb) + ' = ' + dec(A - B, P)], p: { k: 'sub' } };
+    return { q: dec(a, pa) + ' − ' + dec(b, pb) + ' = ?', a: dec(A - B, P), hint: '<b>小数点の位置をそろえて</b>ひこう。けたが足りない所は 0 があると考える。', steps: ['小数点をそろえる：' + decPad(A, P) + ' と ' + decPad(B, P), dec(a, pa) + ' − ' + dec(b, pb) + ' = ' + dec(A - B, P)], p: { k: 'sub' } };
   });
 
   // ⑥ 分数のきほん：約分・通分・帯分数（小4〜5）
@@ -106,7 +107,7 @@
     var u = pick(UNITS), e = u[2], pl = pick([0, 0, 1, 2]), v = R(2, 950); if (pl && v % 10 === 0) return null;
     // もとの数 = v / 10^pl、答え = v * 10^(e-pl)
     var shift = e - pl, ans = shift >= 0 ? String(v * Math.pow(10, shift)) : dec(v, -shift);
-    if (shift < -4 || ans.length > 9 || ans === String(Math.pow(10, Math.abs(e)))) return null;
+    if (shift < -4 || ans.length > 9 || ans === String(Math.pow(10, Math.abs(e))) || ans === '1') return null;
     var one = e >= 0 ? '1' + u[0] + ' = ' + Math.pow(10, e) + u[1] : '1' + u[1] + ' = ' + Math.pow(10, -e) + u[0];
     return { q: dec(v, pl) + u[0] + ' は何' + u[1] + '？', a: ans, unit: u[1], hint: 'まず <b>' + one + '</b> を思い出そう。' + (e >= 0 ? u[1] + ' のほうが小さい単位なので、数は<b>大きく</b>なる。' : u[1] + ' のほうが大きい単位なので、数は<b>小さく</b>なる。'), steps: [one, e >= 0 ? dec(v, pl) + ' × ' + Math.pow(10, e) + ' = ' + ans : dec(v, pl) + ' ÷ ' + Math.pow(10, -e) + ' = ' + ans, '答え ' + ans + u[1]], p: { k: 'u' + e } };
   });
@@ -170,7 +171,20 @@
     return { q: tot + '円を、' + who[0] + 'と' + who[1] + 'で ' + a + '：' + b + ' に分けます。' + name + 'は何円？', a: String(ans), unit: '円', hint: '全体を <b>' + a + ' ＋ ' + b + ' = ' + (a + b) + 'つ分</b> と考えよう。1つ分はいくら？', steps: ['全体は ' + a + ' ＋ ' + b + ' = ' + (a + b) + 'つ分', '1つ分 = ' + tot + ' ÷ ' + (a + b) + ' = ' + unit, name + 'は ' + mine + 'つ分：' + unit + ' × ' + mine + ' = ' + ans + '（円）'], dg: mine === 1 || tot % mine ? [] : [[tot / mine, 'もしかして：' + mine + ' でわった？ 全体は <b>' + (a + b) + 'つ分</b>だよ']], p: { k: 'split' } };
   });
 
-  var NEW = ['calc_order', 'div_rem', 'big_calc', 'round', 'dec_add', 'time_calc', 'unit_conv', 'angle', 'frac_basic', 'per_unit', 'data_rep', 'scale', 'ratio_use'];
+
+  // ⑭ 線対称・点対称（小6）
+  var AX = [['正方形', 4], ['長方形', 2], ['ひし形', 2], ['正三角形', 3], ['二等辺三角形', 1], ['平行四辺形', 0]];
+  add('symmetry', '線対称・点対称', '小6', 'num', function () {
+    var v = pick([1, 1, 2, 3, 4]);
+    if (v === 1) { var f = pick(AX); return { q: f[0] + 'の対称の軸は何本？（ない時は 0）', a: String(f[1]), unit: '本', hint: '紙に図をかいて、<b>ぴったり重なるように折れる線</b>が何本あるか数えよう。', steps: [f[0] + 'を、ぴったり重なるように折れる線をさがす', f[0] === '平行四辺形' ? '平行四辺形は、どこで折っても重ならない（線対称ではない。点対称ではある）' : 'その線が対称の軸', '対称の軸は ' + f[1] + '本'], p: { k: 'ax' } }; }
+    if (v === 2) { var n = R(5, 12); return { q: '正' + n + '角形の対称の軸は何本？', a: String(n), unit: '本', hint: '正三角形は3本、正方形は4本。<b>正多角形の軸の数</b>にはきまりがあるよ。', steps: ['正多角形の対称の軸の数は、辺の数と同じ', '正' + n + '角形は ' + n + '本'], p: { k: 'reg' } }; }
+    if (v === 3) { var len = R(2, 12); return { q: '線対称な図形で、辺ABに対応する辺はCDです。辺ABが ' + len + 'cm のとき、辺CDは何cm？', a: String(len), unit: 'cm', hint: '線対称な図形は、対称の軸で折ると<b>ぴったり重なる</b>。重なる辺の長さはどうなる？', steps: ['対応する辺の長さは等しい', '辺CD = 辺AB = ' + len + '（cm）'], p: { k: 'side' } }; }
+    var d = R(2, 9), both = Math.random() < 0.5;
+    if (both) return { q: '点対称な図形で、対称の中心Oから点Aまでが ' + d + 'cm です。点Aと、それに対応する点Bを結ぶ直線ABは何cm？', a: String(2 * d), unit: 'cm', hint: '対応する点を結ぶ直線は<b>対称の中心を通り</b>、中心から両方の点までの長さは等しい。', steps: ['OA = OB = ' + d + 'cm', 'AB = OA ＋ OB = ' + d + ' ＋ ' + d + ' = ' + (2 * d) + '（cm）'], dg: [[d, 'それは OB の長さ。AB は <b>OA ＋ OB</b>']], p: { k: 'pt2' } };
+    return { q: '点対称な図形で、対称の中心Oから点Aまでが ' + d + 'cm です。Oから、Aに対応する点Bまでは何cm？', a: String(d), unit: 'cm', hint: '点対称な図形では、<b>対称の中心から対応する2つの点までの長さは等しい</b>。', steps: ['対称の中心から対応する点までの長さは等しい', 'OB = OA = ' + d + '（cm）'], p: { k: 'pt1' } };
+  });
+
+  var NEW = ['calc_order', 'div_rem', 'big_calc', 'round', 'dec_add', 'time_calc', 'unit_conv', 'angle', 'frac_basic', 'per_unit', 'data_rep', 'scale', 'symmetry', 'ratio_use'];
   D.GROUPS.unshift({ name: '小学校の基礎（小3〜6）', subj: 'math', ids: NEW });
 
   // ===== 授業（MTG） =====
@@ -259,6 +273,13 @@
     { t: 'ex', h: 'いっしょに', q: '縮尺 1：25000 の地図で 4cm', s: ['4 × 25000 ＝ 100000cm', '100000cm ＝ 1000m', '答え <b>1000m（1km）</b>'], chk: ['4*25000==100000', '100000//100==1000'] },
     { t: 'q', h: 'やってみよう', q: '縮尺 1：5000 の地図で 6cm は、実際は何m？', o: ['300m', '30000m', '3000m', '30m'], a: 0, why: '6 × 5000 ＝ 30000cm ＝ 300m', chk: ['6*5000==30000', '30000//100==300'] },
     { t: 'trap', h: 'よくあるミス', ng: '縮尺の計算の答えを cm のまま書く', ok: '聞かれた単位（m や km）に<b>なおす</b>', b: '100cm ＝ 1m、1000m ＝ 1km。' }
+  ] };
+  L.symmetry = { goal: '線対称・点対称', slides: [
+    { t: 'talk', h: '今日のテーマ', b: 'サッカーのコートは、まん中の線で折るとぴったり重なる。まん中の点で180°回しても重なる。これが対称。' },
+    { t: 'rule', h: '2つの対称', b: '<b>線対称</b>：1本の直線（対称の軸）で折ると、ぴったり重なる<br><b>点対称</b>：1つの点（対称の中心）のまわりに180°回すと、ぴったり重なる<br>対応する点を結ぶ直線は、線対称なら軸と<b>垂直</b>に交わり、点対称なら<b>中心を通る</b>' },
+    { t: 'ex', h: 'いっしょに', q: '形ごとに見てみよう', s: ['正方形：線対称（軸4本）、点対称', '長方形・ひし形：線対称（軸2本）、点対称', '正三角形：線対称（軸3本）、点対称ではない', '平行四辺形：線対称ではない、<b>点対称</b>'] },
+    { t: 'q', h: 'やってみよう', q: '点対称だけど、線対称ではない形は？', o: ['平行四辺形', '正方形', '正三角形', '二等辺三角形'], a: 0, why: '平行四辺形は、どこで折っても重ならないが、180°回すと重なる。' },
+    { t: 'trap', h: 'よくあるミス', ng: '正五角形は点対称', ok: '正五角形は<b>点対称ではない</b>（線対称で、軸は5本）', b: '正多角形が点対称になるのは、辺の数が<b>偶数</b>のとき（正方形・正六角形など）。' }
   ] };
   L.ratio_use = { goal: '比の利用（比で分ける）', slides: [
     { t: 'talk', h: '今日のテーマ', b: '1000円を兄と弟で 3：2 に分ける。兄はいくら？' },

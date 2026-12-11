@@ -1,4 +1,5 @@
 @font-face { font-family: "Dot"; src: url("fonts/DotGothic16.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Num"; src: url("fonts/Num.ttf") format("truetype"); font-display: swap; unicode-range: U+0030-0039, U+002B-002F, U+0025, U+003A, U+003D, U+0028-0029, U+00D7, U+00F7, U+2212; } /* 数字だけ見やすい字（DejaVu Sans） */
 @font-face { font-family: "Pix"; src: url("fonts/PressStart2P.ttf") format("truetype"); font-display: swap; }
 
 :root {
@@ -10,7 +11,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--navy); }
 body {
-  color: var(--ink); font-family: "Dot", "Hiragino Sans", sans-serif; font-size: 16px;
+  color: var(--ink); font-family: "Num", "Dot", "Hiragino Sans", sans-serif; font-size: 16px;
   background-color: var(--navy);
   /* ブラウグラナ（青とえんじ）の縦じまを、うすく */
   background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
@@ -332,7 +333,7 @@ input, select, textarea { font: inherit; -webkit-user-select: text; user-select:
 .dq { margin:2px 0 6px; }
 .figbox { background:#0B1F4D; border:2px solid #24407A; margin:0 0 8px; }
 .figbox svg { display:block; width:100%; height:auto; max-height:170px; }
-.figbox text { font-family: "Dot", sans-serif; }
+.figbox text { font-family: "Num", "Dot", sans-serif; }
 .figcap { display:block; text-align:right; padding:0 6px 2px; color:#7FB2FF; font-size:11px; }
 .dq.long { font-size:18px; line-height:1.5; }
 .figbox svg { max-height:120px; }
