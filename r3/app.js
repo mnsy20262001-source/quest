@@ -1591,7 +1591,12 @@
     h += '<div class="ko-theme"><span class="small">きょうのテーマ</span><b>' + esc(Drill.name(dr.target)) + '</b>' + (use ? '<span class="ko-use">こんな時に使える：' + esc(use) + '</span>' : '') + '</div>';
     if (dr.ext) h += '<ul class="ko-rules"><li><b>延長戦</b>：同じ単元をもう5問。ヒントも授業も使えるよ</li></ul></section>';
     else h += '<ul class="ko-rules"><li>まずはウォームアップの1問から</li>' + (dr.fresh ? '<li>はじめての種類は、コーチがお手本を見せるよ</li>' : '') + '<li>まちがえても大丈夫。いっしょにといてリベンジすれば<b>成長ゴール</b>！</li></ul></section>';
-    if (window.Lessons && Lessons.has(dr.target)) h += '<button class="ls-open-btn" data-act="ls-open" data-v="' + dr.target + '">📖 授業（MTG）を' + (lessonSeen(dr.target) ? 'もう一度見る' : '見る') + '</button>';
+    var hasL = window.Lessons && Lessons.has(dr.target);
+    if (hasL && !dr.ext) { // 2回目からは「授業を見る」か「すぐ練習」をえらぶ
+      h += '<p class="note" style="text-align:center;margin:10px 0 4px">どうする？</p>';
+      return h + '<div class="dr-dock"><div class="ls-choose"><button class="btn big sub" data-act="ls-open" data-v="' + dr.target + '">📖 授業を見る</button><button class="btn big" data-act="m-kick">練習スタート ▶</button></div></div>';
+    }
+    if (hasL) h += '<button class="ls-open-btn" data-act="ls-open" data-v="' + dr.target + '">📖 授業（MTG）をもう一度見る</button>';
     return h + '<div class="dr-dock"><button class="btn big" data-act="m-kick">' + (dr.ext ? '延長戦スタート ▶' : '特訓スタート ▶') + '</button></div>';
   }
   function scoreHTML() {
@@ -2184,7 +2189,7 @@
   function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; return true; }
   function lessonHTML() {
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
-    var h = '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
+    var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">はじめての単元は、まず授業から！</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
     h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.h) + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
@@ -2214,7 +2219,7 @@
       else if (ls.card + 1 < ls.cards.length) { nextLab = 'つぎのカード ▶'; nextAct = 'ls-card'; }
     }
     h += '</div></section><div class="dr-dock"><button class="btn big" data-act="' + nextAct + '"' + (canNext ? '' : ' disabled') + '>' + nextLab + '</button>';
-    h += '<div class="dr-act" style="margin-top:8px">' + (ls.i ? '<button class="btn sub" data-act="ls-back">もどる</button>' : '') + '<button class="btn sub" data-act="ls-end">' + (ls.auto ? 'とばして練習へ' : '授業をとじる') + '</button></div></div>';
+    h += '<div class="dr-act" style="margin-top:8px">' + (ls.i ? '<button class="btn sub" data-act="ls-back">もどる</button>' : '') + (ls.auto ? '' : '<button class="btn sub" data-act="ls-end">授業をとじる</button>') + '</div></div>';
     return h;
   }
   function lessonAct(act, v) {
@@ -2225,7 +2230,7 @@
     else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }
     else if (act === 'ls-flip') { ls.flip = true; beep([660]); }
     else if (act === 'ls-card') { ls.card++; ls.flip = false; }
-    else if (act === 'ls-end') { S.lessons = S.lessons || {}; if (ls.i === def.slides.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; }
+    else if (act === 'ls-end') { S.lessons = S.lessons || {}; if (ls.i === def.slides.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; if (ls.i === def.slides.length - 1 && dr.mode === 'match' && !dr.league && dr.phase === 'pre') matchBegin(0); }
     render(); screen.scrollTop = 0;
   }
   window.__lesson = function () { return dr && dr.lesson ? { id: dr.lesson.id, i: dr.lesson.i, n: Lessons.L[dr.lesson.id].slides.length, t: Lessons.L[dr.lesson.id].slides[dr.lesson.i].t } : null; }; // 確認用
