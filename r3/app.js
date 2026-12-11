@@ -519,7 +519,7 @@
     if (ascii.test(p.a)) return p.a;
     return mt;
   }
-  function sayBtns(t) { return t ? '<div class="say-row"><button class="btn say" data-act="say" data-v="' + esc(t) + '">🔊 聞く</button><button class="btn sub say" data-act="say-slow" data-v="' + esc(t) + '">🐢 ゆっくり</button></div>' : ''; }
+  function sayBtns(t, big) { return t ? '<div class="say-row' + (big ? ' big' : '') + '"><button class="say-play" data-act="say" data-v="' + esc(t) + '" aria-label="聞く">🔊</button><div class="say-side"><span class="say-lab">' + (big ? 'タップでもう一度聞く' : '英語の音声') + '</span><button class="say-slow" data-act="say-slow" data-v="' + esc(t) + '">🐢 ゆっくり聞く</button></div></div>' : ''; }
   function render() {
     var navOn = tab === 'drillplay' ? (dr && dr.league ? 'match' : 'drill') : (tab === 'games' || tab === 'pk' || tab === 'lift' || tab === 'drib') ? 'quest' : tab === 'box' ? 'card' : tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === navOn); });
@@ -2108,7 +2108,7 @@
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
-    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + sayBtns(enOf(p, dr.phase !== 'q')) + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
+    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p>' + (p.say ? sayBtns(p.say, true) : '') + '<div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + (p.say ? '' : sayBtns(enOf(p, dr.phase !== 'q'))) + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
     if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">' + (dr.diag ? dr.diag : 'おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう')) + '</p>';
     if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p><p>' + (p.type === 'choice' ? p.hint : GL(p.hint)) + '</p>' + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + GL(hint2(p)) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
     if (p.type === 'choice') {

@@ -498,7 +498,7 @@
     ['Nice to meet you.', 'はじめまして。', 'Nice to meet you, too.', 'こちらこそ、はじめまして。', ["You're welcome.", 'Good night.', "I'm sorry."]]
   ];
   var LS_HINT = '🔊 を何回でも押して聞こう。<b>🐢 ゆっくり</b>もあるよ。最初の言葉（What・Where・Can・Do など）をよく聞くのがコツ。';
-  function lsq(t) { return '<div class="listen"><p class="ls-big">🔊</p><p class="small">英語を聞いて答えよう</p></div><p class="pq">' + t + '</p>'; }
+  function lsq(t) { return '<p class="pq">' + t + '</p><p class="ls-4">↓ 下の<b>4つ</b>からえらぼう</p>'; }
   D.addSkill('en_listen', { name: 'リスニング（英語を聞く）', grade: '小5〜中1', subj: 'en', type: 'choice', items: QA, gen: function () {
     var k = R(0, 9), o;
     if (k < 3) { var it = W2[R(0, W2.length - 1)], same = shuffle(W2.filter(function (x) { return x[2] === it[2] && x !== it; }));
