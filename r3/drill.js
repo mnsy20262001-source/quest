@@ -388,6 +388,7 @@
   function same(x, n, d) { return x && x[0] * (d || 1) === n * x[1]; } // x が n/d と同じ数か
   function diagnose(p, input) {
     var v = p.p || {}, k = p.id + ':' + v.k, x = qv(input), A = qv(p.a), r;
+    if (p.dg && x && A) for (var di = 0; di < p.dg.length; di++) { var w0 = qv(String(p.dg[di][0])); if (w0 && same(x, w0[0], w0[1]) && !same(A, w0[0], w0[1])) return p.dg[di][1]; } // 問題ごとの「よくあるミス」
     if (!x || !A) {
       if (p.type === 'expr' && v.k === 'e3' && norm(input) === norm(lin(v.a - v.c, v.b + v.d)) && v.d) return 'もしかして：−( ) の中の<b>数の符号</b>も変えた？ ' + S(v.d) + ' → ' + S(-v.d);
       if (p.type === 'expr' && v.k === 'e2' && norm(input) === norm(lin(v.k2 * v.p, v.q))) return 'もしかして：かっこの中の<b>うしろの数</b>にもかけた？ 両方にかけよう';

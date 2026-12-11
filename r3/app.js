@@ -2202,7 +2202,8 @@
       if (ls.rev < sl.s.length) { canNext = true; nextLab = ls.rev ? 'つぎの1行 ▼' : 'とき方を見る ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'q') {
       h += '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
-      sl.o.forEach(function (o, j) { var wrong = ls.pick.indexOf(j) >= 0 && j !== sl.a, right = ls.ok && j === sl.a; h += '<button class="ls-opt' + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '" data-act="ls-pick" data-v="' + j + '"' + (ls.ok || wrong ? ' disabled' : '') + '>' + o + '</button>'; });
+      if (!ls.ord || ls.ordI !== ls.i) { ls.ord = sl.o.map(function (_, j) { return j; }); for (var oi = ls.ord.length - 1; oi > 0; oi--) { var oj = Math.floor(Math.random() * (oi + 1)), ot = ls.ord[oi]; ls.ord[oi] = ls.ord[oj]; ls.ord[oj] = ot; } ls.ordI = ls.i; } // 正解がいつも同じ場所にならないように
+      ls.ord.forEach(function (j) { var o = sl.o[j]; var wrong = ls.pick.indexOf(j) >= 0 && j !== sl.a, right = ls.ok && j === sl.a; h += '<button class="ls-opt' + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '" data-act="ls-pick" data-v="' + j + '"' + (ls.ok || wrong ? ' disabled' : '') + '>' + o + '</button>'; });
       h += '</div>';
       if (ls.ok) h += '<p class="ls-why"><b>○ せいかい！</b> ' + GL(sl.why) + '</p>';
       else if (ls.pick.length) h += '<p class="ls-why ng">おしい！ もう1回えらんでみよう</p>';
@@ -2427,7 +2428,7 @@
     }
     Drill.GROUPS.forEach(function (g) {
       if ((g.subj || 'math') !== drSubj) return;
-      h += '<h2 class="sec-h">' + (drSubj === 'math' ? (g.name === '中1' ? '中1 数学（先取り）' : '小学校の算数') : g.name) + '</h2><div class="skill-grid">';
+      h += '<h2 class="sec-h">' + (drSubj === 'math' ? (g.name === '中1' ? '中1 数学（先取り）' : g.name === '小学校' ? '小学校の算数（小5・6）' : g.name) : g.name) + '</h2><div class="skill-grid">';
       g.ids.forEach(function (id) { h += drillRow(id, false); });
       h += '</div>';
     });
