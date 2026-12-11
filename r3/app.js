@@ -2548,7 +2548,9 @@
       if (R.last.sdev) { var ks = MS_SUBJ.filter(function (k) { return typeof R.last.sdev[k] === 'number'; }); if (ks.length) h += '<p class="small">教科ごとの偏差値：' + ks.map(function (k) { return JT_NAME[k] + ' ' + R.last.sdev[k] + (k === R.weak ? '（いちばん低い）' : ''); }).join('　') + '</p>'; }
       if (R.weak) h += '<p class="small">→ 道筋と「今日の1手」は、<b>' + JT_NAME[R.weak] + '</b>の単元を先に出します（本物のテストでいちばん低かった教科）。</p>';
       h += '<p class="small">偏差値は、受けた人の集まりがちがうと比べられません。同じ模試どうしで見てください。</p>';
-    } else h += '<p class="small" style="margin-top:8px">模試の結果がまだありません。パパが歯車の「模試・テストの結果」に入れると、ここで目標とくらべ、低い教科から特訓に出します。</p>';
+    } else if (!(S.moshi || []).length) h += '<p class="small" style="margin-top:8px">模試の結果がまだありません。パパが歯車の「模試・テストの結果」に入れると、ここで目標とくらべ、低い教科から特訓に出します。</p>';
+    var pairs = []; (S.moshi || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (x) { MS_SUBJ.forEach(function (k) { if (x.sc && typeof x.sc[k] === 'number') { var a = Brain.subject(S, k, x.date).score; pairs.push('<tr><td>' + esc(x.name).slice(0, 10) + '<br><span class="small">' + x.date.slice(2).replace(/-/g, '/') + '</span></td><td>' + JT_NAME[k] + '</td><td>' + x.sc[k] + '点</td><td>' + (a === null ? '−' : a) + '</td></tr>'); } }); });
+      if (pairs.length) h += '<p class="small" style="margin-top:10px">本物の点数と、その日までのアプリの理解度（記録としてならべるだけ。どれくらい合うかは、数がたまってから見ます）</p><table class="ls-tbl br-cal"><tr><th>テスト</th><th>教科</th><th>本物</th><th>アプリ</th></tr>' + pairs.slice(-10).join('') + '</table>';
     return h + '</section>';
   }
   function goalFormHTML() {

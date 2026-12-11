@@ -36,7 +36,8 @@
     return L;
   }
   function mastery(S, id, today) {
-    var L = obs(S, id); if (!L.length) return { m: null, conf: 0, n: 0, last: null };
+    var L = obs(S, id).filter(function (x) { return !today || !x.d || x.d <= today; }); // その日までの答えだけ
+    if (!L.length) return { m: null, conf: 0, n: 0, last: null };
     var sw = 0, sv = 0;
     for (var i = L.length - 1, a = 0; i >= 0; i--, a++) { var w = Math.pow(0.8, a); sw += w; sv += w * L[i].v; }
     var p = (sv + 0.5) / (sw + 1), last = L[L.length - 1].d, days = last && today ? Math.max(0, Math.round((dnum(today) - dnum(last)) / DAY)) : 0;
