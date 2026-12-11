@@ -705,3 +705,11 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .say-row .btn.say { min-height: 48px; font-size: 18px; padding: 6px 16px; width: auto; }
 .dq .listen { text-align: center; margin: 2px 0 6px; }
 .dq .listen .ls-big { font-size: 44px; margin: 0; line-height: 1.2; }
+
+/* 読む所（問題文・選択肢・ヒント・解説・授業の文）は読みやすい字。見出し・ボタン・点数はゲーム風のまま */
+.dq, .chc, .dr-steps, .dr-2nd, .hintbox, .step-c, .diag,
+.ls-b, .ls-exq, .ls-opt, .ls-rule, .ls-ng, .ls-ok, .ls-why, .ls-steps, .ls-tbl, .ls-ans {
+  font-family: "Num", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "IPAPGothic", "IPAGothic", sans-serif;
+  letter-spacing: .02em;
+}
+.dq .en, .chc .en, .ls-exq .en { font-family: "Helvetica Neue", Arial, sans-serif; }
