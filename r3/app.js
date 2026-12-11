@@ -509,7 +509,10 @@
     var navOn = tab === 'drillplay' ? (dr && dr.league ? 'match' : 'drill') : (tab === 'games' || tab === 'pk' || tab === 'lift' || tab === 'drib') ? 'quest' : tab === 'box' ? 'card' : tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === navOn); });
     document.body.classList.toggle('focus-mode', tab === 'drillplay');
+    var ps0 = document.querySelector('.passage'), psKey = ps0 && ps0.querySelector('.psg-t') ? ps0.querySelector('.psg-t').textContent : '', psX = ps0 ? ps0.scrollLeft : 0;
     renderInner();
+    var ps1 = document.querySelector('.passage'); // 長文：同じ文章なら読んでいた位置を残し、答えたあとは線を引いた所を見せる
+    if (ps1) { var ev = ps1.querySelector('mark.ev'); if (ev) { var r1 = ps1.getBoundingClientRect(), r2 = ev.getBoundingClientRect(); ps1.scrollLeft += (r2.right - r1.right) + 44; } else if (psKey && ps1.querySelector('.psg-t') && ps1.querySelector('.psg-t').textContent === psKey) ps1.scrollLeft = psX; }
     if (BACK_TABS.indexOf(tab) >= 0 && !(tab === 'drillplay' && dr && (dr.memo || (dr.league && dr.phase === 'q')))) {
       var mid = tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i);
       screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : 'もどる') + '</button>');
@@ -2089,7 +2092,7 @@
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
-    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : GL(p.q)) + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
+    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p><div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + (p.fig ? '<div class="figbox">' + p.fig + '<span class="small figcap">※図の長さの比は正確ではありません</span></div>' : '');
     if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">' + (dr.diag ? dr.diag : 'おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう')) + '</p>';
     if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p><p>' + (p.type === 'choice' ? p.hint : GL(p.hint)) + '</p>' + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + GL(hint2(p)) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
     if (p.type === 'choice') {
@@ -2192,7 +2195,7 @@
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
     var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">はじめての単元は、まず授業から！</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
-    h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.h) + '</p>';
+    h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h) + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
     if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + GL(sl.b) + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
@@ -2215,10 +2218,10 @@
       if (!ls.cards) { ls.cards = []; var seen = {}; for (var c = 0; ls.cards.length < (sl.n || 5) && c < 60; c++) { var pq = Drill.make(ls.id); if (!seen[pq.q]) { seen[pq.q] = 1; ls.cards.push(pq); } } }
       var cd = ls.cards[ls.card];
       h += '<p class="small" style="text-align:center">カード ' + (ls.card + 1) + ' / ' + ls.cards.length + '</p><div class="ls-flash"><div class="ls-exq">' + cd.q + '</div>';
-      if (cd.type === 'choice' && cd.choices) { h += '<div class="ls-opts ls-cardopts">'; cd.choices.forEach(function (c) { h += '<div class="ls-opt' + (ls.flip && c === cd.a ? ' right' : '') + '">' + (ls.flip && c === cd.a ? '○ ' : '') + c + '</div>'; }); h += '</div>'; } // 4択はカードにも選択肢を出す（考えてから答えを見る）
+      if (cd.type === 'choice' && cd.choices) { h += '<div class="ls-opts ls-cardopts">'; cd.choices.forEach(function (c, ci) { var R = ls.flip && c === cd.a, W = ls.flip && c === ls.cpick && c !== cd.a; h += '<button class="ls-opt' + (R ? ' right' : W ? ' wrong' : '') + '" data-act="ls-cpick" data-v="' + ci + '"' + (ls.flip ? ' disabled' : '') + '>' + (R ? '○ ' : W ? '× ' : '') + c + '</button>'; }); h += '</div>'; if (ls.flip && ls.cpick != null) h += '<p class="ls-why' + (ls.cpick === cd.a ? '"><b>○ せいかい！</b>' : ' ng">おしい！ 答えは ○ のほう') + '</p>'; } // 4択はカードにも選択肢を出す（考えてから答えを見る）
       if (ls.flip) h += '<p class="ls-ans">' + (cd.type === 'choice' ? esc(cd.a) : ansHTML(cd)) + (cd.unit ? ' ' + cd.unit : '') + '</p><p class="ls-b small">' + (cd.steps[0] || '') + '</p>';
       h += '</div>';
-      if (!ls.flip) { nextLab = '答えを見る'; nextAct = 'ls-flip'; }
+      if (!ls.flip) { nextLab = cd.type === 'choice' ? 'わからない（答えを見る）' : '答えを見る'; nextAct = 'ls-flip'; }
       else if (ls.card + 1 < ls.cards.length) { nextLab = 'つぎのカード ▶'; nextAct = 'ls-card'; }
     }
     h += '</div></section><div class="dr-dock"><button class="btn big" data-act="' + nextAct + '"' + (canNext ? '' : ' disabled') + '>' + nextLab + '</button>';
@@ -2228,11 +2231,12 @@
   function lessonAct(act, v) {
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i];
     if (act === 'ls-rev') { ls.rev++; beep([660]); }
-    else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cards = null; beep([523]); }
-    else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cards = null; }
+    else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; beep([523]); }
+    else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }
     else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }
     else if (act === 'ls-flip') { ls.flip = true; beep([660]); }
-    else if (act === 'ls-card') { ls.card++; ls.flip = false; }
+    else if (act === 'ls-cpick') { var cd0 = ls.cards[ls.card]; if (ls.flip) return; ls.cpick = cd0.choices[Number(v)]; ls.flip = true; if (ls.cpick === cd0.a) beep([784, 1047]); else beep([523, 494]); }
+    else if (act === 'ls-card') { ls.card++; ls.flip = false; ls.cpick = null; }
     else if (act === 'ls-end') { S.lessons = S.lessons || {}; if (ls.i === def.slides.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; if (ls.i === def.slides.length - 1 && dr.mode === 'match' && !dr.league && dr.phase === 'pre') matchBegin(0); }
     render(); screen.scrollTop = 0;
   }

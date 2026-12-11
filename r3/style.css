@@ -687,9 +687,15 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .ls-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ls-choose .btn.big { font-size: 17px; padding-left: 4px; padding-right: 4px; }
 /* 長文の読み取り */
-.dq .passage { font-size: 15px; line-height: 1.8; text-align: left; background: #0B1430; border-left: 4px solid var(--gold); padding: 10px 12px; margin: 0 0 10px; }
-.dq .passage p { margin: 0 0 6px; text-indent: 1em; }
-.dq .passage .psg-t { text-indent: 0; color: var(--gold); font-size: 13px; }
 .dq .pq { font-size: 17px; line-height: 1.6; margin: 0; }
-.ls-cardopts .ls-opt { cursor: default; }
+.ls-cardopts .ls-opt { cursor: pointer; }
 .dq.long, .dq .passage, .dq .pq { word-break: normal; line-break: strict; }
+
+/* 長文：国語らしく縦書き・明朝、紙の色。横にスクロール（右から左へ読む） */
+.dq .passage { writing-mode: vertical-rl; width: 100%; max-width: 100%; box-sizing: border-box; height: 340px; overflow-x: auto; overflow-y: hidden; background: #F6F1E3; color: #1B1B1B; border: 3px solid #000; border-right: 6px solid var(--gold); padding: 14px 10px; margin: 0 0 6px; text-align: start; -webkit-overflow-scrolling: touch; font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", "IPAMincho", serif; font-size: 17px; line-height: 1.9; letter-spacing: .04em; font-feature-settings: normal; }
+.dq .passage .psg-in { display: inline-block; }
+.dq .passage p { margin: 0 0 0 .6em; text-indent: 1em; }
+.dq .passage .psg-t { text-indent: 0; font-weight: 700; color: #A50044; margin-left: 1.2em; }
+.dq .passage .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
+.dq .passage mark.ev { background: linear-gradient(to left, rgba(237,187,0,.45) 0 100%); color: #000; border-right: 3px solid #A50044; padding: 2px 0; }
+.dq .psg-note { font-size: 12px; color: #9fb0d8; text-align: right; margin: 0 0 8px; }
