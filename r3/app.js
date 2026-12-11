@@ -2228,6 +2228,7 @@
       if (ls.ok) h += '<p class="ls-why"><b>○ せいかい！</b> ' + GL(sl.why) + '</p>';
       else if (ls.pick.length) h += '<p class="ls-why ng">おしい！ もう1回えらんでみよう</p>';
       canNext = ls.ok;
+      if (!ls.ok) nextLab = '↑ 答えをえらんでね';
     } else if (sl.t === 'trap') {
       h += '<div class="ls-ng"><b>✕</b> ' + GL(sl.ng) + '</div><div class="ls-ok"><b>○</b> ' + GL(sl.ok) + '</div>' + (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '');
     } else if (sl.t === 'cards') {
@@ -2523,6 +2524,7 @@
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
+    if (act === 'dc' || act === 'ls-pick' || act === 'ls-cpick') { var tx = b.textContent.replace(/^[○×✕]\s*/, '').trim(); if (/^[\x20-\x7E’]+$/.test(tx) && /[A-Za-z]{2,}/.test(tx)) sayEn(tx); } // 英語の選択肢は、押すと読み上げる
     if (act === 'gl') { glShow(v); return; }
     if (act === 'dict') { glQ = ''; goTab('dict'); return; }
     if (act !== 'nav-back' && sure === 'nav') sure = '';

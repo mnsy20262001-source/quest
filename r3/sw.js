@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリのファイルをiPhoneにしまっておく仕組み
-const CACHE = 'aibou-r3-v24';
+const CACHE = 'aibou-r3-v25';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sprite.js', 'pk.js', 'skillcam.js', 'lift.js', 'dribble.js', 'drill.js', 'hints.js', 'bank.js', 'lessons.js', 'basics.js', 'basics2.js', 'glossary.js', 'manifest.webmanifest',
   'fonts/DotGothic16.ttf', 'fonts/PressStart2P.ttf', 'fonts/Num.ttf', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {

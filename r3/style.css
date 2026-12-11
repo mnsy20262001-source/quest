@@ -720,3 +720,6 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .dq .ls-4 { font-size: 13px; color: #9fb0d8; margin: 4px 0 0; }
 
 .hintq { font-size: 17px; line-height: 1.6; margin: 2px 0 6px; padding: 6px 8px; background: rgba(237,187,0,.1); border-left: 4px solid var(--gold); }
+
+/* 押せないボタンは、押せないとわかる見た目に */
+.btn:disabled, .btn[disabled] { background: #2A3350 !important; color: #9AA3C0 !important; box-shadow: none !important; border-style: dashed; cursor: default; }
