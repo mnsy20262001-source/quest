@@ -56,51 +56,46 @@
   }
 
   // ===== 目標 =====
-  // 偏差値 → アプリの単元で必要な理解度の目安（はかれるのは小学校〜中1の土台）
-  function reqFromHensachi(h) { return h >= 75 ? 95 : h >= 70 ? 92 : h >= 65 ? 88 : h >= 60 ? 85 : h >= 55 ? 80 : h >= 50 ? 75 : 70; }
+  // 根拠のない数字は使わない。必要ラインは「パパが決める数字」（既定80）。期限は中学入学（いま小6）。
+  // 学校は、公式の資料で確かめた事実だけを出典つきで出す。合否や必要な理解度は判定しない。
   var ALL5 = ['math', 'jp', 'en', 'sci', 'soc'];
-  var T80 = { type: 'teiki', target: 80, name: '中学の定期テストで全教科80点以上', subjects: ALL5, date: '2027-05-20' };
-  var T90 = { type: 'teiki', target: 90, name: '中学の定期テストで全教科90点以上', subjects: ALL5, date: '2027-05-20' };
-  // 遠い目標は「近い関門」に分ける。数字で判定するのは、いちばん近い関門だけ
-  var PRESETS = {
-    teiki80: { name: '中学の定期テストで全教科80点以上', ms: [T80], note: '中1の最初の中間テスト（5月ごろ）がめやす。小学校の内容は85以上、中1の内容は80以上を目標にします。' },
-    keio: { name: '慶應義塾高等学校', ms: [T90, { type: 'school', name: '慶應義塾高校の入試', hensachi: 76, subjects: ['en', 'math', 'jp'], date: '2030-02-10' }], note: '一般入試は英語・数学・国語（偏差値の目安76）。面接などの最新情報は、学校の入試要項で必ず確認してください。', src: 'https://www.hs.keio.ac.jp/' },
-    todai: { name: '東京大学', ms: [T90, { type: 'school', name: '偏差値70以上の高校', hensachi: 70, subjects: ALL5, date: '2030-02-10' }, { type: 'far', name: '東京大学の入試（共通テスト＋2次試験、5教科）', subjects: ALL5, date: '2033-02-25' }], note: '東大は5教科すべてが必要。今は「中学の定期テストで9割」をめざし、小学校〜中1の土台をほぼ完ぺきにする段階です。' },
-    harvard: { name: 'ハーバード大学', ms: [T90, { type: 'far', name: '英検などで英語力を証明（中学のうちに準2級〜2級）', subjects: ['en'], date: '2030-03-31' }, { type: 'far', name: 'ハーバード大学の出願（英語力・成績・エッセイ・課外活動・推薦状）', subjects: ALL5, date: '2033-01-01' }], focus: { en: 5 }, note: 'ハーバードは点数だけで決まらず、エッセイ・課外活動・推薦状も大きい。アプリは「英語」と「基礎学力」を担当します。英語の目標を高めにしています。' }
+  var CHECKED = '2026年12月11日に確認';
+  var SCHOOLS = {
+    keio: { name: '慶應義塾高等学校', subjects: ['jp', 'en', 'math'], facts: ['一般入試の学科試験は 国語・英語・数学（それぞれ100点満点）。', '「学科試験，出願書類などを総合的に評価し，選考します。」と書かれている。', 'この募集要項には、偏差値や合格に必要な点数は書かれていない。'], src: [{ url: 'https://www.hs.keio.ac.jp/files/2025/9/26/2026_g_manual.pdf', label: '慶應義塾高等学校 2026年度 一般入試 募集要項' }] },
+    todai: { name: '東京大学', subjects: null, facts: ['一般選抜は「大学入学共通テスト」と「第2次学力試験」、それと調査書で選ぶ。', '志願者が多い科類では、共通テストの成績で第1段階選抜がある。', '合格者の最高点・最低点・平均点は、入学者募集要項の別紙で公表されている。'], src: [{ url: 'https://www.u-tokyo.ac.jp/ja/admissions/undergraduate/e01_02_01.html', label: '東京大学 一般選抜（公式）' }] },
+    harvard: { name: 'ハーバード大学', subjects: null, facts: ['テストの点数に「この点以上なら合格」という線はない（公式：testing cutoffs なし）。', '出願には、SATかACTの点数、2人の先生の推薦状、学校の成績と報告書、5つの短い作文（各150語まで）などが必要。', '出願書類はすべて委員会が読み、テストは「たくさんある判断材料の1つ」とされている。'], src: [{ url: 'https://college.harvard.edu/resources/faq/do-i-need-minimum-required-sat-or-act-score', label: 'Harvard College FAQ（最低点について）' }, { url: 'https://college.harvard.edu/admissions/apply/first-year-applicants/application-requirements', label: 'Harvard College 出願に必要なもの' }] }
   };
-  function goalOf(S) { var g = S.goal; if (!g) return null; if (g.preset && PRESETS[g.preset]) return PRESETS[g.preset]; return g.custom || null; }
-  function current(goal, today) { if (!goal) return null; var ms = goal.ms || []; for (var i = 0; i < ms.length; i++) if (!today || ms[i].date >= today) return ms[i]; return ms[ms.length - 1]; }
-  function reqFor(goal, id, today) {
-    var s = subjOf(id), g = grade(id), m = current(goal, today), f = (goal && goal.focus && goal.focus[s]) || 0, r;
-    if (!m) r = 80;
-    else if (m.type === 'teiki') r = m.target >= 90 ? (g <= 6 ? 92 : 90) : (g <= 6 ? 85 : 80);
-    else if (m.type === 'school') r = (m.subjects || []).indexOf(s) >= 0 ? reqFromHensachi(m.hensachi || 60) : 70;
-    else r = 92;
-    return Math.min(98, r + f);
+  var LINES = [70, 80, 90];
+  function goalOf(S) {
+    var g = S.goal || {}, line = LINES.indexOf(g.line) >= 0 ? g.line : 80, sc = null;
+    if (g.school && SCHOOLS[g.school]) sc = SCHOOLS[g.school];
+    else if (g.custom && g.custom.name) sc = { name: g.custom.name, subjects: g.custom.subjects && g.custom.subjects.length ? g.custom.subjects : null, facts: [], custom: true };
+    return { line: line, date: '2027-04-01', dateName: '中学入学', name: '小学校〜中1の全単元で 理解度' + line + '以上', subjects: sc && sc.subjects ? sc.subjects : ALL5, school: sc, schoolKey: g.school || (sc ? 'custom' : '') };
   }
-  function goalSubjects(goal, today) { var m = current(goal, today); return m && m.subjects ? m.subjects : ALL5; }
+  function current(goal) { return goal; }
+  function reqFor(goal, id) { return goal && goal.line ? goal.line : 80; }
+  function goalSubjects(goal) { return goal && goal.subjects ? goal.subjects : ALL5; }
   // 目標とくらべる：教科ごとに「今」と「必要」と「達成率」
   function compare(S, goal, today) {
     return ['math', 'jp', 'en', 'sci', 'soc'].map(function (subj) {
       var sm = subject(S, subj, today), req = 0, ach = 0, n = 0, gaps = [];
       sm.ids.forEach(function (id) {
         var r = reqFor(goal, id, today), x = sm.by[id]; req += r; n++;
-        ach += x.m === null ? 0 : Math.min(1, x.m / r);
+        ach += x.m !== null && x.m >= r ? 1 : 0;
         if (x.m === null || x.m < r) gaps.push({ id: id, req: r, m: x.m, g: grade(id) });
       });
-      return { subj: subj, name: SUBJ[subj], core: goalSubjects(goal, today).indexOf(subj) >= 0, now: sm.score, cov: sm.cov, req: n ? Math.round(req / n) : 0, pct: n ? Math.round(ach / n * 100) : 0, level: sm.levelName, gaps: gaps };
+      return { subj: subj, name: SUBJ[subj], core: goalSubjects(goal, today).indexOf(subj) >= 0, now: sm.score, cov: sm.cov, req: n ? Math.round(req / n) : 0, pct: n ? Math.round(ach / n * 100) : 0, reached: ach, total: n, gaps: gaps };
     });
   }
   // 道筋：やる順番（根っこ→学年の低い順→差が大きい順）。回数の見積もり：はかっていない=しんだん1回、差12点ごとに練習1回
   function route(S, goal, today) {
     var list = [], seen = {};
-    compare(S, goal, today).forEach(function (c) { var cm = current(goal, today); if (!c.core && cm && cm.type === 'school') return; c.gaps.forEach(function (g) { list.push(g); seen[g.id] = 1; }); });
+    compare(S, goal, today).forEach(function (c) { c.gaps.forEach(function (g) { g.core = c.core; list.push(g); seen[g.id] = 1; }); });
     function depth(id, k) { k = k || 0; if (k > 8) return 0; return (PRE[id] || []).reduce(function (s, p) { return Math.max(s, 1 + depth(p, k + 1)); }, 0); }
-    list.forEach(function (g) { g.sessions = g.m === null ? 1 : Math.max(1, Math.ceil((g.req - g.m) / 12)); g.depth = depth(g.id); g.w = IMP[g.id] || 1; g.name = D.name(g.id); g.subj = subjOf(g.id); });
-    list.sort(function (a, b) { return ((a.m === null) - (b.m === null)) || (a.g - b.g) || (a.depth - b.depth) || ((b.req - (b.m || 0)) * b.w - (a.req - (a.m || 0)) * a.w); });
-    var total = list.reduce(function (s, g) { return s + g.sessions; }, 0);
-    var cm2 = current(goal, today), days = cm2 && cm2.date && today ? Math.max(1, Math.round((dnum(cm2.date) - dnum(today)) / DAY)) : null;
-    return { steps: list, total: total, days: days, perWeek: days ? Math.ceil(total / (days / 7)) : null };
+    list.forEach(function (g) { g.depth = depth(g.id); g.w = IMP[g.id] || 1; g.name = D.name(g.id); g.subj = subjOf(g.id); });
+    list.sort(function (a, b) { return ((b.core ? 1 : 0) - (a.core ? 1 : 0)) || ((a.m === null) - (b.m === null)) || (a.g - b.g) || (a.depth - b.depth) || ((b.req - (b.m || 0)) * b.w - (a.req - (a.m || 0)) * a.w); });
+    var days = goal && goal.date && today ? Math.max(0, Math.round((dnum(goal.date) - dnum(today)) / DAY)) : null;
+    return { steps: list, days: days };
   }
   // つぎの1手：目標に足りない単元のうち、根っこ（前の単元）ができていなければ根っこから
   function next(S, goal, today, subj) {
@@ -129,5 +124,5 @@
     }
     return ids.slice(0, n || 10);
   }
-  window.Brain = { record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, reqFromHensachi: reqFromHensachi, PRESETS: PRESETS, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
+  window.Brain = { record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
 })();

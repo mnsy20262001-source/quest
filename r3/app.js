@@ -2472,24 +2472,30 @@
 
   // ===== 学力マップ（学力の数値化・目標とのくらべ・道筋） =====
   var SUBJ_JA = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
-  function goalNow() { return window.Brain ? (Brain.goalOf(S) || Brain.PRESETS.teiki80) : null; }
+  function goalNow() { return window.Brain ? Brain.goalOf(S) : null; }
   function reteach(id) { if (!window.Brain) return false; var x = Brain.mastery(S, id, todayStr()); return x.m !== null && x.conf >= 0.5 && x.m < 45; }
   function mColor(m, req) { return m === null ? '#3A4466' : m >= req ? '#2FBF71' : m >= req - 15 ? '#EDBB00' : '#E5484D'; }
   function brainCardHTML() { // 特訓・きろくの上に出す小さなカード
     if (!window.Brain) return '';
     var g = goalNow(), t = todayStr(), cs = Brain.compare(S, g, t), core = cs.filter(function (c) { return c.core; }), avg = core.length ? Math.round(core.reduce(function (a, c) { return a + c.pct; }, 0) / core.length) : 0;
-    var h = '<button class="br-card" data-act="brain"><span class="pix br-tag">MAP</span><span class="br-mid"><b>学力マップ</b><span class="small">目標：' + esc(g.name) + '</span><span class="br-bar"><i style="width:' + avg + '%"></i></span></span><span class="br-pct pix">' + avg + '%</span></button>';
+    var h = '<button class="br-card" data-act="brain"><span class="pix br-tag">MAP</span><span class="br-mid"><b>学力マップ</b><span class="small">' + (g.school ? esc(g.school.name) + '・' : '') + 'ライン' + g.line + 'に届いた単元</span><span class="br-bar"><i style="width:' + avg + '%"></i></span></span><span class="br-pct pix">' + avg + '%</span></button>';
     return h;
   }
   var brOpen = '', brGoalForm = false;
   function brainHTML() {
-    var g = goalNow(), t = todayStr(), cur = Brain.current(g, t), cs = Brain.compare(S, g, t), rt = Brain.route(S, g, t);
+    var g = goalNow(), t = todayStr(), cs = Brain.compare(S, g, t), rt = Brain.route(S, g, t);
     var h = '<header class="pg-head"><h1>学力マップ</h1></header>';
-    // 目標と関門
-    h += '<section class="panel br-goal"><p class="small">目標</p><h2 class="br-gname">' + esc(g.name) + '</h2><ol class="br-ms">';
-    (g.ms || []).forEach(function (m) { var now = m === cur; h += '<li class="' + (now ? 'now' : m.date < t ? 'past' : '') + '"><b>' + esc(m.name) + '</b><span class="small">' + m.date.slice(0, 7).replace('-', '年') + '月ごろ' + (now ? '　← いま目指す関門' : '') + '</span></li>'; });
-    h += '</ol>' + (g.note ? '<p class="note">' + esc(g.note) + '</p>' : '');
-    h += '<p class="small br-days">いまの関門まで あと <b>' + (rt.days || '-') + '日</b></p>';
+    // 目標（パパが決めるライン）と、学校の事実（出典つき）
+    h += '<section class="panel br-goal"><p class="small">いまの目標</p><h2 class="br-gname">' + esc(g.name) + '</h2>';
+    h += '<p class="small br-days">' + g.dateName + 'まで あと <b>' + (rt.days === null ? '-' : rt.days) + '日</b></p>';
+    h += '<p class="note">「' + g.line + '」はパパが決める線です（70・80・90から選べます）。テストの点数や偏差値を予想する数字ではありません。</p>';
+    if (g.school) {
+      h += '<div class="br-school"><p class="small">あこがれの学校</p><b>' + esc(g.school.name) + '</b>';
+      if (g.school.facts.length) { h += '<p class="small" style="margin-top:6px">公式の資料に書いてあること（' + Brain.CHECKED + '）</p><ul class="br-facts">'; g.school.facts.forEach(function (f) { h += '<li>' + esc(f) + '</li>'; }); h += '</ul><p class="small">出典：' + g.school.src.map(function (x) { return '<a href="' + x.url + '" target="_blank" rel="noopener">' + esc(x.label) + '</a>'; }).join('、') + '</p>'; }
+      else h += '<p class="small">入試の教科や選び方は、この学校の募集要項で確かめてください。' + (g.school.subjects ? '入試の教科はパパが入力したものです。' : '') + '</p>';
+      if (g.school.subjects && g.school.subjects.length < 5) h += '<p class="small">→ 入試の教科（' + g.school.subjects.map(function (k) { return SUBJ_JA[k]; }).join('・') + '）の単元を、道筋の先に並べます。</p>';
+      h += '<p class="note"><b>この学校に合格できるかどうかは、このアプリでは判定できません。</b>アプリがはかれるのは、小学校〜中1の内容をどれだけ理解できているかだけです。</p></div>';
+    }
     h += '<button class="btn sub" data-act="br-goalform">目標を変える</button>' + (brGoalForm ? goalFormHTML() : '') + '</section>';
     // つぎの1手
     var nx = Brain.next(S, g, t);
@@ -2498,9 +2504,9 @@
     h += '<h2 class="sec-h">教科ごとの力 <span class="small">いま／必要</span></h2>';
     cs.forEach(function (c) {
       var col = SUBJ_COLOR[SUBJ_JA[c.subj]];
-      h += '<section class="panel br-subj' + (c.core ? '' : ' off') + '" style="--sc:' + col + '"><div class="row"><b class="br-sn">' + SUBJ_JA[c.subj] + (c.core ? '' : ' <span class="small">（この関門では基本だけ）</span>') + '</b><span class="br-lv">' + c.level + '</span></div>';
+      h += '<section class="panel br-subj' + (c.core ? '' : ' off') + '" style="--sc:' + col + '"><div class="row"><b class="br-sn">' + SUBJ_JA[c.subj] + (c.core ? '' : ' <span class="small">（入試の教科ではない）</span>') + '</b><span class="br-lv">ラインに届いた ' + c.reached + '/' + c.total + '単元</span></div>';
       h += '<div class="br-meter"><i class="now" style="width:' + (c.now || 0) + '%"></i><i class="req" style="left:' + c.req + '%"></i></div>';
-      h += '<div class="row small"><span>いま <b class="br-num">' + (c.now === null ? '−' : c.now) + '</b> ／ 必要 <b class="br-num">' + c.req + '</b></span><span>達成 <b class="br-num">' + c.pct + '%</b></span></div>';
+      h += '<div class="row small"><span>いま（平均） <b class="br-num">' + (c.now === null ? '−' : c.now) + '</b> ／ ライン <b class="br-num">' + c.req + '</b></span><span><b class="br-num">' + c.pct + '%</b></span></div>';
       h += '<div class="row small"><span>はかった単元 ' + c.cov + '%</span>' + (c.cov < 100 ? '<button class="btn sub br-diag" data-act="diag" data-v="' + c.subj + '">しんだん 10問</button>' : '<button class="btn sub br-diag" data-act="diag" data-v="' + c.subj + '">もう一度はかる</button>') + '</div>';
       h += '<button class="br-open small" data-act="br-open" data-v="' + c.subj + '">' + (brOpen === c.subj ? '▲ 単元をとじる' : '▼ 単元ごとに見る') + '</button>';
       if (brOpen === c.subj) {
@@ -2514,23 +2520,25 @@
       h += '</section>';
     });
     // 道筋
-    h += '<section class="panel br-route"><h2>目標までの道筋</h2>';
+    h += '<section class="panel br-route"><h2>ラインまでの道筋</h2>';
     if (!rt.steps.length) h += '<p>いまの関門の単元は、ぜんぶクリア！ 復習で力をキープしよう。</p>';
     else {
-      h += '<p>やる順番（上から）：<b>' + rt.steps.length + '単元</b>・練習 約<b>' + rt.total + '回</b>' + (rt.perWeek ? '　→ 1週間に <b>' + rt.perWeek + '回</b> のペース' : '') + '</p><ol class="br-steps">';
-      rt.steps.slice(0, 8).forEach(function (st) { h += '<li><button class="br-step" data-act="br-go" data-v="' + st.id + '"><span>' + esc(st.name) + ' <span class="small">' + SUBJ_JA[st.subj] + '・' + Brain.gradeName(st.g) + '</span></span><span class="small">' + (st.m === null ? 'しんだん' : 'あと' + st.sessions + '回') + '</span></button></li>'; });
+      h += '<p>ラインに届いていない単元：<b>' + rt.steps.length + '単元</b></p><p class="small">ならべ方（アプリのルール）：' + (g.school && g.school.subjects && g.school.subjects.length < 5 ? '入試の教科が先 → ' : '') + 'はかった単元が先 → 学年の低い順 → その単元の前に習う単元が先。</p><ol class="br-steps">';
+      rt.steps.slice(0, 8).forEach(function (st) { h += '<li><button class="br-step" data-act="br-go" data-v="' + st.id + '"><span>' + esc(st.name) + ' <span class="small">' + SUBJ_JA[st.subj] + '・' + Brain.gradeName(st.g) + '</span></span><span class="small">' + (st.m === null ? 'まだ' : st.m + '→' + st.req) + '</span></button></li>'; });
       h += '</ol>' + (rt.steps.length > 8 ? '<p class="small">ほか ' + (rt.steps.length - 8) + '単元</p>' : '');
     }
     h += '</section>';
-    h += '<section class="panel"><h2>この数字について</h2><p class="small">・「いま」は、アプリの問題に<b>最初に答えたときの正解</b>から計算した理解度（0〜100）。ヒントを見て正解は少なめに数え、新しい答えほど重くします。しばらく練習しないと少しずつ下がります（わすれる分）。</p><p class="small">・「必要」は目標から決めた目安です。高校の偏差値は公開されている目安を使っています。アプリの数字は模試の偏差値とは別ものです。</p><p class="small">・アプリではかれるのは、いまは小3〜中1の内容です。</p></section>';
+    h += '<section class="panel"><h2>この数字について</h2><p class="small">・「いま」は、このアプリの問題に<b>最初に答えたときの正解・不正解</b>だけから出した、アプリの中の理解度（0〜100）です。</p><p class="small">・計算のきまり（アプリで決めたもの）：正解=1、ヒントを見て正解=0.6、不正解=0。新しい答えほど重く数えます。答えが少ないうちは「仮」と出ます。しばらく練習しないと少しずつ下がります。</p><p class="small">・この数字が学校のテストの点数とどれくらい合うかは、まだ確かめていません。テストの点数や偏差値の予想には使えません。</p><p class="small">・はかれるのは、いまアプリにある小3〜中1の内容だけです。</p></section>';
     return h;
   }
   function goalFormHTML() {
-    var h = '<div class="br-form"><p class="small">目標をえらぶ</p><div class="br-presets">';
-    Object.keys(Brain.PRESETS).forEach(function (k) { h += '<button class="btn sub' + ((S.goal && S.goal.preset === k) || (!S.goal && k === 'teiki80') ? ' on' : '') + '" data-act="goal-set" data-v="' + k + '">' + esc(Brain.PRESETS[k].name) + '</button>'; });
-    h += '</div><p class="small" style="margin-top:10px">自分で入力（行きたい高校）</p><div class="field"><input id="g-name" placeholder="学校名" value="' + esc(S.goal && S.goal.custom ? S.goal.custom.name : '') + '"></div><div class="field"><input id="g-hen" inputmode="numeric" placeholder="偏差値のめやす（例 65）"></div><div class="field small">入試の教科：';
-    [['en', '英'], ['math', '数'], ['jp', '国'], ['sci', '理'], ['soc', '社']].forEach(function (x) { h += '<label class="br-chk"><input type="checkbox" class="g-sub" value="' + x[0] + '" checked> ' + x[1] + '</label>'; });
-    h += '</div><div class="field"><input id="g-date" type="month" value="2030-02"></div><button class="btn" data-act="goal-custom">この学校を目標にする</button><p class="small">高校の目標は「中学の定期テストで9割」→「その高校の入試」の2つの関門にします。偏差値は、塾や模試の資料などの目安を入れてください。</p></div>';
+    var g = goalNow(), h = '<div class="br-form"><p class="small">ライン（パパが決める数字）</p><div class="br-presets">';
+    Brain.LINES.forEach(function (n) { h += '<button class="btn sub' + (g.line === n ? ' on' : '') + '" data-act="goal-line" data-v="' + n + '">理解度 ' + n + '以上</button>'; });
+    h += '</div><p class="small" style="margin-top:10px">あこがれの学校（なくてもOK）</p><div class="br-presets"><button class="btn sub' + (!g.school ? ' on' : '') + '" data-act="goal-school" data-v="">なし</button>';
+    Object.keys(Brain.SCHOOLS).forEach(function (k) { h += '<button class="btn sub' + (g.schoolKey === k ? ' on' : '') + '" data-act="goal-school" data-v="' + k + '">' + esc(Brain.SCHOOLS[k].name) + '</button>'; });
+    h += '</div><p class="small" style="margin-top:10px">ほかの学校を入力</p><div class="field"><input id="g-name" placeholder="学校名" value="' + esc(S.goal && S.goal.custom ? S.goal.custom.name : '') + '"></div><div class="field small">入試の教科（わかれば）：';
+    [['en', '英'], ['math', '数'], ['jp', '国'], ['sci', '理'], ['soc', '社']].forEach(function (x) { h += '<label class="br-chk"><input type="checkbox" class="g-sub" value="' + x[0] + '"> ' + x[1] + '</label>'; });
+    h += '</div><button class="btn" data-act="goal-custom">この学校にする</button><p class="small">学校をえらんでも、ラインの数字は変わりません。学校の情報は、公式の資料で確かめたことだけを出します。</p></div>';
     return h;
   }
   function brGo(id) { if ((Drill.G[id].subj || 'math') === 'math') { dr = null; return startMatch(id); } return startDrill([id]); }
@@ -2628,11 +2636,12 @@
     if (act === 'br-go') return brGo(v);
     if (act === 'br-open') { brOpen = brOpen === v ? '' : v; return render(); }
     if (act === 'br-goalform') { brGoalForm = !brGoalForm; return render(); }
-    if (act === 'goal-set') { S.goal = { preset: v }; save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return; }
+    if (act === 'goal-line') { S.goal = S.goal || {}; S.goal.line = Number(v); save(); beep([660, 880]); return render(); }
+    if (act === 'goal-school') { S.goal = { line: (S.goal || {}).line, school: v || '' }; save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return; }
     if (act === 'goal-custom') {
-      var gn = val('g-name'), gh = Number(val('g-hen').replace(/[^0-9]/g, '')), gs = [].slice.call(document.querySelectorAll('.g-sub:checked')).map(function (x) { return x.value; }), gd = (document.getElementById('g-date') || {}).value || '2030-02';
-      if (!gn || !gh || gh < 30 || gh > 80 || !gs.length) return warn(b, '学校名・偏差値（30〜80）・教科を入れてね');
-      S.goal = { custom: { name: gn, ms: [{ type: 'teiki', target: 90, name: '中学の定期テストで全教科90点以上', subjects: ['math', 'jp', 'en', 'sci', 'soc'], date: '2027-05-20' }, { type: 'school', name: gn + 'の入試', hensachi: gh, subjects: gs, date: gd + '-10' }], note: '偏差値' + gh + 'は入力した目安です。入試の教科や日程は、学校の入試要項で確認してください。' } };
+      var gn = val('g-name'), gs = [].slice.call(document.querySelectorAll('.g-sub:checked')).map(function (x) { return x.value; });
+      if (!gn) return warn(b, '学校名を入れてね');
+      S.goal = { line: (S.goal || {}).line, school: '', custom: { name: gn, subjects: gs } };
       save(); brGoalForm = false; beep([660, 880]); render(); screen.scrollTop = 0; return;
     }
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }

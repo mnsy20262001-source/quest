@@ -750,3 +750,7 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .br-route p, .br-goal .note { font-family: "Num", "Hiragino Sans", sans-serif; }
 .omakase { height: auto !important; }
 .omakase, .br-card { flex-shrink: 0; }
+.br-school{margin:10px 0;padding:10px;border:2px dashed #3A4466;border-radius:6px}
+.br-facts{margin:4px 0 6px 18px;padding:0}
+.br-facts li{font-size:14px;line-height:1.6;margin:2px 0}
+.br-school a{color:#7FD3FF}
