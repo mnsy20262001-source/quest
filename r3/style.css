@@ -807,3 +807,8 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lv-pop { transform-origin: 50px 50px; transform-box: view-box; }
 .ls-card.lv .ls-b { font-size: 19px; font-weight: 700; }
 .ls-card.lv .lc-ok .btn.sub { background: #fff; color: #1b1f2a; border: 2px solid #1b1f2a; }
+.lv-fig .lv-row { width: 100%; }
+.lv-fig .lv-row svg.lv-bar { width: 100%; height: auto; }
+.lv-fig .lv-row figcaption { font-size: 20px; margin-top: 0; }
+.lv-bar .lv-pop { transform-box: fill-box; transform-origin: center; }
+.lv-fig figcaption b { color: #A50044; }

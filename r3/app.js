@@ -2213,8 +2213,58 @@
 
   // ===== 授業（MTG）=====
   function lessonSeen(id) { return !!(S.lessons && S.lessons[id]); }
-  function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; return true; }
+  function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; if (auto) dr.lesson.pc = prepCheck(id); return true; }
+  // ===== 準備チェック：はじめての単元の前に、土台の単元から1問ずつ。つまずいたら、そこまで戻る =====
+  // （坪田信貴氏が取材で語る「つまずいた所まで思い切って戻る」を、アプリのルールとして使う。理解度60未満か未測定の土台だけ出す）
+  function prepOpts(p, rnd) {
+    rnd = rnd || Math.random;
+    function fv(s) { s = String(s).replace(/−/g, '-').trim(); var m = /^(-?\d+)\/(\d+)$/.exec(s); if (m) return [Number(m[1]), Number(m[2])]; if (/^-?\d+(\.\d+)?$/.test(s)) return [Number(s), 1]; return null; }
+    function same(a, b) { if (a === b) return true; var x = fv(a), y = fv(b); return !!(x && y && Math.abs(x[0] * y[1] - y[0] * x[1]) < 1e-9); }
+    var a = String(p.a), out = [a];
+    function add(v) { v = String(v); if (out.length < 3 && !out.some(function (o) { return same(o, v) || o === v; })) out.push(v); }
+    if (p.type === 'choice' && p.choices) p.choices.forEach(function (c) { if (c !== a) add(c); });
+    else {
+      (p.dg || []).forEach(function (d) { add(d[0]); });
+      var x = fv(a);
+      if (x && out.length < 3) {
+        if (x[1] === 1) { var n = x[0], dec = (String(a).split('.')[1] || '').length; (dec ? [n * 10, n / 10, n + 1] : [n + 1, n - 1, n + 10, n * 2]).forEach(function (v) { if (v > 0 || n <= 0) add(dec ? Number(v.toFixed(dec + 1)) : v); }); }
+        else { add((x[0] + 1) + '/' + x[1]); add(x[0] + '/' + (x[1] + 1)); add(x[1] + '/' + x[0]); }
+      }
+    }
+    if (out.length < 3) return null;
+    for (var i = out.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
+    return { o: out, a: out.indexOf(a) };
+  }
+  function prepCheck(id) {
+    if (!window.Brain) return null; var pre = (Brain.PRE[id] || []).filter(function (u) { if (!Drill.G[u]) return false; var x = Brain.mastery(S, u, todayStr()); return x.m === null || x.m < 60; });
+    var qs = []; pre.slice(0, 3).forEach(function (u) { for (var k = 0; k < 10; k++) { var p = Drill.make(u), r = prepOpts(p); if (r) { qs.push({ u: u, p: p, o: r.o, a: r.a }); return; } } });
+    return qs.length ? { qs: qs, i: 0, pick: null, res: [], done: false } : null;
+  }
+  function prepOptHTML(p, v) { return v === '?' ? 'わからない' : p.type === 'frac' ? ansHTML({ type: 'frac', a: v }) : esc(String(v).replace(/-/g, '−')); }
+  function prepHTML(ls) {
+    var pc = ls.pc, def = Lessons.L[ls.id], h = '<section class="ls"><div class="ls-top"><span class="pix ls-tag">CHECK</span><span class="ls-ttl"><span class="small">準備チェック</span><b>' + esc(def.goal) + '</b></span></div><div class="ls-card lv">';
+    if (!pc.done) {
+      var q = pc.qs[pc.i], G0 = Drill.G[q.u];
+      h += '<p class="ls-h">土台のかくにん ' + (pc.i + 1) + ' / ' + pc.qs.length + '　（' + esc(G0.name) + '・' + esc(G0.grade || '') + '）</p>';
+      if (pc.i === 0 && pc.pick === null) h += '<p class="ls-b small">授業の前に、土台ができているか1問ずつ見るよ。わからなければ「わからない」でOK！</p>';
+      h += '<div class="ls-exq">' + q.p.q + '</div><div class="ls-opts">';
+      q.o.concat(['?']).forEach(function (v, j) { var j2 = v === '?' ? -1 : j, R = pc.pick !== null && j2 === q.a, W = pc.pick === j2 && j2 !== q.a; h += '<button class="ls-opt' + (R ? ' right' : W ? ' wrong' : '') + '" data-act="ls-pc" data-v="' + j2 + '"' + (pc.pick !== null ? ' disabled' : '') + '>' + (R ? '○ ' : W ? '× ' : '') + prepOptHTML(q.p, v) + (q.p.unit && v !== '?' ? ' ' + esc(q.p.unit) : '') + '</button>'; });
+      h += '</div>';
+      if (pc.pick !== null) h += '<div class="lc-reveal"><b>' + (pc.pick === q.a ? 'OK！' : 'ここがポイント') + '</b><p>' + GL(q.p.steps[q.p.steps.length > 1 ? q.p.steps.length - 2 : 0] || '') + '</p></div>';
+      h += '</div></section><div class="dr-dock"><button class="btn big" data-act="ls-pcnext"' + (pc.pick === null ? ' disabled>↑ えらんでね' : '>つぎ ▶') + '</button></div>';
+      return h;
+    }
+    var miss = pc.qs.filter(function (q, j) { return !pc.res[j]; });
+    if (!miss.length) h += '<div class="lc-big"><div class="lc-icon">⚽</div><p class="lc-key">土台はバッチリ！</p><p class="lc-sub">このまま授業に進もう。</p></div></div></section><div class="dr-dock"><button class="btn big" data-act="ls-pcgo">授業へ ▶</button></div>';
+    else {
+      var m0 = miss[0].u, G1 = Drill.G[m0];
+      h += '<div class="lc-big"><div class="lc-icon">🔙</div><p class="lc-key">まず<b>「' + esc(G1.name) + '」</b>に戻ろう</p><p class="lc-sub">' + esc(G1.grade || '') + 'の内容だよ。戻るのは負けじゃない。土台を直すと、そのあとがぐんと速くなる。</p></div></div></section>';
+      h += '<div class="dr-dock"><button class="btn big" data-act="ls-pcback" data-v="' + m0 + '">「' + esc(G1.name) + '」に戻る ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="ls-pcgo">このまま進む</button></div></div>';
+    }
+    return h;
+  }
   function lessonHTML() {
+    if (dr.lesson.pc && !dr.lesson.pc.gone) return prepHTML(dr.lesson);
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
     var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
@@ -2281,6 +2331,14 @@
   }
   function lessonAct(act, v) {
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i];
+    if (act === 'ls-pc' || act === 'ls-pcnext' || act === 'ls-pcgo' || act === 'ls-pcback') {
+      var pc = ls.pc;
+      if (act === 'ls-pc' && pc.pick === null) { var q0 = pc.qs[pc.i]; pc.pick = Number(v); var okp = pc.pick === q0.a; pc.res[pc.i] = okp; if (window.Brain) Brain.record(S, q0.u, okp, { date: todayStr(), kind: 'd' }); save(); beep(okp ? [784, 1047] : [523, 494]); }
+      else if (act === 'ls-pcnext') { if (pc.i + 1 < pc.qs.length) { pc.i++; pc.pick = null; } else pc.done = true; }
+      else if (act === 'ls-pcgo') { pc.gone = true; }
+      else if (act === 'ls-pcback') { dr.lesson = null; var back = v; if ((Drill.G[back].subj || 'math') === 'math') { dr = null; startMatch(back); } else startDrill([back]); screen.scrollTop = 0; return; }
+      render(); screen.scrollTop = 0; return;
+    }
     if (act === 'ls-rev') { ls.rev = (sl.t === 'chat' || sl.t === 'scene') ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
     else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; beep([523]); }
     else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }

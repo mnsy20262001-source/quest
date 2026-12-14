@@ -24,25 +24,35 @@
   function fig(svg, cap) { return '<figure class="lv-in">' + svg + '<figcaption>' + (cap || '') + '</figcaption></figure>'; }
   function fl(c, k) { var a = []; for (var i = 0; i < k; i++) a.push(c); return a; }
   var PLUS = '<span class="lv-op">＋</span>', MINUS = '<span class="lv-op">−</span>', EQ = '<span class="lv-op">＝</span>';
+  // 試合の時間の帯（90分をn等分）。fills[i]=色、o.cut=区切りをアニメで引く、o.pop=色が出てくる区切り
+  var PITCH = '#e8f3e2', LINE = '#1b1f2a';
+  function bar(n, fills, o) {
+    o = o || {}; var w = 288, x0 = 6, h = '<svg viewBox="0 0 300 50" class="lv-bar"><rect x="' + x0 + '" y="6" width="' + w + '" height="36" rx="4" fill="' + PITCH + '" stroke="' + LINE + '" stroke-width="2"/>';
+    for (var i = 0; i < n; i++) { if (!fills[i]) continue; h += '<rect x="' + (x0 + w * i / n + 1).toFixed(1) + '" y="7" width="' + (w / n - 2).toFixed(1) + '" height="34" fill="' + fills[i] + '"' + ((o.pop || []).indexOf(i) >= 0 ? ' class="lv-pop"' : '') + '/>'; }
+    for (var j = 1; j < n; j++) { var x = (x0 + w * j / n).toFixed(1); h += '<line x1="' + x + '" y1="6" x2="' + x + '" y2="42" stroke="' + LINE + '" stroke-width="2"' + (o.cut ? ' class="lv-cut"' : '') + '/>'; }
+    return h + '</svg>';
+  }
+  function row(svg, cap) { return '<figure class="lv-in lv-row">' + svg + '<figcaption>' + cap + '</figcaption></figure>'; }
   L.frac_add = { goal: '分数のたし算・ひき算', light: true, v2: true, slides: [
-    { t: 'scene', h: 'ピザで考えよう', steps: [
-      { fig: fig(pizza(2, [BLUE]), F(1, 2)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: F(1, 2) + '枚 ＋ ' + F(1, 3) + '枚 ＝ ？' },
-      { fig: fig(pizza(5, fl(BLUE, 2)), F(2, 5) + '？') + '<span class="lv-x">✕</span>' + fig(pizza(2, [BLUE]), F(1, 2)), say: '上と下をたして ' + F(2, 5) + '？ … <b>' + F(1, 2) + 'より小さい！</b>' }
-    ], chk: ['F(2,5)<F(1,2)'] },
-    { t: 'scene', h: '切り方をそろえる', steps: [
-      { fig: fig(pizza(2, [BLUE]), F(1, 2)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: '1切れの<b>大きさがちがう</b>から、まだたせない' },
-      { fig: fig(pizza(6, fl(BLUE, 3), { cut: true }), F(3, 6)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: F(1, 2) + ' を<b>6つ</b>に切ると ' + F(3, 6) },
-      { fig: fig(pizza(6, fl(BLUE, 3)), F(3, 6)) + PLUS + fig(pizza(6, fl(RED, 2), { cut: true }), F(2, 6)), say: F(1, 3) + ' を<b>6つ</b>に切ると ' + F(2, 6) },
-      { fig: fig(pizza(6, [BLUE, BLUE, BLUE, RED, RED], { pop: [3, 4] }), F(5, 6)), say: '同じ大きさだから、<b>数えるだけ</b>：3＋2＝5 → ' + F(5, 6) + '枚' }
-    ], chk: ['F(1,2)==F(3,6)', 'F(1,3)==F(2,6)', 'F(3,6)+F(2,6)==F(5,6)', 'F(1,2)+F(1,3)==F(5,6)'] },
+    { t: 'scene', h: '試合の時間で考えよう', steps: [
+      { fig: row(bar(1, []), '90分'), say: '試合はぜんぶで<b>90分</b>' },
+      { fig: row(bar(2, [BLUE]), F(1, 2) + '（45分）') + row(bar(3, [RED]), F(1, 3) + '（30分）'), say: '試合の ' + F(1, 2) + ' と ' + F(1, 3) + ' 出たら、合わせて？' },
+      { fig: row(bar(5, [BLUE, BLUE]), F(2, 5) + '？（36分）') + row(bar(2, [BLUE]), F(1, 2) + '（45分）'), say: '上と下をたして ' + F(2, 5) + '？ → <b>36分。45分より短い！</b>' }
+    ], chk: ['90*F(1,2)==45', '90*F(1,3)==30', '90*F(2,5)==36', 'F(2,5)<F(1,2)'] },
+    { t: 'scene', h: '15分ずつに区切る', steps: [
+      { fig: row(bar(2, [BLUE]), F(1, 2) + '（45分）') + row(bar(3, [RED]), F(1, 3) + '（30分）'), say: '区切りの<b>長さがちがう</b>から、まだたせない' },
+      { fig: row(bar(6, fl(BLUE, 3), { cut: true }), F(3, 6) + '（15分×3）') + row(bar(3, [RED]), F(1, 3) + '（30分）'), say: '15分ずつ<b>6つ</b>に区切ると ' + F(1, 2) + ' ＝ ' + F(3, 6) },
+      { fig: row(bar(6, fl(BLUE, 3)), F(3, 6) + '（15分×3）') + row(bar(6, fl(RED, 2), { cut: true }), F(2, 6) + '（15分×2）'), say: F(1, 3) + ' も<b>6つ</b>に区切ると ' + F(2, 6) },
+      { fig: row(bar(6, [BLUE, BLUE, BLUE, RED, RED], { pop: [3, 4] }), F(5, 6) + '（75分）'), say: '同じ長さだから<b>数えるだけ</b>：3＋2＝5 → ' + F(5, 6) }
+    ], chk: ['90/6==15', 'F(1,2)==F(3,6)', 'F(1,3)==F(2,6)', 'F(3,6)+F(2,6)==F(5,6)', '90*F(5,6)==75', '45+30==75'] },
     { t: 'sum', h: 'やり方は3つだけ', items: ['① 分母をそろえる（<b>通分</b>）', '② <b>分子だけ</b>たす・ひく', '③ <b>約分</b>できたらする'] },
-    { t: 'guess', h: '自分でやってみよう', fig: fig(pizza(4, [BLUE]), F(1, 4)) + PLUS + fig(pizza(2, [RED]), F(1, 2)), q: F(1, 4) + ' ＋ ' + F(1, 2) + ' ＝ ？', o: [F(3, 4), F(2, 6), F(2, 4)], a: 0, why: F(1, 2) + ' を4つに切ると ' + F(2, 4) + '。' + F(1, 4) + ' ＋ ' + F(2, 4) + ' ＝ <b>' + F(3, 4) + '</b>', chk: ['F(1,4)+F(1,2)==F(3,4)', 'F(1,2)==F(2,4)', 'F(2,6)!=F(3,4)', 'F(2,4)!=F(3,4)'] },
+    { t: 'guess', h: '自分でやってみよう', fig: row(bar(6, [BLUE]), F(1, 6) + '（15分）') + row(bar(2, [RED]), F(1, 2) + '（45分）'), q: F(1, 6) + ' ＋ ' + F(1, 2) + ' ＝ ？', o: [F(2, 3), F(2, 8), F(1, 3)], a: 0, why: F(1, 2) + ' ＝ ' + F(3, 6) + '。' + F(1, 6) + ' ＋ ' + F(3, 6) + ' ＝ ' + F(4, 6) + '、<b>約分</b>して <b>' + F(2, 3) + '</b>（60分）', chk: ['F(1,6)+F(1,2)==F(2,3)', 'F(1,2)==F(3,6)', 'F(4,6)==F(2,3)', '90*F(2,3)==60', 'F(2,8)!=F(2,3)', 'F(1,3)!=F(2,3)'] },
     { t: 'scene', h: 'ひき算も同じ', steps: [
-      { fig: fig(pizza(6, fl(BLUE, 5)), F(5, 6)) + MINUS + fig(pizza(2, [RED]), F(1, 2)), say: F(5, 6) + ' − ' + F(1, 2) + ' ＝ ？' },
-      { fig: fig(pizza(6, fl(BLUE, 5)), F(5, 6)) + MINUS + fig(pizza(6, fl(RED, 3), { cut: true }), F(3, 6)), say: F(1, 2) + ' を6つに切ると ' + F(3, 6) },
-      { fig: fig(pizza(6, fl(BLUE, 2), { pop: [0, 1] }), F(2, 6)), say: '5−3＝2 → ' + F(2, 6) },
-      { fig: fig(pizza(6, fl(BLUE, 2)), F(2, 6)) + EQ + fig(pizza(3, [BLUE], { pop: [0] }), F(1, 3)), say: '<b>約分</b>すると ' + F(1, 3) + '（同じ量！）' }
-    ], chk: ['F(1,2)==F(3,6)', 'F(5,6)-F(3,6)==F(2,6)', 'F(2,6)==F(1,3)', 'F(5,6)-F(1,2)==F(1,3)'] },
+      { fig: row(bar(6, fl(BLUE, 5)), F(5, 6) + '（75分）') + row(bar(2, [RED]), F(1, 2) + '（45分）'), say: F(5, 6) + ' − ' + F(1, 2) + ' ＝ ？' },
+      { fig: row(bar(6, fl(BLUE, 5)), F(5, 6) + '（75分）') + row(bar(6, fl(RED, 3), { cut: true }), F(3, 6) + '（45分）'), say: F(1, 2) + ' を6つに区切ると ' + F(3, 6) },
+      { fig: row(bar(6, fl(BLUE, 2), { pop: [0, 1] }), F(2, 6) + '（30分）'), say: '5−3＝2 → ' + F(2, 6) },
+      { fig: row(bar(6, fl(BLUE, 2)), F(2, 6)) + row(bar(3, [BLUE], { pop: [0] }), F(1, 3)), say: '<b>約分</b>すると ' + F(1, 3) + '（どちらも30分！）' }
+    ], chk: ['F(1,2)==F(3,6)', 'F(5,6)-F(3,6)==F(2,6)', 'F(2,6)==F(1,3)', 'F(5,6)-F(1,2)==F(1,3)', '90*F(1,3)==30', '75-45==30'] },
     { t: 'ok' }
   ] };
   L.en_be = { goal: 'be動詞（am・is・are）', v2: true, slides: [
