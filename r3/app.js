@@ -2631,7 +2631,7 @@
   screen.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, v = b.dataset.v;
-    if (act === 'dc' || act === 'ls-pick' || act === 'ls-cpick') { var tx = b.textContent.replace(/^[○×✕]\s*/, '').trim(); if (/^[\x20-\x7E’]+$/.test(tx) && /[A-Za-z]{2,}/.test(tx)) sayEn(tx); } // 英語の選択肢は、押すと読み上げる
+    if (act === 'dc' || act === 'ls-pick' || act === 'ls-cpick') { var tx = b.textContent.replace(/^[○×✕]\s*/, '').trim(); var uid0 = dr && (dr.lesson ? dr.lesson.id : ((dr.cur || dr.probs[dr.i] || {}).id)); if (uid0 && Drill.G[uid0] && Drill.G[uid0].subj === 'en' && /^[\x20-\x7E’]+$/.test(tx) && /[A-Za-z]{2,}/.test(tx)) sayEn(tx); } // 英語の単元だけ、英語の選択肢を押すと読み上げる（社会の SDGs などは読まない）
     if (act === 'gl') { glShow(v); return; }
     if (act === 'dict') { glQ = ''; goTab('dict'); return; }
     if (act !== 'nav-back' && sure === 'nav') sure = '';
