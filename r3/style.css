@@ -754,3 +754,25 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .br-facts{margin:4px 0 6px 18px;padding:0}
 .br-facts li{font-size:14px;line-height:1.6;margin:2px 0}
 .br-school a{color:#7FD3FF}
+/* 授業2.0：会話・予想・ポイント・まとめ */
+.lc-chat { display: flex; flex-direction: column; gap: 10px; }
+.lc-line { max-width: 88%; padding: 10px 12px; border: 3px solid #000; box-shadow: 3px 3px 0 #000; }
+.lc-line p { margin: 2px 0 0; font-size: 18px; line-height: 1.6; }
+.lc-line.coach { background: #004D98; align-self: flex-start; }
+.lc-line.me { background: #A50044; align-self: flex-end; }
+.lc-line.new { animation: zoom .25s steps(3) both; }
+.lc-who { font-size: 11px; color: var(--gold); letter-spacing: .1em; }
+.lc-reveal { margin-top: 12px; padding: 12px; background: #0E2A1C; border: 3px solid #2FBF71; }
+.lc-reveal b { color: #6EE7A0; font-size: 18px; }
+.lc-reveal p { margin: 6px 0 0; font-size: 17px; line-height: 1.7; }
+.lc-src { opacity: .75; margin-top: 8px !important; }
+.lc-big { text-align: center; padding: 6px 0; }
+.lc-icon { font-size: 56px; line-height: 1.2; margin-bottom: 8px; }
+.lc-key { font-size: 22px; line-height: 1.6; font-weight: bold; margin: 0; }
+.lc-key b { color: var(--gold); }
+.lc-sub { font-size: 16px; line-height: 1.7; margin: 10px 0 0; opacity: .9; }
+.lc-sum { list-style: none; padding: 0; margin: 0; }
+.lc-sum li { font-size: 18px; line-height: 1.6; padding: 10px 10px 10px 38px; margin: 0 0 8px; background: #1C2850; border: 3px solid #000; position: relative; }
+.lc-sum li::before { content: '✓'; position: absolute; left: 12px; color: #6EE7A0; font-weight: bold; }
+.lc-ok { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.lc-line p, .lc-reveal p, .lc-key, .lc-sub, .lc-sum li { font-family: "Num", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "IPAPGothic", "IPAGothic", sans-serif; }
