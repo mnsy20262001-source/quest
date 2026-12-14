@@ -2218,18 +2218,23 @@
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
     var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
-    h += '</span></div><div class="ls-card ls-' + sl.t + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h || ({ chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
+    h += '</span></div><div class="ls-card ls-' + sl.t + (def.light ? ' lv' : '') + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h || ({ scene: '見てみよう', chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
     if (sl.t === 'chat') { // コーチとの会話：1行ずつ出す
       var nL = Math.max(1, ls.rev || 1);
       h += '<div class="lc-chat">'; for (var ci2 = 0; ci2 < nL && ci2 < sl.lines.length; ci2++) { var ln = sl.lines[ci2]; h += '<div class="lc-line ' + (ln[0] === 'me' ? 'me' : 'coach') + (ci2 === nL - 1 ? ' new' : '') + '"><span class="lc-who">' + (ln[0] === 'me' ? 'きみ' : 'コーチ') + '</span><p>' + GL(ln[1]) + '</p></div>'; } h += '</div>';
       if (nL < sl.lines.length) { nextLab = 'つぎ ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'guess') { // 予想してからタップ → なっとくの説明
-      h += '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
-      sl.o.forEach(function (o, j) { var mine = ls.gp === j, R2 = ls.gp != null && j === sl.a; h += '<button class="ls-opt' + (R2 ? ' right' : mine ? ' wrong' : '') + '" data-act="ls-gpick" data-v="' + j + '"' + (ls.gp != null ? ' disabled' : '') + '>' + (R2 ? '○ ' : mine ? '× ' : '') + o + '</button>'; });
+      h += (sl.fig ? '<div class="lv-fig">' + sl.fig + '</div>' : '') + '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
+      if (!ls.ord || ls.ordI !== ls.i) { ls.ord = sl.o.map(function (_, j) { return j; }); for (var gi = ls.ord.length - 1; gi > 0; gi--) { var gj = Math.floor(Math.random() * (gi + 1)), gt = ls.ord[gi]; ls.ord[gi] = ls.ord[gj]; ls.ord[gj] = gt; } ls.ordI = ls.i; } // 正解の場所を毎回かえる
+      ls.ord.forEach(function (j) { var o = sl.o[j]; var mine = ls.gp === j, R2 = ls.gp != null && j === sl.a; h += '<button class="ls-opt' + (R2 ? ' right' : mine ? ' wrong' : '') + '" data-act="ls-gpick" data-v="' + j + '"' + (ls.gp != null ? ' disabled' : '') + '>' + (R2 ? '○ ' : mine ? '× ' : '') + o + '</button>'; });
       h += '</div>';
       if (ls.gp != null) h += '<div class="lc-reveal"><b>' + (ls.gp === sl.a ? 'するどい！' : 'じつは…') + '</b><p>' + GL(sl.why) + '</p>' + (sl.src ? '<p class="small lc-src">出典：' + esc(sl.src) + '</p>' : '') + '</div>';
       else { canNext = false; nextLab = '↑ 予想してタップ'; }
+    } else if (sl.t === 'scene') { // 図が主役：タップで図が1つずつ動く。言葉は図のすぐ下に1行だけ
+      var nS = Math.max(1, ls.rev || 1), stp = sl.steps[Math.min(nS, sl.steps.length) - 1];
+      h += '<div class="lv-fig" data-k="' + nS + '">' + stp.fig + '</div><p class="lv-say">' + GL(stp.say) + '</p>';
+      if (nS < sl.steps.length) { nextLab = 'つぎ ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'big') {
       h += '<div class="lc-big">' + (sl.icon ? '<div class="lc-icon">' + sl.icon + '</div>' : '') + '<p class="lc-key">' + GL(sl.b) + '</p>' + (sl.sub ? '<p class="lc-sub">' + GL(sl.sub) + '</p>' : '') + (sl.src ? '<p class="small lc-src">出典：' + esc(sl.src) + '</p>' : '') + '</div>';
     } else if (sl.t === 'sum') {
@@ -2276,7 +2281,7 @@
   }
   function lessonAct(act, v) {
     var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i];
-    if (act === 'ls-rev') { ls.rev = sl.t === 'chat' ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
+    if (act === 'ls-rev') { ls.rev = (sl.t === 'chat' || sl.t === 'scene') ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
     else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; beep([523]); }
     else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }
     else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }

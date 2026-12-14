@@ -776,3 +776,34 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lc-sum li::before { content: '✓'; position: absolute; left: 12px; color: #6EE7A0; font-weight: bold; }
 .lc-ok { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .lc-line p, .lc-reveal p, .lc-key, .lc-sub, .lc-sum li { font-family: "Num", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "IPAPGothic", "IPAGothic", sans-serif; }
+
+/* ===== 授業3.0：明るい戦術ボード（図が主役・1行・大きく）===== */
+.ls-card.lv { background: #f6f3ea; color: #1b1f2a; border-color: #f6f3ea; box-shadow: 0 0 0 3px #004D98, 0 6px 0 #00000055; }
+.ls-card.lv .ls-h { color: #A50044; font-size: 13px; }
+.ls-card.lv .ls-exq { background: #fff; color: #1b1f2a; border: 2px solid #1b1f2a; font-size: 20px; }
+.ls-card.lv .ls-opt { background: #fff; color: #1b1f2a; border: 2px solid #1b1f2a; font-size: 20px; min-height: 56px; }
+.ls-card.lv .ls-opt.right { background: #1e9b54; color: #fff; border-color: #1e9b54; }
+.ls-card.lv .ls-opt.wrong { background: #e9dfe2; color: #8a2a44; border-color: #c9a7b0; }
+.ls-card.lv .lc-reveal { background: #fff; border: 3px solid #1e9b54; color: #1b1f2a; }
+.ls-card.lv .lc-reveal b { color: #1e7a45; }
+.ls-card.lv .lc-sum li { background: #fff; color: #1b1f2a; border: 2px solid #1b1f2a; font-size: 18px; }
+.ls-card.lv .lc-sum li::before { color: #1e9b54; }
+.ls-card.lv .ls-b, .ls-card.lv .small { color: #1b1f2a; }
+.ls-card.lv .gl { color: #004D98; }
+.lv-fig { display: flex; justify-content: center; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+.lv-fig figure { margin: 0; text-align: center; }
+.lv-fig svg { width: 120px; height: 120px; display: block; }
+.lv-fig figcaption { font-size: 24px; font-weight: 800; margin-top: 4px; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.lv-op { font-size: 32px; font-weight: 800; align-self: center; padding-bottom: 30px; }
+.lv-say { font-size: 21px; line-height: 1.6; font-weight: 700; text-align: center; margin: 8px 0 4px; font-family: "Num", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; }
+.lv-say b { color: #A50044; }
+.lv-x { color: #c0392b; font-size: 40px; font-weight: 900; align-self: center; }
+.lv-cut { stroke-dasharray: 50; stroke-dashoffset: 50; animation: lvDraw .6s .2s ease-out forwards; }
+.lv-pop { opacity: 0; animation: lvPop .5s .6s ease-out forwards; }
+.lv-in { animation: lvIn .45s ease-out; }
+@keyframes lvDraw { to { stroke-dashoffset: 0; } }
+@keyframes lvPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes lvIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.lv-pop { transform-origin: 50px 50px; transform-box: view-box; }
+.ls-card.lv .ls-b { font-size: 19px; font-weight: 700; }
+.ls-card.lv .lc-ok .btn.sub { background: #fff; color: #1b1f2a; border: 2px solid #1b1f2a; }

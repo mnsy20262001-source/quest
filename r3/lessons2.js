@@ -12,12 +12,37 @@
     { t: 'sum', items: ['<b>ユニセフ</b> ＝ 子どもを守る', '<b>ユネスコ</b> ＝ 教育・科学・文化', '<b>SDGs</b> ＝ 2030年までの17の目標'] },
     { t: 'ok' }
   ] };
-  L.frac_add = { goal: '分数のたし算・ひき算', v2: true, slides: [
-    { t: 'chat', lines: [['coach', 'ピザで考えよう。' + F(1, 2) + '枚と' + F(1, 3) + '枚、合わせると何枚？'], ['me', '分母と分子をそれぞれたして… ' + F(2, 5) + '枚？'], ['coach', 'おしい！ でも ' + F(2, 5) + ' は ' + F(1, 2) + ' より<b>小さい</b>。たしたのに減るのはヘンだよね。']], chk: ['F(2,5)<F(1,2)'] },
-    { t: 'big', icon: '🍕', b: '切り方（<b>分母</b>）がちがうと、そのままはたせない', sub: F(1, 2) + ' は2つに切った1切れ、' + F(1, 3) + ' は3つに切った1切れ。1切れの大きさがちがうんだ。' },
-    { t: 'guess', q: F(1, 2) + ' と ' + F(1, 3) + ' を同じ切り方にするには、何等分にそろえる？', o: ['6等分', '5等分', '4等分'], a: 0, why: '2でも3でもわり切れる <b>6</b> にそろえる（これが<b>通分</b>）。' + F(1, 2) + ' ＝ ' + F(3, 6) + '、' + F(1, 3) + ' ＝ ' + F(2, 6) + '。', chk: ['6%2==0 and 6%3==0', 'F(1,2)==F(3,6)', 'F(1,3)==F(2,6)', '5%2!=0', '4%3!=0'] },
-    { t: 'ex', h: 'いっしょに', q: F(1, 2) + ' ＋ ' + F(1, 3), s: ['分母を6にそろえる：' + F(3, 6) + ' ＋ ' + F(2, 6), '分子だけたす：' + F(5, 6), '答え <b>' + F(5, 6) + '</b>枚（' + F(1, 2) + 'より大きくなった！）'], chk: ['F(1,2)+F(1,3)==F(5,6)', 'F(5,6)>F(1,2)'] },
-    { t: 'sum', items: ['① 分母をそろえる（<b>通分</b>）', '② <b>分子だけ</b>たす・ひく（分母はそのまま）', '③ <b>約分</b>できたらする'] },
+  // ピザの図（n等分、fills[i]=色）。o.cut=切れ目をアニメで引く、o.pop=色が出てくる切れの番号
+  var BLUE = '#2f6fd6', RED = '#e0457b', DOUGH = '#fff1cf', CRUST = '#d9a44e';
+  function pt(a) { var r = a * Math.PI / 180; return (50 + 44 * Math.cos(r)).toFixed(2) + ',' + (50 + 44 * Math.sin(r)).toFixed(2); }
+  function pizza(n, fills, o) {
+    o = o || {}; var h = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="' + CRUST + '"/><circle cx="50" cy="50" r="44" fill="' + DOUGH + '"/>';
+    for (var i = 0; i < n; i++) { var c = fills[i]; if (!c) continue; var a0 = -90 + 360 * i / n, a1 = a0 + 360 / n; var pth = n === 1 ? '<circle cx="50" cy="50" r="44" fill="' + c + '"' : '<path d="M50,50 L' + pt(a0) + ' A44,44 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + pt(a1) + ' Z" fill="' + c + '"'; h += pth + ((o.pop || []).indexOf(i) >= 0 ? ' class="lv-pop"' : '') + '/>'; }
+    if (n > 1) for (var j = 0; j < n; j++) h += '<line x1="50" y1="50" x2="' + pt(-90 + 360 * j / n).split(',')[0] + '" y2="' + pt(-90 + 360 * j / n).split(',')[1] + '" stroke="#5a3d12" stroke-width="2"' + (o.cut ? ' class="lv-cut"' : '') + '/>';
+    return h + '</svg>';
+  }
+  function fig(svg, cap) { return '<figure class="lv-in">' + svg + '<figcaption>' + (cap || '') + '</figcaption></figure>'; }
+  function fl(c, k) { var a = []; for (var i = 0; i < k; i++) a.push(c); return a; }
+  var PLUS = '<span class="lv-op">＋</span>', MINUS = '<span class="lv-op">−</span>', EQ = '<span class="lv-op">＝</span>';
+  L.frac_add = { goal: '分数のたし算・ひき算', light: true, v2: true, slides: [
+    { t: 'scene', h: 'ピザで考えよう', steps: [
+      { fig: fig(pizza(2, [BLUE]), F(1, 2)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: F(1, 2) + '枚 ＋ ' + F(1, 3) + '枚 ＝ ？' },
+      { fig: fig(pizza(5, fl(BLUE, 2)), F(2, 5) + '？') + '<span class="lv-x">✕</span>' + fig(pizza(2, [BLUE]), F(1, 2)), say: '上と下をたして ' + F(2, 5) + '？ … <b>' + F(1, 2) + 'より小さい！</b>' }
+    ], chk: ['F(2,5)<F(1,2)'] },
+    { t: 'scene', h: '切り方をそろえる', steps: [
+      { fig: fig(pizza(2, [BLUE]), F(1, 2)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: '1切れの<b>大きさがちがう</b>から、まだたせない' },
+      { fig: fig(pizza(6, fl(BLUE, 3), { cut: true }), F(3, 6)) + PLUS + fig(pizza(3, [RED]), F(1, 3)), say: F(1, 2) + ' を<b>6つ</b>に切ると ' + F(3, 6) },
+      { fig: fig(pizza(6, fl(BLUE, 3)), F(3, 6)) + PLUS + fig(pizza(6, fl(RED, 2), { cut: true }), F(2, 6)), say: F(1, 3) + ' を<b>6つ</b>に切ると ' + F(2, 6) },
+      { fig: fig(pizza(6, [BLUE, BLUE, BLUE, RED, RED], { pop: [3, 4] }), F(5, 6)), say: '同じ大きさだから、<b>数えるだけ</b>：3＋2＝5 → ' + F(5, 6) + '枚' }
+    ], chk: ['F(1,2)==F(3,6)', 'F(1,3)==F(2,6)', 'F(3,6)+F(2,6)==F(5,6)', 'F(1,2)+F(1,3)==F(5,6)'] },
+    { t: 'sum', h: 'やり方は3つだけ', items: ['① 分母をそろえる（<b>通分</b>）', '② <b>分子だけ</b>たす・ひく', '③ <b>約分</b>できたらする'] },
+    { t: 'guess', h: '自分でやってみよう', fig: fig(pizza(4, [BLUE]), F(1, 4)) + PLUS + fig(pizza(2, [RED]), F(1, 2)), q: F(1, 4) + ' ＋ ' + F(1, 2) + ' ＝ ？', o: [F(3, 4), F(2, 6), F(2, 4)], a: 0, why: F(1, 2) + ' を4つに切ると ' + F(2, 4) + '。' + F(1, 4) + ' ＋ ' + F(2, 4) + ' ＝ <b>' + F(3, 4) + '</b>', chk: ['F(1,4)+F(1,2)==F(3,4)', 'F(1,2)==F(2,4)', 'F(2,6)!=F(3,4)', 'F(2,4)!=F(3,4)'] },
+    { t: 'scene', h: 'ひき算も同じ', steps: [
+      { fig: fig(pizza(6, fl(BLUE, 5)), F(5, 6)) + MINUS + fig(pizza(2, [RED]), F(1, 2)), say: F(5, 6) + ' − ' + F(1, 2) + ' ＝ ？' },
+      { fig: fig(pizza(6, fl(BLUE, 5)), F(5, 6)) + MINUS + fig(pizza(6, fl(RED, 3), { cut: true }), F(3, 6)), say: F(1, 2) + ' を6つに切ると ' + F(3, 6) },
+      { fig: fig(pizza(6, fl(BLUE, 2), { pop: [0, 1] }), F(2, 6)), say: '5−3＝2 → ' + F(2, 6) },
+      { fig: fig(pizza(6, fl(BLUE, 2)), F(2, 6)) + EQ + fig(pizza(3, [BLUE], { pop: [0] }), F(1, 3)), say: '<b>約分</b>すると ' + F(1, 3) + '（同じ量！）' }
+    ], chk: ['F(1,2)==F(3,6)', 'F(5,6)-F(3,6)==F(2,6)', 'F(2,6)==F(1,3)', 'F(5,6)-F(1,2)==F(1,3)'] },
     { t: 'ok' }
   ] };
   L.en_be = { goal: 'be動詞（am・is・are）', v2: true, slides: [
