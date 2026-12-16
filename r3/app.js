@@ -1552,6 +1552,7 @@
   function startDrill(ids, task, ext) {
     dr = { ids: ids, probs: Drill.set(ids, DR_N), i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'q', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, ext: !!ext };
     if (ids.length === 1 && !task && !ext && (!lessonSeen(ids[0]) || reteach(ids[0]))) { var again = lessonSeen(ids[0]); openLesson(ids[0], true); if (again && dr.lesson) dr.lesson.again = true; }
+    else if (ids.length === 1 && !ext && factUnit(ids[0]) && !(Lessons.L[ids[0]] || {}).all && nextChunk(ids[0])) openLesson(ids[0], true, true); // 前回のつづき：新しい内容を教えてから練習
     goTab('drillplay');
   }
   // ===== r3：算数の「試合」 =====
@@ -2213,7 +2214,44 @@
 
   // ===== 授業（MTG）=====
   function lessonSeen(id) { return !!(S.lessons && S.lessons[id]); }
-  function openLesson(id, auto) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; if (auto) dr.lesson.pc = prepCheck(id); return true; }
+  function openLesson(id, auto, newOnly) { if (!window.Lessons || !Lessons.has(id)) return false; dr.lesson = { id: id, i: 0, rev: 0, pick: [], ok: false, card: 0, flip: false, auto: !!auto }; dr.lesson.sl = buildSlides(id, newOnly); dr.lesson.newOnly = !!newOnly; if (auto && !newOnly) dr.lesson.pc = prepCheck(id); return true; }
+  // ===== 覚える単元：授業で「教えた分だけ」練習に出す（1回に6つずつ新しく教える）=====
+  var LEARN_SKIP = { jp_read: 1, jp_read2: 1, jp_long: 1, en_listen: 1 }, CHUNK = 6;
+  function factUnit(id) { var G0 = Drill.G[id]; return !!(G0 && G0.type === 'choice' && G0.items && G0.items.length && Array.isArray(G0.items[0]) && !LEARN_SKIP[id]); }
+  function taughtN(id) { return (S.taught && S.taught[id]) || 0; }
+  function nextChunk(id) { var len = Drill.G[id].items.length, t = taughtN(id); if (t >= len) return null; var to = len - t <= CHUNK + 2 ? len : t + CHUNK; return [t, to]; }
+  function lsSlides(ls) { return ls.sl || Lessons.L[ls.id].slides; }
+  function buildSlides(id, newOnly) {
+    var base = Lessons.L[id].slides; if (!factUnit(id) || Lessons.L[id].all) return null;
+    var ch = nextChunk(id), lr;
+    if (ch) lr = { t: 'learn', from: ch[0], to: ch[1], h: (ch[0] ? '今日の新しい' : 'まず覚えよう：') + (ch[1] - ch[0]) + 'こ' };
+    else { var len = Drill.G[id].items.length, st = Math.floor(Math.random() * len); lr = { t: 'learn', from: st, to: st + Math.min(CHUNK, len), wrap: true, h: 'もう一度かくにん' }; }
+    if (newOnly) return [lr, { t: 'ok', b: '覚えた？ このあと練習で、今の内容から出るよ。' }];
+    var out = base.slice(), at = out.map(function (x) { return x.t; }).indexOf('cards');
+    if (at < 0) at = out.length && out[out.length - 1].t === 'ok' ? out.length - 1 : out.length;
+    out.splice(at, 0, lr); return out;
+  }
+  function factOf(id, it) {
+    if (it.length >= 4 && Array.isArray(it[2])) return { q: it[0], a: it[1], e: it[3] };
+    if (it.length === 3 && /^[a-z]{2,4}$/.test(String(it[2]))) return { q: '<span class="en">' + it[0] + '</span>', a: it[1] };
+    if (it.length === 3) return { q: it[0], a: it[1], e: it[2] };
+    return { q: it[0], a: it[1] };
+  }
+  function learnHTML(ls, sl) {
+    var its = Drill.G[ls.id].items, idx = []; for (var k = sl.from; k < sl.to; k++) idx.push(k % its.length);
+    var nS = Math.max(1, ls.rev || 1), h = '<div class="lf-list">';
+    idx.slice(0, nS).forEach(function (k, j) { var f = factOf(ls.id, its[k]); h += '<div class="lf' + (j === nS - 1 ? ' lv-in' : '') + '"><p class="lf-q">' + f.q + '</p><p class="lf-a">→ ' + f.a + '</p>' + (f.e ? '<p class="lf-e">' + GL(f.e) + '</p>' : '') + '</div>'; });
+    h += '</div>';
+    if (nS >= idx.length && !sl.wrap) { S.taught = S.taught || {}; if (taughtN(ls.id) < sl.to) { S.taught[ls.id] = sl.to; save(); } }
+    return { h: h, more: nS < idx.length, n: nS, total: idx.length };
+  }
+  // 練習の問題は、教えた分から（テスト・しんだん・まだ授業をしていない単元は制限なし）
+  Drill.allow = function (id, p) {
+    if (window.__noLimit || !factUnit(id)) return true; var n = taughtN(id), its = Drill.G[id].items; if (!n || n >= its.length) return true;
+    var q = String(p.q), a = String(p.a), hitT = false, hitU = false;
+    for (var i = 0; i < its.length; i++) { var it = its[i], m = (q.indexOf(it[0]) >= 0 && a === String(it[1])) || (q.indexOf(it[1]) >= 0 && a === String(it[0])); if (m) { if (i < n) hitT = true; else hitU = true; } }
+    return hitT || !hitU;
+  };
   // ===== 準備チェック：はじめての単元の前に、土台の単元から1問ずつ。つまずいたら、そこまで戻る =====
   // （坪田信貴氏が取材で語る「つまずいた所まで思い切って戻る」を、アプリのルールとして使う。理解度60未満か未測定の土台だけ出す）
   function prepOpts(p, rnd) {
@@ -2265,10 +2303,10 @@
   }
   function lessonHTML() {
     if (dr.lesson.pc && !dr.lesson.pc.gone) return prepHTML(dr.lesson);
-    var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i], n = def.slides.length, last = ls.i === n - 1;
-    var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
+    var ls = dr.lesson, def = Lessons.L[ls.id], SL = lsSlides(ls), sl = SL[ls.i], n = SL.length, last = ls.i === n - 1;
+    var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.newOnly ? '前回のつづき。新しい内容を覚えてから練習しよう！' : ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
-    h += '</span></div><div class="ls-card ls-' + sl.t + (def.light ? ' lv' : '') + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h || ({ scene: '見てみよう', chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
+    h += '</span></div><div class="ls-card ls-' + sl.t + (def.light ? ' lv' : '') + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h || ({ learn: '覚えよう', scene: '見てみよう', chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
     if (sl.t === 'chat') { // コーチとの会話：1行ずつ出す
       var nL = Math.max(1, ls.rev || 1);
@@ -2281,6 +2319,9 @@
       h += '</div>';
       if (ls.gp != null) h += '<div class="lc-reveal"><b>' + (ls.gp === sl.a ? 'するどい！' : 'じつは…') + '</b><p>' + GL(sl.why) + '</p>' + (sl.src ? '<p class="small lc-src">出典：' + esc(sl.src) + '</p>' : '') + '</div>';
       else { canNext = false; nextLab = '↑ 予想してタップ'; }
+    } else if (sl.t === 'learn') { // 覚える：1つずつタップで出す（問い → 答え → ひとこと）
+      var lh = learnHTML(ls, sl); h += '<p class="small" style="text-align:center">' + lh.n + ' / ' + lh.total + '</p>' + lh.h;
+      if (lh.more) { nextLab = 'つぎ ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'scene') { // 図が主役：タップで図が1つずつ動く。言葉は図のすぐ下に1行だけ
       var nS = Math.max(1, ls.rev || 1), stp = sl.steps[Math.min(nS, sl.steps.length) - 1];
       h += '<div class="lv-fig" data-k="' + nS + '">' + stp.fig + '</div><p class="lv-say">' + GL(stp.say) + '</p>';
@@ -2330,7 +2371,7 @@
     return h;
   }
   function lessonAct(act, v) {
-    var ls = dr.lesson, def = Lessons.L[ls.id], sl = def.slides[ls.i];
+    var ls = dr.lesson, def = Lessons.L[ls.id], SL = lsSlides(ls), sl = SL[ls.i];
     if (act === 'ls-pc' || act === 'ls-pcnext' || act === 'ls-pcgo' || act === 'ls-pcback') {
       var pc = ls.pc;
       if (act === 'ls-pc' && pc.pick === null) { var q0 = pc.qs[pc.i]; pc.pick = Number(v); var okp = pc.pick === q0.a; pc.res[pc.i] = okp; if (window.Brain) Brain.record(S, q0.u, okp, { date: todayStr(), kind: 'd' }); save(); beep(okp ? [784, 1047] : [523, 494]); }
@@ -2339,7 +2380,7 @@
       else if (act === 'ls-pcback') { dr.lesson = null; var back = v; if ((Drill.G[back].subj || 'math') === 'math') { dr = null; startMatch(back); } else startDrill([back]); screen.scrollTop = 0; return; }
       render(); screen.scrollTop = 0; return;
     }
-    if (act === 'ls-rev') { ls.rev = (sl.t === 'chat' || sl.t === 'scene') ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
+    if (act === 'ls-rev') { ls.rev = (sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
     else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; beep([523]); }
     else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }
     else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }
@@ -2348,10 +2389,10 @@
     else if (act === 'ls-more') { ls.more = true; ls.card = 0; ls.flip = false; ls.cards = null; beep([660]); }
     else if (act === 'ls-cpick') { var cd0 = ls.cards[ls.card]; if (ls.flip) return; ls.cpick = cd0.choices[Number(v)]; ls.flip = true; if (ls.cpick === cd0.a) beep([784, 1047]); else beep([523, 494]); }
     else if (act === 'ls-card') { ls.card++; ls.flip = false; ls.cpick = null; }
-    else if (act === 'ls-end') { S.lessons = S.lessons || {}; if (ls.i === def.slides.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; if (ls.i === def.slides.length - 1 && dr.mode === 'match' && !dr.league && dr.phase === 'pre') matchBegin(0); }
+    else if (act === 'ls-end') { if (def.all && factUnit(ls.id) && ls.i === SL.length - 1) { S.taught = S.taught || {}; S.taught[ls.id] = Drill.G[ls.id].items.length; } if (dr.ids && dr.ids.length === 1 && dr.ids[0] === ls.id && factUnit(ls.id) && !dr.mode && dr.i === 0) dr.probs = Drill.set(dr.ids, DR_N); /* 教えた内容から5問を作り直す */ S.lessons = S.lessons || {}; if (ls.i === SL.length - 1 || S.lessons[ls.id]) S.lessons[ls.id] = todayStr(); else S.lessons[ls.id] = S.lessons[ls.id] || ''; save(); dr.lesson = null; if (ls.i === SL.length - 1 && dr.mode === 'match' && !dr.league && dr.phase === 'pre') matchBegin(0); }
     render(); screen.scrollTop = 0;
   }
-  window.__lesson = function () { return dr && dr.lesson ? { id: dr.lesson.id, i: dr.lesson.i, n: Lessons.L[dr.lesson.id].slides.length, t: Lessons.L[dr.lesson.id].slides[dr.lesson.i].t } : null; }; // 確認用
+  window.__lesson = function () { return dr && dr.lesson ? { id: dr.lesson.id, i: dr.lesson.i, n: lsSlides(dr.lesson).length, t: lsSlides(dr.lesson)[dr.lesson.i].t, r: dr.lesson.rev } : null; }; // 確認用
 
   // まちがえたら「いっしょにとく」：とき方を1行ずつ出し、計算の行は答えの数を自分で入れる
   function blankOf(st) {
@@ -2454,13 +2495,17 @@
   function jtDue() { return window.Drill ? Object.keys(JT).filter(function (k) { return !jtThisMonth(k); }) : []; }
   function startTest(subj) {
     var ids = jtIds(subj), probs = [], seen = {};
+    window.__noLimit = true;
     ids.forEach(function (id) { var p; for (var i = 0; i < 30; i++) { p = Drill.make(id); if (!seen[p.q]) break; } seen[p.q] = 1; probs.push(p); });
+    window.__noLimit = false;
     dr = { mode: 'test', subj: subj, ids: ids, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], ans: [], phase: 'q', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, t0: Date.now(), end: Date.now() + JT[subj] * 60000 };
     goTab('drillplay');
   }
   function startDiag(subj) { // 学力しんだん：まだはかっていない単元を、学年の低い順に1問ずつ（時間制限なし）
     var ids = Brain.diagIds(S, subj, todayStr(), 10), probs = [], seen = {};
+    window.__noLimit = true;
     ids.forEach(function (id) { var p; for (var i = 0; i < 30; i++) { p = Drill.make(id); if (!seen[p.q]) break; } seen[p.q] = 1; probs.push(p); });
+    window.__noLimit = false;
     dr = { mode: 'test', diag: true, subj: subj, ids: ids, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], ans: [], phase: 'q', steps: 0, hint: false, msg: '', task: null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, t0: Date.now(), end: Date.now() + 864e5 };
     goTab('drillplay');
   }

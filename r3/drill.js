@@ -380,9 +380,10 @@
     if (sa >= 0.5 && sa - sw >= 0.25) return true; // 言いかえで答えがわかる
     return parts.some(function (x) { return h.indexOf(x) >= 0 && stripT(p.q).indexOf(x) < 0 && !(p.choices || []).some(function (c) { return c !== a && c.indexOf(x) >= 0; }); });
   }
+  function D_allow() { return !!(window.Drill && window.Drill.allow); }
   function make(id) { // 1問つくる（条件に合わないときは作り直す）
-    for (var i = 0; i < 200; i++) {
-      var p = G[id].gen(); if (!p) continue;
+    for (var i = 0; i < (D_allow() ? 3000 : 200); i++) {
+      var p = G[id].gen(); if (!p) continue; if (D_allow() && !window.Drill.allow(id, p)) continue; // 授業で教えた分だけ出す
       p.id = id; p.type = p.type || G[id].type; p.hint = p.hint || hint(p); if (p.type === 'choice' && !p.hintQ) p.hintQ = choiceHint(p); return p;
     }
     throw new Error('make failed ' + id);
