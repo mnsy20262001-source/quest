@@ -820,3 +820,7 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lf-a { margin: 2px 0; font-size: 21px; font-weight: 800; color: #A50044; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
 .ls-card:not(.lv) .lf-a { color: var(--gold); }
 .lf-e { margin: 0; font-size: 14px; line-height: 1.5; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.lv-fig .lv-row svg.lv-grid { width: 100%; height: auto; max-height: 170px; }
+.lv-grid .lv-pop { transform-box: fill-box; transform-origin: center; }
+.lv-grid .lv-cut[style] { animation: lvDraw2 .8s .2s ease-out forwards; }
+@keyframes lvDraw2 { to { stroke-dashoffset: 0; } }

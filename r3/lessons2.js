@@ -60,6 +60,95 @@
     ], chk: ['F(1,2)==F(3,6)', 'F(5,6)-F(3,6)==F(2,6)', 'F(2,6)==F(1,3)', 'F(5,6)-F(1,2)==F(1,3)', '90*F(1,3)==30', '75-45==30'] },
     { t: 'ok' }
   ] };
+  // ===== 算数：図が主役の授業（Mayer・IES の原則：図と1行のことば、お手本→自分で1問）=====
+  var GOLD = '#e8b400', GRN = '#1e9b54', INK = '#1b1f2a', PAPER = '#fff';
+  function grid(cols, rows, color, o) { // 面積図：color(c, r) が色（なければ白）
+    o = o || {}; var W = 240, H = 120, cw = W / cols, rh = H / rows, h = '<svg viewBox="-4 -4 ' + (W + 8) + ' ' + (H + 8) + '" class="lv-grid">';
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var col = color(c, r); h += '<rect x="' + (c * cw).toFixed(1) + '" y="' + (r * rh).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + rh.toFixed(1) + '" fill="' + (col || PAPER) + '" stroke="' + INK + '" stroke-width="2"' + (o.pop && col === o.pop ? ' class="lv-pop"' : '') + '/>'; }
+    return h + '</svg>';
+  }
+  function balls(n, k, col) { // ボールの図：n こ中 k こに色
+    var per = 10, h = '<svg viewBox="0 0 250 ' + (Math.ceil(n / per) * 25 + 2) + '" class="lv-grid">';
+    for (var i = 0; i < n; i++) { var x = 13 + (i % per) * 24.5, y = 13 + Math.floor(i / per) * 25; h += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (i < k ? col : PAPER) + '" stroke="' + INK + '" stroke-width="2"' + (i < k ? ' class="lv-pop"' : '') + '/>'; }
+    return h + '</svg>';
+  }
+  function nline(from, to, a, b) { // 数直線：a から b へ矢印
+    var W = 300, pad = 16, st = (W - pad * 2) / (to - from), X = function (v) { return (pad + (v - from) * st).toFixed(1); }, h = '<svg viewBox="0 0 300 70" class="lv-grid"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="' + RED + '"/></marker></defs>';
+    h += '<line x1="' + pad + '" y1="44" x2="' + (W - pad) + '" y2="44" stroke="' + INK + '" stroke-width="2"/>';
+    for (var v = from; v <= to; v++) h += '<line x1="' + X(v) + '" y1="38" x2="' + X(v) + '" y2="50" stroke="' + INK + '" stroke-width="' + (v === 0 ? 3 : 1.5) + '"/><text x="' + X(v) + '" y="66" text-anchor="middle" font-size="13" font-weight="' + (v === a || v === b ? 800 : 400) + '" fill="' + (v === b ? RED : INK) + '">' + (v < 0 ? '−' + (-v) : v) + '</text>';
+    if (a != null) h += '<circle cx="' + X(a) + '" cy="44" r="6" fill="' + BLUE + '"/>';
+    if (b != null) h += '<path d="M' + X(a) + ',30 Q' + ((Number(X(a)) + Number(X(b))) / 2).toFixed(1) + ',4 ' + X(b) + ',30" fill="none" stroke="' + RED + '" stroke-width="3" marker-end="url(#ah)" class="lv-cut" style="stroke-dasharray:400;stroke-dashoffset:400"/>';
+    return h + '</svg>';
+  }
+  function road(segs, lab, total) { // 道のり：1時間ごとの区切り
+    var W = 280, h = '<svg viewBox="0 0 300 64" class="lv-grid"><rect x="10" y="20" width="' + W + '" height="18" rx="9" fill="#d8d2c2"/>';
+    for (var i = 0; i < segs; i++) { var x = 10 + W * i / segs; h += '<rect x="' + (x + 2).toFixed(1) + '" y="22" width="' + (W / segs - 4).toFixed(1) + '" height="14" rx="7" fill="' + BLUE + '" class="lv-pop" style="animation-delay:' + (0.3 + i * 0.35) + 's"/><text x="' + (x + W / segs / 2).toFixed(1) + '" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="' + INK + '">' + lab + '</text>'; }
+    return h + '<text x="150" y="58" text-anchor="middle" font-size="13" font-weight="800" fill="' + RED + '">' + (total || '') + '</text></svg>';
+  }
+  function box(svg, cap) { return '<figure class="lv-in lv-row">' + svg + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>'; }
+
+  L.frac_mul = { goal: '分数 × 分数', light: true, slides: [
+    { t: 'scene', h: '面積図で見よう', steps: [
+      { fig: box(grid(3, 2, function () { return null; }), '板チョコ1枚（3列×2だん＝6マス）'), say: '1 を<b>3列×2だん</b>に分けておく' },
+      { fig: box(grid(3, 2, function (c) { return c < 2 ? BLUE : null; }), F(2, 3)), say: 'たて3列のうち2列 → ' + F(2, 3) },
+      { fig: box(grid(3, 2, function (c, r) { return c < 2 && r < 1 ? RED : c < 2 ? BLUE : null; }, { pop: RED }), F(2, 3) + ' の ' + F(1, 2)), say: 'その<b>半分</b>（上の1だん）→ 6マス中<b>2マス</b>' },
+      { fig: box(grid(3, 2, function (c, r) { return c < 2 && r < 1 ? RED : null; }), F(2, 6) + ' ＝ ' + F(1, 3)), say: '分子 2×1＝<b>2</b>、分母 3×2＝<b>6</b> → ' + F(2, 6) + ' ＝ ' + F(1, 3) }
+    ], chk: ['F(2,3)*F(1,2)==F(2,6)', 'F(2,6)==F(1,3)', '2*1==2', '3*2==6'] },
+    { t: 'sum', h: 'きまりは1つだけ', items: ['<b>分子×分子</b>、<b>分母×分母</b>', '通分は<b>いらない</b>（たし算とちがう）', 'かける前に<b>約分</b>すると楽'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(grid(4, 2, function (c, r) { return c < 3 && r < 1 ? RED : c < 3 ? BLUE : null; })), q: F(3, 4) + ' × ' + F(1, 2) + ' ＝ ？', o: [F(3, 8), F(4, 6), F(3, 6)], a: 0, why: '分子 3×1＝3、分母 4×2＝8 → <b>' + F(3, 8) + '</b>（図の赤も8マス中3マス）', chk: ['F(3,4)*F(1,2)==F(3,8)', 'F(4,6)!=F(3,8)', 'F(3,6)!=F(3,8)'] },
+    { t: 'ok' }
+  ] };
+  L.frac_div = { goal: '分数 ÷ 分数', light: true, slides: [
+    { t: 'scene', h: '何こ入るか数えよう', steps: [
+      { fig: box(bar(8, fl(BLUE, 6)), F(3, 4) + ' L のスポドリ'), say: F(3, 4) + ' L を、' + F(1, 8) + ' L ずつコップに分ける' },
+      { fig: box(bar(8, fl(BLUE, 6), { cut: true }), F(3, 4) + ' ＝ ' + F(6, 8)), say: F(1, 8) + ' で区切ると、' + F(6, 8) },
+      { fig: box(bar(8, [BLUE, RED, BLUE, RED, BLUE, RED], { pop: [1, 3, 5] }), F(1, 8) + ' が <b>6こ</b>'), say: F(3, 4) + ' ÷ ' + F(1, 8) + ' ＝ <b>6</b>（6人分）' },
+      { fig: box(bar(8, fl(BLUE, 6)), F(3, 4) + ' × ' + F(8, 1) + ' ＝ 6'), say: 'わる数を<b>ひっくり返してかける</b>と、同じ <b>6</b>！' }
+    ], chk: ['F(3,4)==F(6,8)', 'F(3,4)/F(1,8)==6', 'F(3,4)*8==6'] },
+    { t: 'sum', h: 'きまり', items: ['÷ の<b>うしろ</b>をひっくり返す（逆数）', '× にして計算', '約分できたらする'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(bar(6, fl(BLUE, 4)), F(2, 3) + ' ＝ ' + F(4, 6)), q: F(2, 3) + ' ÷ ' + F(1, 6) + ' ＝ ？', o: ['4', F(1, 9), F(2, 18)], a: 0, why: F(2, 3) + ' × ' + F(6, 1) + ' ＝ ' + F(12, 3) + ' ＝ <b>4</b>（図でも ' + F(1, 6) + ' が4こ）', chk: ['F(2,3)/F(1,6)==4', 'F(2,3)*6==F(12,3)', 'F(1,9)!=4', 'F(2,18)!=4'] },
+    { t: 'ok' }
+  ] };
+  L.percent = { goal: '割合・百分率（％）', light: true, slides: [
+    { t: 'scene', h: 'シュート成功率', steps: [
+      { fig: box(balls(20, 15, GRN), '20本中 15本 成功'), say: '全体（<b>もとにする量</b>）＝20本、成功（<b>くらべる量</b>）＝15本' },
+      { fig: box(balls(20, 15, GRN), '15 ÷ 20 ＝ 0.75'), say: '割合 ＝ くらべる量 <b>÷</b> もとにする量 ＝ 0.75' },
+      { fig: box(balls(20, 15, GRN), '0.75 ＝ <b>75%</b>'), say: '100倍すると % → <b>75%</b>（100本なら75本入るペース）' }
+    ], chk: ["F(15,20)==F('0.75')", "F('0.75')*100==75"] },
+    { t: 'scene', h: '30%オフのスパイク', steps: [
+      { fig: box(bar(10, []), '8000円'), say: '8000円の 30%オフ。まず10こに区切る（1こ＝10%＝800円）' },
+      { fig: box(bar(10, fl(RED, 3), { pop: [0, 1, 2] }), '30% ＝ 800×3 ＝ 2400円'), say: '安くなる分：8000 × 0.3 ＝ <b>2400円</b>' },
+      { fig: box(bar(10, [null, null, null, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]), 'のこり70% ＝ 5600円'), say: '8000 − 2400 ＝ <b>5600円</b>' }
+    ], chk: ['8000/10==800', "8000*F('0.3')==2400", '800*3==2400', '8000-2400==5600', "8000*F('0.7')==5600"] },
+    { t: 'sum', h: 'これだけ', items: ['割合 ＝ <b>くらべる量 ÷ もとにする量</b>', '% は割合の<b>100倍</b>（0.3 ＝ 30%）', '計算に使うときは % を<b>100でわってから</b>'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(bar(4, [RED]), '600円を4つに区切ると'), q: '600円の 25% は？', o: ['150円', '24円', '450円'], a: 0, why: '25% ＝ 0.25。600 × 0.25 ＝ <b>150円</b>（図の1こ分）', chk: ["600*F('0.25')==150", '600/4==150', '600-150==450'] },
+    { t: 'ok' }
+  ] };
+  L.speed = { goal: '速さ', light: true, slides: [
+    { t: 'scene', h: '速さってなに？', steps: [
+      { fig: box(road(1, '40km'), '1時間'), say: '<b>時速40km</b> ＝ <b>1時間</b>に40km進む速さ' },
+      { fig: box(road(3, '40km', '40 × 3 ＝ 120km'), '3時間'), say: '3時間なら 40km が<b>3つ分</b> → 道のり ＝ 速さ <b>×</b> 時間' },
+      { fig: box(road(3, '4km', '12km の中に 4km が3つ'), '時速4km で 12km'), say: '何時間？ → 12 の中に 4 がいくつ → 12 <b>÷</b> 4 ＝ 3時間' }
+    ], chk: ['40*3==120', '12/4==3'] },
+    { t: 'sum', h: '3つの式', items: ['道のり ＝ 速さ <b>×</b> 時間', '時間 ＝ 道のり <b>÷</b> 速さ', '速さ ＝ 道のり <b>÷</b> 時間', '単位（時速・分速、km・m）は先にそろえる'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(road(5, '80m', '？m'), '5分'), q: '分速80m で 5分 走ると、何m？', o: ['400m', '16m', '85m'], a: 0, why: '80m が5つ分。80 × 5 ＝ <b>400m</b>', chk: ['80*5==400', '80/5==16', '80+5==85'] },
+    { t: 'ok' }
+  ] };
+  L.seifu_add = { goal: '正負の数のたし算・ひき算', light: true, slides: [
+    { t: 'scene', h: '数直線で動こう', steps: [
+      { fig: box(nline(-5, 5, -3, null), '−3 からスタート'), say: '気温 −3℃（0より3小さい）' },
+      { fig: box(nline(-5, 5, -3, 2), '(−3) ＋ (＋5) ＝ ＋2'), say: '＋5 は<b>右へ5</b> → <b>＋2</b>' },
+      { fig: box(nline(-5, 5, 1, -3), '(＋1) ＋ (−4) ＝ −3'), say: '−4 は<b>左へ4</b> → <b>−3</b>' }
+    ], chk: ['-3+5==2', '1+(-4)==-3'] },
+    { t: 'scene', h: 'ひき算は「向きを反対に」', steps: [
+      { fig: box(nline(-1, 7, 2, null), '(＋2) − (−4)'), say: 'ひき算は、ひく数の<b>符号を変えて</b>たし算にする' },
+      { fig: box(nline(-1, 7, 2, 6), '(＋2) ＋ (＋4) ＝ ＋6'), say: '−(−4) → ＋(＋4)。右へ4 → <b>＋6</b>' }
+    ], chk: ['2-(-4)==2+4', '2+4==6'] },
+    { t: 'sum', h: 'これだけ', items: ['＋ をたす → <b>右へ</b>', '− をたす → <b>左へ</b>', 'ひき算は<b>符号を変えて</b>たし算に'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(nline(-7, 3, -6, null), '−6 からスタート'), q: '(−6) ＋ (＋2) ＝ ？', o: ['−4', '−8', '＋4'], a: 0, why: '−6 から<b>右へ2</b> → <b>−4</b>', chk: ['-6+2==-4', '-6-2==-8'] },
+    { t: 'ok' }
+  ] };
+
   L.en_be = { goal: 'be動詞（am・is・are）', v2: true, slides: [
     { t: 'chat', lines: [['coach', '英語の「〜です」は <b>am・is・are</b> の3兄弟。'], ['me', 'どうやって使い分けるの？'], ['coach', '<b>だれが（主語）</b>で決まる。3問、予想してみよう！']] },
     { t: 'guess', q: '<span class="en">I ( ) Ken.</span>（ぼくはケンです）', o: ['am', 'is', 'are'], a: 0, why: '<b>I</b> のときだけ <b>am</b>。<span class="en">I am Ken.</span>' },
