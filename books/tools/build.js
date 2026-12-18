@@ -14,7 +14,7 @@ const readTsv = f => fs.readFileSync(path.join(SRC, f), 'utf8').split('\n')
 const yomi = readTsv('yomi.tsv');
 const fix = yomi.filter(([s]) => s.length > 1).sort((a, b) => b[0].length - a[0].length); // 言葉ごとの手直し
 const fix1 = Object.fromEntries(yomi.filter(([s]) => s.length === 1)); // 1字の語の手直し
-const jiten = readTsv('jiten.tsv').map(([w, r, m]) => ({ w, r: r || '', m })).sort((a, b) => b.w.length - a.w.length);
+const jiten = readTsv('jiten.tsv').map(([w, r, m, d]) => ({ w, r: r || '', m, d: d || '' })).sort((a, b) => b.w.length - a.w.length);
 const imi = readTsv('imi.tsv');
 
 const KANJI = /[\u4e00-\u9fff々〆]/;
@@ -23,7 +23,7 @@ const hira = s => s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charC
 
 // 「思い出す / おもいだす」→ 思<おも>い出<だ>す のように、かなの部分をそろえて漢字にだけルビを付ける
 function ruby(surface, reading) {
-  if (!KANJI.test(surface)) return esc(surface);
+  if (!KANJI.test(surface) || reading === '-') return esc(surface);
   const parts = surface.match(/[\u4e00-\u9fff々〆]+|[^\u4e00-\u9fff々〆]+/g);
   const re = new RegExp('^' + parts.map(p => KANJI.test(p) ? '(.+?)' : '(' + hira(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')').join('') + '$');
   const m = hira(reading).match(re);
@@ -101,7 +101,7 @@ kuromoji.builder({ dicPath: path.join(__dirname, 'node_modules/kuromoji/dict') }
   const allWords = new Set(chapters.flatMap(c => c.words));
   for (const j of jiten) if (!allWords.has(j.w)) problems.push('本文に無い言葉: ' + j.w);
 
-  const dict = Object.fromEntries(jiten.map(j => [j.w, { r: j.r, m: furi(j.m, noWords) }]));
+  const dict = Object.fromEntries(jiten.map(j => [j.w, { h: furi(j.d || j.w, noWords), m: furi(j.m, noWords) }]));
   const book = { id: 'papagorilla', title: 'パパゴリラと朔空の大冒険', chapters, dict };
   fs.writeFileSync(path.join(dir, 'papagorilla.js'), 'window.BOOKS=(window.BOOKS||[]).concat([' + JSON.stringify(book) + ']);\n');
   console.log(chapters.length + '章 / ことば ' + allWords.size + ' / 説明 ' + imiUsed.size);
