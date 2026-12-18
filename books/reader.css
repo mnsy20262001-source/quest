@@ -113,3 +113,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-radius: 50%; background: #EDBB00; color: #1B1035; font: bold .7em/1.3em "Hiragino Sans", sans-serif; vertical-align: middle; text-indent: 0; }
 .tate .xb { margin: .3em 0; }
 .sheet .kotoba rt { font-size: .45em; color: #EDBB00; }
+/* 図書室（本の一覧） */
+.cover { background: linear-gradient(160deg, color-mix(in srgb, var(--cv, #5c3a1a) 100%, #fff 12%), color-mix(in srgb, var(--cv, #5c3a1a) 60%, #000)); }
+.puzzle.few { grid-template-columns: repeat(5, 46px); top: 50%; }
+.tolib { background: none; border: 0; color: #EDBB00; font: inherit; font-size: 18px; padding: 4px 0 6px; letter-spacing: 1px; cursor: pointer; }
+.books { display: grid; gap: 14px; }
+.spine { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; text-align: left; border: 0; border-radius: 6px 12px 12px 6px; padding: 16px 16px 14px 24px;
+  background: linear-gradient(160deg, var(--cv, #5c3a1a), color-mix(in srgb, var(--cv, #5c3a1a) 55%, #000)); box-shadow: inset 8px 0 0 rgba(0,0,0,.35), 0 6px 0 #0d0820; color: #fff4cf; font: inherit; cursor: pointer; }
+.spine .sl { grid-column: 1 / -1; color: #f6d77a; font-size: 12px; letter-spacing: 3px; }
+.spine .st { font-size: 20px; line-height: 1.35; text-shadow: 0 2px 0 #000; }
+.spine .sp { align-self: end; font-size: 12px; color: #f6d77a; white-space: nowrap; }
+.spine .sm { grid-column: 1 / -1; font-size: 11px; color: #e4d6b0; opacity: .85; }
+.spine rt { font-size: .5em; }
