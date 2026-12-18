@@ -1,52 +1,80 @@
 // 相棒の本だな：本を読む画面（記録はこのスマホの中だけに保存）
 (function () {
   const KEY = 'quest-books';
-  const PIECES = ['#222222', '#1d3a8a', '#f08a24', '#b7282e', '#f3e3b5', '#9acd32', '#c98a3c', '#7fd3f0', '#EDBB00'];
-  const book = window.BOOKS[0];
+  const BOOKS = window.BOOKS || [];
   const app = document.getElementById('app');
   let S = {};
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-  S.mode = S.mode || 'tate'; if (S.ruby === undefined) S.ruby = true; S.size = S.size || 19; S.read = S.read || []; S.pos = S.pos || { ch: 0, r: 0 }; S.marks = S.marks || [];
+  S.mode = S.mode || 'tate'; if (S.ruby === undefined) S.ruby = true; S.size = S.size || 19;
+  // 本ごとの記録 S.b[本のid] = { read, pos, marks }（前の形の記録は1冊目に移す）
+  S.b = S.b || {};
+  if (S.read || S.pos || S.marks) { S.b.papagorilla = { read: S.read || [], pos: S.pos || { ch: 0, r: 0 }, marks: S.marks || [] }; delete S.read; delete S.pos; delete S.marks; }
+  let book = null, B = null;
+  const rec = id => { const r = S.b[id] = S.b[id] || {}; r.read = r.read || []; r.pos = r.pos || { ch: 0, r: 0 }; r.marks = r.marks || []; return r; };
+  const open = bk => { book = bk; B = rec(bk.id); S.cur = bk.id; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const h = (t, c, html) => { const e = document.createElement(t); if (c) e.className = c; if (html != null) e.innerHTML = html; return e; };
-  // 章番号(1〜9)→ピースの色。プロローグ(0)・エピローグ・ふろくはピースなし
-  const pieceOf = i => (i >= 1 && i <= 9) ? PIECES[i - 1] : null;
+  // 章番号→ピースの色（本ごとに book.pieces で決める）。ピースのない章は null
+  const pieceOf = i => { const p = (book.pieces || []).find(x => x[0] === i); return p ? p[1] : null; };
+  const LIB_H = '<ruby>相棒<rt>あいぼう</rt></ruby>の<ruby>図書室<rt>としょしつ</rt></ruby>';
+
+  // 図書室：本の一覧
+  function library() {
+    book = null; app.innerHTML = '';
+    const s = h('div', 'shelf');
+    s.append(h('h1', '', LIB_H), h('p', 'sub', 'LIBRARY ― <ruby>読<rt>よ</rt></ruby>みたい<ruby>本<rt>ほん</rt></ruby>をえらんでね'));
+    const list = h('div', 'books');
+    BOOKS.forEach(bk => {
+      const r = rec(bk.id), n = (bk.pieces || []).length, got = (bk.pieces || []).filter(p => r.read.includes(p[0])).length;
+      const b = h('button', 'spine');
+      b.style.setProperty('--cv', bk.cover || '#5c3a1a');
+      b.append(h('span', 'sl', bk.labelHtml || esc(bk.label || '')), h('span', 'st', esc(bk.title)),
+        h('span', 'sp', n ? 'ピース ' + got + ' / ' + n : ''), h('span', 'sm', bk.model ? 'もとにした<ruby>本<rt>ほん</rt></ruby>：' + (bk.modelHtml || esc(bk.model)) : ''));
+      b.onclick = () => { open(bk); save(); shelf(); };
+      list.append(b);
+    });
+    s.append(list);
+    s.append(h('p', 'note', '<ruby>読<rt>よ</rt></ruby>んだところは、このスマホの<ruby>中<rt>なか</rt></ruby>だけに<ruby>記録<rt>きろく</rt></ruby>されます。'));
+    app.append(s); window.scrollTo(0, 0);
+  }
 
   function shelf() {
     app.innerHTML = '';
     const s = h('div', 'shelf');
-    s.append(h('h1', '', '<ruby>相棒<rt>あいぼう</rt></ruby>の<ruby>図書室<rt>としょしつ</rt></ruby>'), h('p', 'sub', 'LIBRARY ― <ruby>読<rt>よ</rt></ruby>んだ<ruby>章<rt>しょう</rt></ruby>のピースが<ruby>表紙<rt>ひょうし</rt></ruby>にはまるよ'));
+    const lb = h('button', 'tolib', '◀ ' + LIB_H); lb.onclick = library;
+    s.append(lb, h('p', 'sub', '<ruby>読<rt>よ</rt></ruby>んだ<ruby>章<rt>しょう</rt></ruby>のピースが<ruby>表紙<rt>ひょうし</rt></ruby>にはまるよ'));
     const cv = h('button', 'cover');
-    cv.append(h('div', 'ttl', '<ruby>賢<rt>けん</rt></ruby> <ruby>者<rt>じゃ</rt></ruby> の <ruby>書<rt>しょ</rt></ruby>'), h('div', 'big', esc(book.title)));
-    const pz = h('div', 'puzzle');
-    for (let i = 1; i <= 9; i++) {
+    cv.style.setProperty('--cv', book.cover || '#5c3a1a');
+    cv.append(h('div', 'ttl', book.labelHtml || esc(book.label || '')), h('div', 'big', esc(book.title)));
+    const pz = h('div', 'puzzle' + ((book.pieces || []).length <= 5 ? ' few' : ''));
+    (book.pieces || []).forEach(([i, col]) => {
       const p = h('i');
-      if (S.read.includes(i)) { p.className = 'on'; p.style.background = PIECES[i - 1]; }
+      if (B.read.includes(i)) { p.className = 'on'; p.style.background = col; }
       pz.append(p);
-    }
-    const started = S.read.length || S.pos.ch || S.pos.r > 0.02;
+    });
+    const started = B.read.length || B.pos.ch || B.pos.r > 0.02;
     cv.append(pz, h('div', 'go', started ? '▶ つづきから<ruby>読<rt>よ</rt></ruby>む' : '▶ <ruby>読<rt>よ</rt></ruby>みはじめる'));
-    cv.onclick = () => read(S.pos.ch, true);
+    cv.onclick = () => read(B.pos.ch, true);
     s.append(cv);
     const toc = h('div', 'toc');
     toc.append(h('h2', '', 'もくじ'));
     book.chapters.forEach((c, i) => {
-      const b = h('button', (S.read.includes(i) ? 'read ' : '') + (i === S.pos.ch ? 'cur' : ''));
+      const b = h('button', (B.read.includes(i) ? 'read ' : '') + (i === B.pos.ch ? 'cur' : ''));
       if (pieceOf(i)) b.style.setProperty('--c', pieceOf(i));
       b.append(h('span', 'dot'), h('span', '', c.titleHtml));
-      b.onclick = () => read(i, i === S.pos.ch);
+      b.onclick = () => read(i, i === B.pos.ch);
       toc.append(b);
     });
     s.append(toc);
     // しおり
     const mk = h('div', 'toc marks');
     mk.append(h('h2', '', 'しおり'));
-    if (!S.marks.length) mk.append(h('p', 'empty', '<ruby>読<rt>よ</rt></ruby>む<ruby>画面<rt>がめん</rt></ruby>の「しおり」ボタンで、<ruby>好<rt>す</rt></ruby>きな<ruby>場所<rt>ばしょ</rt></ruby>にしおりをはさめます。'));
-    S.marks.forEach((m, k) => {
+    if (!B.marks.length) mk.append(h('p', 'empty', '<ruby>読<rt>よ</rt></ruby>む<ruby>画面<rt>がめん</rt></ruby>の「しおり」ボタンで、<ruby>好<rt>す</rt></ruby>きな<ruby>場所<rt>ばしょ</rt></ruby>にしおりをはさめます。'));
+    B.marks.forEach((m, k) => {
       const row = h('div', 'mrow');
       const b = h('button', 'mgo', '<span class="mch">' + book.chapters[m.ch].titleHtml + '</span><span class="mtx">' + snippet(m) + '…</span>');
       b.onclick = () => read(m.ch, false, m.p);
-      const del = h('button', 'mdel', '<ruby>消<rt>け</rt></ruby>す'); del.onclick = () => { S.marks.splice(k, 1); save(); shelf(); };
+      const del = h('button', 'mdel', '<ruby>消<rt>け</rt></ruby>す'); del.onclick = () => { B.marks.splice(k, 1); save(); shelf(); };
       row.append(b, del); mk.append(row);
     });
     s.append(mk);
@@ -57,11 +85,11 @@
 
   function read(i, resume, jumpP) {
     const c = book.chapters[i];
-    S.pos = resume ? { ch: i, r: S.pos.r || 0, p: S.pos.p } : { ch: i, r: 0, p: 0 }; save();
+    B.pos = resume ? { ch: i, r: B.pos.r || 0, p: B.pos.p } : { ch: i, r: 0, p: 0 }; save();
     app.innerHTML = '';
     const r = h('div', 'reader');
     const bar = h('div', 'bar');
-    const back = h('button', '', '<ruby>本<rt>ほん</rt></ruby>だな'); back.onclick = () => { keep(); shelf(); };
+    const back = h('button', '', '<ruby>表紙<rt>ひょうし</rt></ruby>'); back.onclick = () => { keep(); shelf(); };
     const opt = h('button', '', 'Aa'); opt.onclick = options;
     const jb = h('button', '', 'じてん'); jb.onclick = () => wordList(c);
     const bm = h('button', 'bm', 'しおり'); bm.onclick = () => addMark(i, page);
@@ -90,7 +118,7 @@
     page.append(text);
     const foot = h('div', 'foot');
     const prev = h('button', '', '◀ <ruby>前<rt>まえ</rt></ruby>の<ruby>章<rt>しょう</rt></ruby>'); prev.disabled = i === 0; prev.onclick = () => go(i - 1);
-    const next = h('button', 'next', i === book.chapters.length - 1 ? '<ruby>本<rt>ほん</rt></ruby>だなへ' : '<ruby>次<rt>つぎ</rt></ruby>の<ruby>章<rt>しょう</rt></ruby> ▶');
+    const next = h('button', 'next', i === book.chapters.length - 1 ? '<ruby>表紙<rt>ひょうし</rt></ruby>へ' : '<ruby>次<rt>つぎ</rt></ruby>の<ruby>章<rt>しょう</rt></ruby> ▶');
     next.onclick = () => { done(i); if (i === book.chapters.length - 1) shelf(); else go(i + 1); };
     foot.append(prev, next);
     r.append(bar, page, foot);
@@ -105,8 +133,8 @@
     requestAnimationFrame(() => {
       const ps = text.querySelectorAll('h1, p, blockquote, hr');
       if (jumpP != null && ps[jumpP]) { goPara(page, jumpP); keep(); }
-      else if (resume && S.pos.p != null) goPara(page, S.pos.p);
-      else setRatio(page, S.pos.r);
+      else if (resume && B.pos.p != null) goPara(page, B.pos.p);
+      else setRatio(page, B.pos.r);
     });
   }
 
@@ -124,7 +152,7 @@
   function keep() {
     const p = document.querySelector('.page');
     if (!p || document.hidden || p.clientWidth < 50 || p.clientHeight < 50) return;
-    S.pos.r = ratio(p); S.pos.p = visibleIdx(p); save();
+    B.pos.r = ratio(p); B.pos.p = visibleIdx(p); save();
   }
   const paras = page => [...page.querySelectorAll('.text h1, .text p, .text blockquote, .text hr')];
   // いま画面のはじめに見えている段落の番号
@@ -146,8 +174,8 @@
   // 画面を離れて、もどってきたとき：同じ場所を表示し直す（白い画面にならないように）
   function back2() {
     const p = document.querySelector('.page');
-    if (!p) return;
-    read(S.pos.ch, true);
+    if (!p || !book) return;
+    read(B.pos.ch, true);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(back2, 60); else keep(); });
   window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(back2, 60); });
@@ -159,11 +187,11 @@
     rz = setTimeout(() => {
       if (Math.abs(innerWidth - lastW) < 40 && Math.abs(innerHeight - lastH) < 120) return;
       lastW = innerWidth; lastH = innerHeight;
-      const p = document.querySelector('.page'); if (p && S.pos.p != null) goPara(p, S.pos.p);
+      const p = document.querySelector('.page'); if (p && B.pos.p != null) goPara(p, B.pos.p);
     }, 250);
   });
-  function done(i) { if (!S.read.includes(i)) { S.read.push(i); save(); } }
-  function go(i) { keep(); S.pos.r = 0; read(i, false); }
+  function done(i) { if (!B.read.includes(i)) { B.read.push(i); save(); } }
+  function go(i) { keep(); B.pos.r = 0; read(i, false); }
 
   function options() {
     keep();
@@ -172,21 +200,21 @@
     const r1 = h('div', 'row');
     [['tate', 'たて<ruby>書<rt>が</rt></ruby>き'], ['yoko', 'よこ<ruby>書<rt>が</rt></ruby>き']].forEach(([k, l]) => {
       const b = h('button', S.mode === k ? 'on' : '', l);
-      b.onclick = () => { S.mode = k; save(); sh.remove(); read(S.pos.ch, true); };
+      b.onclick = () => { S.mode = k; save(); sh.remove(); read(B.pos.ch, true); };
       r1.append(b);
     });
     box.append(r1, h('h3', '', '<ruby>字<rt>じ</rt></ruby>の<ruby>大<rt>おお</rt></ruby>きさ'));
     const r2 = h('div', 'row');
     [[16, '<ruby>小<rt>しょう</rt></ruby>'], [19, '<ruby>中<rt>ちゅう</rt></ruby>'], [23, '<ruby>大<rt>だい</rt></ruby>'], [27, '<ruby>特大<rt>とくだい</rt></ruby>']].forEach(([k, l]) => {
       const b = h('button', S.size === k ? 'on' : '', l);
-      b.onclick = () => { S.size = k; save(); sh.remove(); read(S.pos.ch, true); };
+      b.onclick = () => { S.size = k; save(); sh.remove(); read(B.pos.ch, true); };
       r2.append(b);
     });
     box.append(r2, h('h3', '', 'ふりがな'));
     const r3 = h('div', 'row');
     [[true, 'あり'], [false, 'なし']].forEach(([k, l]) => {
       const b = h('button', S.ruby === k ? 'on' : '', l);
-      b.onclick = () => { S.ruby = k; save(); sh.remove(); read(S.pos.ch, true); };
+      b.onclick = () => { S.ruby = k; save(); sh.remove(); read(B.pos.ch, true); };
       r3.append(b);
     });
     box.append(r3);
@@ -223,7 +251,7 @@
     const ps = paras(page), k = visibleIdx(page);
     const el = ps[k].cloneNode(true); el.querySelectorAll('rt, .xb').forEach(x => x.remove());
     const text = (el.textContent || '').replace(/\s+/g, '').slice(0, 24) || book.chapters[i].title;
-    if (!S.marks.some(m => m.ch === i && m.p === k)) { S.marks.unshift({ ch: i, p: k, text }); S.marks = S.marks.slice(0, 20); save(); }
+    if (!B.marks.some(m => m.ch === i && m.p === k)) { B.marks.unshift({ ch: i, p: k, text }); B.marks = B.marks.slice(0, 20); save(); }
     const t = h('div', 'toast', 'しおりをはさみました'); document.body.append(t); setTimeout(() => t.remove(), 1400);
   }
 
@@ -260,5 +288,6 @@
   }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])); }
-  shelf();
+  // はじめ：本が1冊なら表紙、2冊以上なら図書室から
+  if (BOOKS.length === 1) { open(BOOKS[0]); shelf(); } else library();
 })();
