@@ -68,3 +68,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sheet .row button { flex: 1; padding: 12px 4px; border-radius: 6px; border: 2px solid #3c2d6e; background: #2a1d52; font-size: 14px; }
 .sheet .row button.on { border-color: #EDBB00; color: #EDBB00; }
 .sheet .close { width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #EDBB00; color: #1B1035; font-size: 15px; }
+.text rt { font-size: .5em; font-family: "Hiragino Sans", sans-serif; }

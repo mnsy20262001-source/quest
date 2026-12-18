@@ -17,7 +17,9 @@ const chapters = files.map(f => {
     else html.push('<p>' + inline(ln) + '</p>');
   }
   flush();
-  return { title, html: html.join('') };
+  // 「朔空」には、章ごとに最初の1回だけふりがな（さく）を付ける
+  const body = html.join('').replace('朔空', '<ruby>朔空<rt>さく</rt></ruby>');
+  return { title, html: body };
 });
 const book = { id:'papagorilla', title:'パパゴリラと朔空の大冒険', chapters };
 fs.writeFileSync(path.join(dir,'papagorilla.js'), 'window.BOOKS=(window.BOOKS||[]).concat([' + JSON.stringify(book) + ']);\n');
