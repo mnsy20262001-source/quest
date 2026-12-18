@@ -103,3 +103,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar button, .foot button { line-height: 1.6; }
 .bar button rt, .foot button rt { line-height: 1; }
 .marks .mtx { line-height: 1.9; }
+
+/* 点線の言葉：タップしやすく、押せると分かるように */
+.text .w { background: rgba(42,143,196,.12); border-radius: 4px; padding: .1em .05em; -webkit-tap-highlight-color: rgba(42,143,196,.3); }
+/* どういうこと？の文：うすい黄色の帯。文のどこを押しても説明が出る */
+.text .x { background: rgba(237,187,0,.16); border-radius: 6px; cursor: pointer; -webkit-tap-highlight-color: rgba(237,187,0,.35); }
+.text blockquote.x { background: #fff3c4; }
+.xb { writing-mode: horizontal-tb; display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; margin: 0 .3em;
+  border-radius: 50%; background: #EDBB00; color: #1B1035; font: bold .7em/1.3em "Hiragino Sans", sans-serif; vertical-align: middle; text-indent: 0; }
+.tate .xb { margin: .3em 0; }
+.sheet .kotoba rt { font-size: .45em; color: #EDBB00; }
