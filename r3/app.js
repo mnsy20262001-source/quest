@@ -617,8 +617,18 @@
     h += '<div class="step-h"><span class="step-n">4</span><span class="step-t">ごほうびタイム<span class="pix">NIGHT</span></span></div>';
     h += '<button class="pkbar' + (any ? ' ready' : '') + '" data-act="games"><span class="pix" style="font-size:12px">NIGHT GAME</span>';
     h += '<span class="small">' + (any ? (S.freePlay ? 'ためし中：何回でも遊べる' : 'PK ' + kl + '本・リフティング ' + ll + '回・ドリブル ' + dribsLeft() + '回') : (doneIds(todayStr()).length ? '今日はあそびおわった' : 'クエストをクリアするとあそべる')) + '</span></button>';
+    h += '<button class="pkbar libbar" data-act="library"><span class="lib-go">📚 図書室<span class="pix">LIBRARY</span></span><span class="small">朔空とパパゴリラの物語を読む</span></button>';
     h += infoStrips();
     return h;
+  }
+
+  // 図書室：本だな（../books/）をアプリの中で開く。読んだ所は本だな側に保存される
+  function openLibrary() {
+    if (document.getElementById('library')) return;
+    var w = document.createElement('div'); w.id = 'library';
+    w.innerHTML = '<div class="lib-top"><button class="btn sub" data-lib="close">◀ ホームへもどる</button><span class="pix">LIBRARY</span></div><iframe src="../books/" title="図書室"></iframe>';
+    document.body.appendChild(w);
+    w.querySelector('[data-lib="close"]').onclick = function () { w.remove(); };
   }
 
   // マスタープランとごほうびを1行ずつの細い帯に
@@ -2920,6 +2930,7 @@
     }
     if (act === 'go-card') return goTab('card');
     if (act === 'pk') return goTab('pk');
+    if (act === 'library') return openLibrary();
     if (act === 'games') return goTab('games');
     if (act === 'avatar') { avFrom = tab === 'avatar' ? avFrom : tab; return goTab('avatar'); }
     if (act === 'av-step') { avStep(b.dataset.k, Number(v)); }
