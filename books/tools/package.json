@@ -1,0 +1,1 @@
+{ "name": "books-build", "private": true, "description": "本だなのデータを作る道具", "dependencies": { "kuromoji": "0.1.2" } }
