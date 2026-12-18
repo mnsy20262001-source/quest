@@ -6,7 +6,7 @@
   const app = document.getElementById('app');
   let S = {};
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-  S.mode = S.mode || 'tate'; if (S.ruby === undefined) S.ruby = true; S.size = S.size || 19; S.read = S.read || []; S.pos = S.pos || { ch: 0, r: 0 };
+  S.mode = S.mode || 'tate'; if (S.ruby === undefined) S.ruby = true; S.size = S.size || 19; S.read = S.read || []; S.pos = S.pos || { ch: 0, r: 0 }; S.marks = S.marks || [];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const h = (t, c, html) => { const e = document.createElement(t); if (c) e.className = c; if (html != null) e.innerHTML = html; return e; };
   // 章番号(1〜9)→ピースの色。プロローグ(0)・エピローグ・ふろくはピースなし
@@ -38,21 +38,34 @@
       toc.append(b);
     });
     s.append(toc);
+    // しおり
+    const mk = h('div', 'toc marks');
+    mk.append(h('h2', '', 'しおり'));
+    if (!S.marks.length) mk.append(h('p', 'empty', '<ruby>読<rt>よ</rt></ruby>む<ruby>画面<rt>がめん</rt></ruby>の「しおり」ボタンで、<ruby>好<rt>す</rt></ruby>きな<ruby>場所<rt>ばしょ</rt></ruby>にしおりをはさめます。'));
+    S.marks.forEach((m, k) => {
+      const row = h('div', 'mrow');
+      const b = h('button', 'mgo', '<span class="mch">' + book.chapters[m.ch].titleHtml + '</span><span class="mtx">' + snippet(m) + '…</span>');
+      b.onclick = () => read(m.ch, false, m.p);
+      const del = h('button', 'mdel', '<ruby>消<rt>け</rt></ruby>す'); del.onclick = () => { S.marks.splice(k, 1); save(); shelf(); };
+      row.append(b, del); mk.append(row);
+    });
+    s.append(mk);
     s.append(h('p', 'note', '<ruby>読<rt>よ</rt></ruby>んだところは、このスマホの<ruby>中<rt>なか</rt></ruby>だけに<ruby>記録<rt>きろく</rt></ruby>されます。<ruby>点線<rt>てんせん</rt></ruby>の<ruby>言葉<rt>ことば</rt></ruby>をタップすると<ruby>意味<rt>いみ</rt></ruby>が<ruby>出<rt>で</rt></ruby>ます。<ruby>黄色<rt>きいろ</rt></ruby>い「？」は、その<ruby>文<rt>ぶん</rt></ruby>が「どういうこと？」かの<ruby>説明<rt>せつめい</rt></ruby>です。<ruby>字<rt>じ</rt></ruby>の<ruby>大<rt>おお</rt></ruby>きさ・たて<ruby>書<rt>が</rt></ruby>き/よこ<ruby>書<rt>が</rt></ruby>き・ふりがなは、<ruby>読<rt>よ</rt></ruby>む<ruby>画面<rt>がめん</rt></ruby>の「Aa」で<ruby>変<rt>か</rt></ruby>えられます。'));
     app.append(s);
     window.scrollTo(0, 0);
   }
 
-  function read(i, resume) {
+  function read(i, resume, jumpP) {
     const c = book.chapters[i];
-    S.pos = { ch: i, r: resume ? S.pos.r : 0 }; save();
+    S.pos = resume ? { ch: i, r: S.pos.r || 0, p: S.pos.p } : { ch: i, r: 0, p: 0 }; save();
     app.innerHTML = '';
     const r = h('div', 'reader');
     const bar = h('div', 'bar');
     const back = h('button', '', '<ruby>本<rt>ほん</rt></ruby>だな'); back.onclick = () => { keep(); shelf(); };
     const opt = h('button', '', 'Aa'); opt.onclick = options;
     const jb = h('button', '', 'じてん'); jb.onclick = () => wordList(c);
-    bar.append(back, h('div', 'ct', c.titleHtml), jb, opt);
+    const bm = h('button', 'bm', 'しおり'); bm.onclick = () => addMark(i, page);
+    bar.append(back, h('div', 'ct', esc(c.title)), bm, jb, opt);
     const page = h('div', 'page ' + S.mode + (S.ruby ? '' : ' noruby'));
     const text = h('div', 'text', '<h1>' + c.titleHtml + '</h1>' + c.html);
     // 「どういうこと？」の印
@@ -83,10 +96,16 @@
     // 読んだ位置をおぼえる
     let t;
     page.addEventListener('scroll', () => {
+      if (document.hidden || restoring) return; // 画面を離れている間・もどしている間の動きは記録しない
       clearTimeout(t); t = setTimeout(keep, 300);
       if (ratio(page) > 0.97) done(i);
     }, { passive: true });
-    requestAnimationFrame(() => setRatio(page, S.pos.r));
+    requestAnimationFrame(() => {
+      const ps = text.querySelectorAll('h1, p, blockquote, hr');
+      if (jumpP != null && ps[jumpP]) { goPara(page, jumpP); keep(); }
+      else if (resume && S.pos.p != null) goPara(page, S.pos.p);
+      else setRatio(page, S.pos.r);
+    });
   }
 
   function ratio(p) {
@@ -100,7 +119,47 @@
       p.scrollLeft = -m * r; if (p.scrollLeft === 0 && r > 0) p.scrollLeft = m * (1 - r);
     } else p.scrollTop = (p.scrollHeight - p.clientHeight) * r;
   }
-  function keep() { const p = document.querySelector('.page'); if (p) { S.pos.r = ratio(p); save(); } }
+  function keep() {
+    const p = document.querySelector('.page');
+    if (!p || document.hidden || p.clientWidth < 50 || p.clientHeight < 50) return;
+    S.pos.r = ratio(p); S.pos.p = visibleIdx(p); save();
+  }
+  const paras = page => [...page.querySelectorAll('.text h1, .text p, .text blockquote, .text hr')];
+  // いま画面のはじめに見えている段落の番号
+  function visibleIdx(page) {
+    const ps = paras(page), pr = page.getBoundingClientRect(), tate = page.classList.contains('tate');
+    const k = ps.findIndex(el => { const r = el.getBoundingClientRect(); return tate ? r.left < pr.right - 12 : r.bottom > pr.top + 12; });
+    return k < 0 ? 0 : k;
+  }
+  // 段落 k が画面のはじめに来るようにする（はみ出さないように）
+  let restoring = false;
+  function goPara(page, k) {
+    const el = paras(page)[k]; if (!el) return;
+    restoring = true;
+    const pr = page.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (page.classList.contains('tate')) page.scrollLeft += (r.right - pr.right) + 4;
+    else page.scrollTop += (r.top - pr.top) - 4;
+    setTimeout(() => { restoring = false; }, 200);
+  }
+  // 画面を離れて、もどってきたとき：同じ場所を表示し直す（白い画面にならないように）
+  function back2() {
+    const p = document.querySelector('.page');
+    if (!p) return;
+    read(S.pos.ch, true);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(back2, 60); else keep(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(back2, 60); });
+  window.addEventListener('pagehide', keep);
+  // 画面の大きさが本当に変わったとき（向きを変えた等）だけ、読んでいた段落にもどす
+  let rz, lastW = innerWidth, lastH = innerHeight;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+      if (Math.abs(innerWidth - lastW) < 40 && Math.abs(innerHeight - lastH) < 120) return;
+      lastW = innerWidth; lastH = innerHeight;
+      const p = document.querySelector('.page'); if (p && S.pos.p != null) goPara(p, S.pos.p);
+    }, 250);
+  });
   function done(i) { if (!S.read.includes(i)) { S.read.push(i); save(); } }
   function go(i) { keep(); S.pos.r = 0; read(i, false); }
 
@@ -134,6 +193,36 @@
     sh.append(box);
     sh.onclick = e => { if (e.target === sh) sh.remove(); };
     document.body.append(sh);
+  }
+
+  // しおりの見出し：その段落のはじめ（ふりがな付き、22字くらい）
+  function snippet(m) {
+    const d = document.createElement('div');
+    d.innerHTML = '<h1>' + book.chapters[m.ch].titleHtml + '</h1>' + book.chapters[m.ch].html;
+    let el = d.querySelectorAll('h1, p, blockquote, hr')[m.p];
+    if (!el) return esc(m.text);
+    if (el.tagName === 'BLOCKQUOTE') el = el.querySelector('p') || el;
+    el.querySelectorAll('.xb').forEach(x => x.remove());
+    let out = '', n = 0;
+    const walk = node => {
+      for (const c of [...node.childNodes]) {
+        if (n >= 22) return;
+        if (c.nodeType === 3) { const t = c.textContent.slice(0, 22 - n); out += esc(t); n += t.length; }
+        else if (c.nodeName === 'RUBY') { out += c.outerHTML; n += c.firstChild.textContent.length; }
+        else walk(c);
+      }
+    };
+    walk(el);
+    return out || esc(m.text);
+  }
+
+  // しおり：いま画面のはじめに見えている段落をおぼえる
+  function addMark(i, page) {
+    const ps = paras(page), k = visibleIdx(page);
+    const el = ps[k].cloneNode(true); el.querySelectorAll('rt, .xb').forEach(x => x.remove());
+    const text = (el.textContent || '').replace(/\s+/g, '').slice(0, 24) || book.chapters[i].title;
+    if (!S.marks.some(m => m.ch === i && m.p === k)) { S.marks.unshift({ ch: i, p: k, text }); S.marks = S.marks.slice(0, 20); save(); }
+    const t = h('div', 'toast', 'しおりをはさみました'); document.body.append(t); setTimeout(() => t.remove(), 1400);
   }
 
   // 下から出てくるカード
