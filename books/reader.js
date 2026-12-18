@@ -15,7 +15,7 @@
   function shelf() {
     app.innerHTML = '';
     const s = h('div', 'shelf');
-    s.append(h('h1', '', '<ruby>相棒<rt>あいぼう</rt></ruby>の<ruby>本<rt>ほん</rt></ruby>だな'), h('p', 'sub', 'BOOK SHELF ― <ruby>読<rt>よ</rt></ruby>んだ<ruby>章<rt>しょう</rt></ruby>のピースが<ruby>表紙<rt>ひょうし</rt></ruby>にはまるよ'));
+    s.append(h('h1', '', '<ruby>相棒<rt>あいぼう</rt></ruby>の<ruby>図書室<rt>としょしつ</rt></ruby>'), h('p', 'sub', 'LIBRARY ― <ruby>読<rt>よ</rt></ruby>んだ<ruby>章<rt>しょう</rt></ruby>のピースが<ruby>表紙<rt>ひょうし</rt></ruby>にはまるよ'));
     const cv = h('button', 'cover');
     cv.append(h('div', 'ttl', '<ruby>賢<rt>けん</rt></ruby> <ruby>者<rt>じゃ</rt></ruby> の <ruby>書<rt>しょ</rt></ruby>'), h('div', 'big', esc(book.title)));
     const pz = h('div', 'puzzle');
