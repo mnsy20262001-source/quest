@@ -4,11 +4,11 @@
   var DAY = 86400000;
   // つまずきの根っこ（この単元の前にできていてほしい単元）
   var PRE = {
-    calc_order: ['big_calc'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem'], lcm_gcd: ['div_rem'],
+    calc_order: ['big_calc'], calc_law: ['calc_order'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem'], lcm_gcd: ['div_rem'],
     frac_add: ['frac_basic', 'lcm_gcd'], frac_mul: ['frac_basic'], frac_div: ['frac_mul'], frac_dec: ['frac_basic', 'dec_add'],
     per_unit: ['dec_div'], percent: ['dec_mul'], graph_pct: ['percent'], speed: ['per_unit'], avg: ['dec_div'], data_rep: ['avg'],
     ratio: ['lcm_gcd'], ratio_use: ['ratio'], scale: ['ratio', 'unit_conv'], circle: ['dec_mul'], area_circle2: ['circle'], volume: ['area'],
-    prop: ['per_unit'], moji: ['calc_order'], seifu_mul: ['seifu_add'], seifu_pow: ['seifu_mul'], moji_calc: ['moji', 'seifu_mul'], eq1: ['moji_calc'], prop_jr: ['prop', 'seifu_mul'],
+    prop: ['per_unit'], moji: ['calc_order'], seifu_mul: ['seifu_add'], seifu_pow: ['seifu_mul'], moji_calc: ['moji', 'seifu_mul', 'calc_law'], eq1: ['moji_calc'], prop_jr: ['prop', 'seifu_mul'],
     en_be: ['en_word'], en_do: ['en_be'], en_3sg: ['en_do'], en_past: ['en_3sg'], en_plural: ['en_word'], en_wh: ['en_phrase'],
     sci_spring: ['prop'], sci_sound: ['speed'], sci_density: ['dec_div'], sci_conc: ['percent'], sci_quake: ['speed'], soc_time: ['div_rem'], soc_chusei: ['soc_era', 'soc_history'], sci_bunrui: ['sci_life'], en_prog: ['en_be', 'en_3sg'], en_can: ['en_3sg'], en_imp: ['en_be'], en_pron: ['en_be'], j_prime: ['lcm_gcd'], j_value: ['moji', 'seifu_pow'], j_eqw: ['eq1'], j_sector: ['circle', 'area_circle2'], j_solid3: ['volume', 'circle'], j_data: ['data_rep', 'dec_div'],
     jp_read2: ['jp_read'], jp_long: ['jp_read2'], jp_kaki: ['jp_yomi'], jp_kaki2: ['jp_yomi2']
