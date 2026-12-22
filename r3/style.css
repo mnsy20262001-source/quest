@@ -856,3 +856,18 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lv-in .ls-tbl th { color: #004D98; }
 .lv-in .ls-tbl th, .lv-in .ls-tbl td { border-color: #1b1f2a; }
 .lv-chg small { font-size: 13px; }
+
+/* 時代の並び・熟語の組み立て（v61） */
+.lv-chain { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; color: #1b1f2a; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.lv-chain small { display: block; font-size: 12px; font-weight: 800; color: #004D98; text-align: left; }
+.lv-chain p { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lv-chain b { font-size: 18px; padding: 3px 8px; border: 2px solid #1b1f2a; border-radius: 6px; background: #fff; }
+.lv-chain b.hi { background: #A50044; color: #fff; }
+.lv-chain i { font-style: normal; color: #888; }
+.lv-juku { padding: 8px 0; color: #1b1f2a; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; text-align: center; }
+.lv-juku p { margin: 0; display: flex; justify-content: center; gap: 6px; }
+.lv-juku b { font-size: 44px; width: 64px; height: 64px; line-height: 64px; border: 3px solid #1b1f2a; border-radius: 8px; background: #fff; }
+.lv-juku b:first-child { border-color: #004D98; color: #004D98; }
+.lv-juku b:last-child { border-color: #A50044; color: #A50044; }
+.lv-juku small { display: block; font-size: 16px; font-weight: 800; margin-top: 6px; }
+.lv-juku span { display: block; font-size: 16px; color: #555; margin-top: 2px; }

@@ -1006,6 +1006,50 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 国語・社会：並び方や組み立てを図で（v61）。事実は前の授業（basics2.js）と同じものだけ =====
+  function jsent(ws) { return sent(ws).replace(/ class="en"/g, ''); }
+  function chain(rows, hi) { // 時代の並び：rows = [[まとまり, [時代…]]]、hi = 目立たせる時代
+    return '<div class="lv-chain">' + rows.map(function (r) { return '<div><small>' + r[0] + '</small><p>' + r[1].map(function (e) { return '<b' + (e === hi ? ' class="hi"' : '') + '>' + e + '</b>'; }).join('<i>→</i>') + '</p></div>'; }).join('') + '</div>';
+  }
+  function juku(a, b, kind, read) { // 熟語の組み立て：2字を箱で、下に読み方
+    return '<div class="lv-juku"><p><b>' + a + '</b><b>' + b + '</b></p><small>' + kind + '</small>' + (read ? '<span>' + read + '</span>' : '') + '</div>';
+  }
+  var ERA = [['大昔', ['縄文', '弥生', '古墳']], ['天皇・貴族', ['飛鳥', '奈良', '平安']], ['武士', ['鎌倉', '室町', '安土桃山', '江戸']], ['近代', ['明治', '大正', '昭和', '平成', '令和']]];
+  L.soc_era = { goal: '時代の順番とできごと', light: true, slides: [
+    { t: 'scene', h: '4つのまとまりで覚える', steps: [
+      { fig: box(chain(ERA.slice(0, 1))), say: '大昔：<b>縄文 → 弥生 → 古墳</b>' },
+      { fig: box(chain(ERA.slice(0, 2))), say: '天皇・貴族の時代：<b>飛鳥 → 奈良 → 平安</b>' },
+      { fig: box(chain(ERA.slice(0, 3), '安土桃山')), say: '武士の時代：室町と江戸の間に<b>安土桃山</b>（織田信長・豊臣秀吉の時代）' },
+      { fig: box(chain(ERA)), say: '近代：<b>明治 → 大正 → 昭和 → 平成 → 令和</b>' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['大昔 → 天皇・貴族 → 武士 → 近代 の4まとまり', '室町のあとすぐ江戸ではない。間に<b>安土桃山</b>', 'まとまりの名前と、中の順番をセットで'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(chain([ERA[1]], '奈良')), q: '奈良時代の次の時代は？', o: ['平安時代', '飛鳥時代', '鎌倉時代'], a: 0, why: '飛鳥 → 奈良 → <b>平安</b>' },
+    { t: 'ok' }
+  ] };
+  L.jp_gram = { goal: '文の組み立て（主語・述語・修飾語）', light: true, slides: [
+    { t: 'scene', h: '文の3つのことば', steps: [
+      { fig: box(jsent([['弟は', 's', '主語'], ['走った。', 'v', '述語']])), say: '<b>主語</b>＝だれが・何が、<b>述語</b>＝どうする・どんなだ・何だ' },
+      { fig: box(jsent([['弟は', 's', '主語'], ['元気に', 'q', '修飾語'], ['走った。', 'v', '述語']])), say: '<b>修飾語</b>＝ほかの言葉をくわしくする（元気に → 走った）' },
+      { fig: box(jsent([['明日', 'x', ''], ['ぼくは', 's', '主語'], ['行く。', 'v', '述語']])), say: '主語がいちばん前とはかぎらない。まず<b>述語</b>を見つけて「だれが？」と聞く' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['主語：だれが・何が', '述語：どうする・どんなだ・何だ（文の最後にあることが多い）', '修飾語：ほかの言葉をくわしくする'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(jsent([['小さな'], ['鳥が'], ['木の'], ['上で'], ['鳴いた。']])), q: 'この文の述語は？', o: ['鳴いた', '鳥が', '小さな'], a: 0, why: '「どうした？」→ <b>鳴いた</b>。述語は文の最後にあることが多い' },
+    { t: 'ok' }
+  ] };
+  L.jp_juku = { goal: '熟語の組み立て', light: true, slides: [
+    { t: 'scene', h: '組み立ては5つ', steps: [
+      { fig: box(juku('岩', '石', '似た意味')), say: '① 似た意味の漢字（岩石・道路・森林）' },
+      { fig: box(juku('強', '弱', '反対の意味')), say: '② 反対の意味の漢字（強弱・勝敗・売買）' },
+      { fig: box(juku('青', '空', '上が下をくわしく', '青い → 空')), say: '③ 上が下をくわしくする（青空・深海・急行）' },
+      { fig: box(juku('読', '書', '下が「〜を・〜に」', '書を 読む')), say: '④ 下が「〜を・〜に」にあたる（読書・登山）' },
+      { fig: box(juku('不', '安', '上が打ち消し')), say: '⑤ 上が下を打ち消す（不安・無料・未完・非常）' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['似た・反対・上がくわしく・下が「〜を・〜に」・打ち消し の5つ', '訓読みにしてつなぐと見分けやすい', '「海水」＝<b>海の</b>水 → 上が下をくわしくする'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(juku('着', '席', '？')), q: '「着席」の組み立ては？', o: ['下が「〜を・〜に」', '似た意味', '上が打ち消し'], a: 0, why: '<b>席に着く</b>。下が「〜に」にあたる' },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
