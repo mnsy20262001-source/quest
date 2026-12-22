@@ -510,6 +510,96 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 5回目（v56）：中1の残り（素数・式の値・方程式の文章題・おうぎ形・立体・データ） =====
+  function ftree(rows) { // 素因数分解の木：rows = [[左の素数, 右の数], …]
+    var h = '<svg viewBox="0 0 300 ' + (rows.length * 34 + 30) + '" class="lv-grid">', x = 150, y = 22;
+    h += '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="18" font-weight="800" fill="' + INK + '">' + rows[0][2] + '</text>';
+    rows.forEach(function (r, i) { var y2 = y + 34, xl = x - 34, xr = x + 34;
+      h += '<line x1="' + x + '" y1="' + (y + 5) + '" x2="' + xl + '" y2="' + (y2 - 14) + '" stroke="' + INK + '" stroke-width="2"/><line x1="' + x + '" y1="' + (y + 5) + '" x2="' + xr + '" y2="' + (y2 - 14) + '" stroke="' + INK + '" stroke-width="2"/>';
+      h += '<circle cx="' + xl + '" cy="' + (y2 - 6) + '" r="13" fill="' + GOLD + '"/><text x="' + xl + '" y="' + y2 + '" text-anchor="middle" font-size="16" font-weight="800" fill="' + INK + '">' + r[0] + '</text>';
+      h += (i === rows.length - 1 ? '<circle cx="' + xr + '" cy="' + (y2 - 6) + '" r="13" fill="' + GOLD + '"/>' : '') + '<text x="' + xr + '" y="' + y2 + '" text-anchor="middle" font-size="16" font-weight="800" fill="' + INK + '">' + r[1] + '</text>';
+      x = xr; y = y2; });
+    return h + '</svg>';
+  }
+  function tape(segs, total) { // テープ図：segs = [[はば, ことば, 色], …]
+    var x = 10, h = '<svg viewBox="0 0 300 76" class="lv-grid">';
+    segs.forEach(function (s) { h += '<rect x="' + x + '" y="10" width="' + s[0] + '" height="34" fill="' + (s[2] || BLUE) + '" stroke="' + INK + '" stroke-width="2"/><text x="' + (x + s[0] / 2) + '" y="33" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">' + s[1] + '</text>'; x += s[0]; });
+    if (total) h += '<path d="M10,52 L10,58 L' + x + ',58 L' + x + ',52" fill="none" stroke="' + RED + '" stroke-width="2"/><text x="' + ((10 + x) / 2) + '" y="73" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">' + total + '</text>';
+    return h + '</svg>';
+  }
+  function sector(deg, lab) { // おうぎ形（円の中に色）
+    var r = 60, cx = 150, cy = 72, a = deg * Math.PI / 180, x2 = cx + r * Math.cos(-a), y2 = cy + r * Math.sin(-a);
+    return '<svg viewBox="0 0 300 150" class="lv-grid"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#f3f0e6" stroke="' + INK + '" stroke-width="2" stroke-dasharray="5 4"/><path d="M' + cx + ',' + cy + ' L' + (cx + r) + ',' + cy + ' A' + r + ',' + r + ' 0 ' + (deg > 180 ? 1 : 0) + ',0 ' + x2.toFixed(1) + ',' + y2.toFixed(1) + ' Z" fill="' + BLUE + '" stroke="' + INK + '" stroke-width="3"/><text x="' + (cx + 24) + '" y="' + (cy - 6) + '" font-size="13" font-weight="800" fill="#fff">' + deg + '°</text><text x="150" y="146" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">' + (lab || '') + '</text></svg>';
+  }
+  function cylcone() { // 同じ底面・同じ高さの円柱と円錐
+    return '<svg viewBox="0 0 300 150" class="lv-grid"><ellipse cx="80" cy="30" rx="45" ry="12" fill="#cfe0fb" stroke="' + INK + '" stroke-width="2"/><path d="M35,30 L35,120 A45,12 0 0,0 125,120 L125,30" fill="#cfe0fb" stroke="' + INK + '" stroke-width="2"/><text x="80" y="80" text-anchor="middle" font-size="14" font-weight="800" fill="' + INK + '">円柱</text>'
+      + '<path d="M220,30 L175,120 A45,12 0 0,0 265,120 Z" fill="#f9d2df" stroke="' + INK + '" stroke-width="2"/><text x="220" y="100" text-anchor="middle" font-size="14" font-weight="800" fill="' + INK + '">円錐</text><text x="150" y="146" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">円錐の体積 ＝ 円柱の 1/3</text></svg>';
+  }
+  L.j_prime = { goal: '素数と素因数分解', light: true, slides: [
+    { t: 'scene', h: '素数の木をつくろう', steps: [
+      { fig: box(ftree([[2, 30, 60]])), say: '60 を小さい<b>素数</b>（2, 3, 5, 7 …）でわっていく：60 ＝ 2 × 30' },
+      { fig: box(ftree([[2, 30, 60], [2, 15]])), say: '30 ＝ 2 × 15' },
+      { fig: box(ftree([[2, 30, 60], [2, 15], [3, 5]])), say: '15 ＝ 3 × 5。5 は素数なのでおしまい → 60 ＝ <b>2² × 3 × 5</b>' }
+    ], chk: ['60==2*30', '30==2*15', '15==3*5', '2**2*3*5==60'] },
+    { t: 'sum', h: 'これだけ', items: ['<b>素数</b>：約数が 1 とその数の<b>2こだけ</b>（1 は素数ではない）', '素因数分解：小さい素数で、わり切れるかぎりわる', '同じ素数は ² や ³ でまとめる'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(ftree([[2, 36, 72], [2, 18], [2, 9], [3, 3]])), q: '72 を素因数分解すると？', o: ['2³ × 3²', '2² × 3³', '8 × 9'], a: 0, why: '2 が3回、3 が2回 → <b>2³ × 3²</b>（8 × 9 は素数のかけ算ではない）', chk: ['2**3*3**2==72', '2**2*3**3==108'] },
+    { t: 'ok' }
+  ] };
+  L.j_value = { goal: '式の値（文字に数を入れる）', light: true, slides: [
+    { t: 'scene', h: 'x の所に数を入れる', steps: [
+      { fig: box(col(['2x ＋ 7', '↓ x ＝ −3'], -1)), say: '2x は 2 × x のこと' },
+      { fig: box(col(['2 × (−3) ＋ 7'], 0)), say: '負の数は<b>（ ）をつけて</b>入れる' },
+      { fig: box(col(['2 × (−3) ＋ 7', '＝ −6 ＋ 7', '＝ 1'], 2)), say: 'かけ算が先 → <b>1</b>' }
+    ], chk: ['2*(-3)+7==1', '2*(-3)==-6'] },
+    { t: 'scene', h: 'x² と −x² のちがい', steps: [
+      { fig: box(col(['x ＝ −4 のとき', 'x² ＝ (−4) × (−4) ＝ 16'], 1)), say: 'x² は <b>x ごと</b> 2回かける' },
+      { fig: box(col(['x ＝ −4 のとき', '−x² ＝ −(16) ＝ −16'], 1)), say: '−x² は、x² を出してから <b>− をつける</b>' }
+    ], chk: ['(-4)**2==16', '-((-4)**2)==-16'] },
+    { t: 'sum', h: 'これだけ', items: ['負の数は<b>（ ）をつけて</b>入れる', 'x² ＝ x × x、−x² ＝ −(x × x)', '入れたあとは、計算の順番どおり'] },
+    { t: 'guess', h: '自分でやってみよう', q: 'x ＝ −3 のとき、−2x − 6 の値は？', o: ['0', '−12', '12'], a: 0, why: '−2 × (−3) − 6 ＝ 6 − 6 ＝ <b>0</b>', chk: ['-2*(-3)-6==0', '-2*3-6==-12'] },
+    { t: 'ok' }
+  ] };
+  L.j_eqw = { goal: '方程式の文章題', light: true, slides: [
+    { t: 'scene', h: 'テープ図で「＝」を見つける', steps: [
+      { fig: box(tape([[40, '120'], [40, '120'], [40, '120'], [40, '120'], [40, '120'], [40, '120'], [40, '150', GOLD]], '870円')), say: '1こ120円のパンを何こかと、150円の牛乳で 870円' },
+      { fig: box(tape([[240, '120 × x'], [40, '150', GOLD]], '870円')), say: 'パンを <b>x こ</b>とすると、120x ＋ 150 ＝ 870' },
+      { fig: box(col(['120x ＝ 870 − 150 ＝ 720', 'x ＝ 720 ÷ 120 ＝ 6'], 1)), say: 'とくと <b>x ＝ 6</b>（たしかめ：120 × 6 ＋ 150 ＝ 870）' }
+    ], chk: ['120*6+150==870', '870-150==720', '720//120==6'] },
+    { t: 'sum', h: '手順', items: ['① 何を <b>x</b> にするか決める', '② <b>同じもの</b>を2通りに表して ＝ でつなぐ', '③ とく → ④ <b>聞かれているもの</b>を答えて、たしかめる'] },
+    { t: 'guess', h: '自分でやってみよう', q: '1人3こずつ配ると4こあまり、1人5こずつ配ると6こたりない。人数は？', o: ['5人', '10人', '19人'], a: 0, why: 'あめの数を2通りに：3x ＋ 4 ＝ 5x − 6 → 2x ＝ 10 → <b>5人</b>（19 はあめの数）', chk: ['3*5+4==5*5-6', '3*5+4==19', '4+6==10'] },
+    { t: 'ok' }
+  ] };
+  L.j_sector = { goal: 'おうぎ形の弧の長さと面積', light: true, slides: [
+    { t: 'scene', h: '円の「何分の1」？', steps: [
+      { fig: box(sector(60, '60° は 360° の 1/6')), say: 'ピザの1切れ。中心角 60° は、円全体（360°）の <b>1/6</b>' },
+      { fig: box(col(['円の面積 ＝ π × 6² ＝ 36π', 'おうぎ形 ＝ 36π × 1/6 ＝ 6π'], 1)), say: '半径 6cm なら、面積は 円の 1/6 → <b>6π cm²</b>' },
+      { fig: box(col(['円周 ＝ 2π × 6 ＝ 12π', '弧 ＝ 12π × 1/6 ＝ 2π'], 1)), say: '弧の長さも 円周の 1/6 → <b>2π cm</b>' }
+    ], chk: ['F(60,360)==F(1,6)', '36*F(1,6)==6', '12*F(1,6)==2'] },
+    { t: 'sum', h: 'これだけ', items: ['中学では円周率を <b>π</b> で表す', '弧の長さ ＝ 2πr × 中心角/360', '面積 ＝ πr² × 中心角/360（<b>長さか広さか</b>を先に見る）'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sector(90, '90° は 1/4')), q: '半径 4cm、中心角 90° のおうぎ形の面積は？', o: ['4π cm²', '2π cm²', '16π cm²'], a: 0, why: 'π × 4² × 1/4 ＝ <b>4π cm²</b>（2π は弧の長さ、16π は円全体）', chk: ['16*F(90,360)==4', '8*F(1,4)==2'] },
+    { t: 'ok' }
+  ] };
+  L.j_solid3 = { goal: '立体の表面積と体積', light: true, slides: [
+    { t: 'scene', h: '柱と錐', steps: [
+      { fig: box(cylcone()), say: '底面と高さが同じなら、<b>錐の体積は柱の 1/3</b>' },
+      { fig: box(col(['円柱：π × 3² × 5 ＝ 45π', '円錐：45π × 1/3 ＝ 15π'], 1)), say: '半径 3cm・高さ 5cm なら、円柱 45π cm³、円錐 <b>15π cm³</b>' }
+    ], chk: ['3*3*5==45', '45*F(1,3)==15'] },
+    { t: 'sum', h: '公式', items: ['柱体 ＝ 底面積 × 高さ', '錐体 ＝ 底面積 × 高さ × <b>1/3</b>', '球：体積 ＝ 4/3 πr³、表面積 ＝ 4πr²'] },
+    { t: 'guess', h: '自分でやってみよう', q: '半径 3cm の球の体積は？', o: ['36π cm³', '12π cm³', '108π cm³'], a: 0, why: '4/3 × π × 3³ ＝ 4/3 × 27π ＝ <b>36π cm³</b>', chk: ['F(4,3)*27==36', '4*27==108'] },
+    { t: 'ok' }
+  ] };
+  L.j_data = { goal: 'データの分布', light: true, slides: [
+    { t: 'scene', h: 'ヒストグラムで見る', steps: [
+      { fig: box(bars([3, 5, 8, 4], null, 9)), say: '階級ごとの人数（度数）：3、5、8、4 人（合計 20人）' },
+      { fig: box(col(['3つ目の階級の相対度数', '8 ÷ 20 ＝ 0.4'], 1)), say: '<b>相対度数</b> ＝ その階級の度数 ÷ 合計（人数がちがうクラスでもくらべられる）' },
+      { fig: box(col(['3つ目までの累積度数', '3 ＋ 5 ＋ 8 ＝ 16'], 1)), say: '<b>累積度数</b> ＝ はじめからその階級までの合計' }
+    ], chk: ['3+5+8+4==20', "F(8,20)==F('0.4')", '3+5+8==16'] },
+    { t: 'sum', h: 'ことば', items: ['<b>範囲</b> ＝ 最大値 − 最小値', '<b>相対度数</b> ＝ 度数 ÷ 合計（全部たすと 1）', '<b>累積度数</b> ＝ 小さい階級からの合計'] },
+    { t: 'guess', h: '自分でやってみよう', q: '20人のクラスで、ある階級の度数が 2人。相対度数は？', o: ['0.1', '10', '0.2'], a: 0, why: '2 ÷ 20 ＝ <b>0.1</b>（相対度数は 1 より大きくならない）', chk: ["F(2,20)==F('0.1')", '20/2==10'] },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
