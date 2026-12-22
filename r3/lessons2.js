@@ -162,6 +162,124 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 中1につながる単元の図の授業（v52）。数字はすべて chk で確かめる =====
+  function tiles(rows) { // 文字式のタイル：rows = [[種類, こ数, 色?], …]（'x' は長いタイル、'1' は小さい四角）
+    var x = 8, y = 10, h = '';
+    rows.forEach(function (r) {
+      for (var i = 0; i < r[1]; i++) {
+        var neg = r[0].charAt(0) === '-', isX = r[0].indexOf('x') >= 0, w = isX ? 34 : 18, hh = isX ? 34 : 18, col = r[2] || (neg ? RED : (isX ? BLUE : GOLD));
+        if (x + w > 292) { x = 8; y += 42; }
+        h += '<rect x="' + x + '" y="' + (y + (isX ? 0 : 16)) + '" width="' + w + '" height="' + hh + '" rx="4" fill="' + col + '" stroke="' + INK + '" stroke-width="2"/>';
+        h += '<text x="' + (x + w / 2) + '" y="' + (y + (isX ? 23 : 30)) + '" text-anchor="middle" font-size="' + (isX ? 17 : 12) + '" font-weight="800" fill="#fff">' + (r[3] || (isX ? (neg ? '−x' : 'x') : (neg ? '−1' : '1'))) + '</text>';
+        x += w + 5;
+      }
+      x += 14;
+    });
+    return '<svg viewBox="0 0 300 ' + (y + 46) + '" class="lv-grid">' + h + '</svg>';
+  }
+  function tbl(xs, ys, nameX, nameY, mark) { // 表：mark=[i, j, 文字] で i 列→j 列に矢印
+    var cw = 240 / xs.length, h = '<svg viewBox="0 0 300 ' + (mark ? 118 : 80) + '" class="lv-grid">';
+    [[nameX, xs, 10], [nameY, ys, 44]].forEach(function (r) {
+      h += '<rect x="2" y="' + r[2] + '" width="56" height="32" fill="#e9eefb" stroke="' + INK + '" stroke-width="2"/><text x="30" y="' + (r[2] + 22) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + INK + '">' + r[0] + '</text>';
+      r[1].forEach(function (v, i) { h += '<rect x="' + (58 + i * cw) + '" y="' + r[2] + '" width="' + cw + '" height="32" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="2"/><text x="' + (58 + i * cw + cw / 2) + '" y="' + (r[2] + 22) + '" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK + '">' + v + '</text>'; });
+    });
+    if (mark) { var a = 58 + mark[0] * cw + cw / 2, b = 58 + mark[1] * cw + cw / 2;
+      h += '<path d="M' + a + ',80 Q' + ((a + b) / 2) + ',112 ' + b + ',80" fill="none" stroke="' + RED + '" stroke-width="3"/><text x="' + ((a + b) / 2) + '" y="112" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">' + mark[2] + '</text>'; }
+    return h + '</svg>';
+  }
+  function bal(left, right, tilt) { // てんびん：left/right は tiles と同じ形の配列（左右がつり合う）
+    var pan = function (cx, rows) { // 下から積む（はみ出したら上の段へ）
+      var x = cx - 68, base = 78, lineH = 0, h = '';
+      rows.forEach(function (r) { for (var i = 0; i < r[1]; i++) { var isX = r[0] === 'x', w = isX ? 22 : 11, hh = isX ? 22 : 11;
+        if (x + w > cx + 70) { x = cx - 68; base -= lineH + 2; lineH = 0; }
+        h += '<rect x="' + x + '" y="' + (base - hh) + '" width="' + w + '" height="' + hh + '" rx="2" fill="' + (isX ? BLUE : GOLD) + '" stroke="' + INK + '" stroke-width="1.2"/>' + (isX ? '<text x="' + (x + 11) + '" y="' + (base - 6) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">x</text>' : '');
+        x += w + 2; lineH = Math.max(lineH, hh); } x += 5; });
+      return h; };
+    var h = '<svg viewBox="0 0 300 120" class="lv-grid"><polygon points="150,84 136,116 164,116" fill="' + INK + '"/><line x1="4" y1="82" x2="296" y2="82" stroke="' + INK + '" stroke-width="4"/>';
+    h += '<rect x="6" y="78" width="138" height="6" fill="' + CRUST + '"/><rect x="156" y="78" width="138" height="6" fill="' + CRUST + '"/>';
+    return h + pan(76, left) + pan(226, right) + '</svg>';
+  }
+  function col(lines, hi) { // 数の並び（パターンを見る）
+    var h = '<svg viewBox="0 0 300 ' + (lines.length * 26 + 8) + '" class="lv-grid">';
+    lines.forEach(function (t, i) { h += '<text x="150" y="' + (24 + i * 26) + '" text-anchor="middle" font-size="18" font-weight="' + (i === hi ? 800 : 500) + '" fill="' + (i === hi ? RED : INK) + '">' + t + '</text>'; });
+    return h + '</svg>';
+  }
+
+  L.moji = { goal: '文字と式（x を使う）', light: true, slides: [
+    { t: 'scene', h: 'わからない数を x にする', steps: [
+      { fig: box(tiles([['x', 3]]), 'x 円のスパイクひも 3本'), say: '1本の値だんがわからない → <b>x 円</b>とおく。3本で <b>3 × x</b> 円' },
+      { fig: box(tiles([['x', 3], ['1', 5, null, '10']]), '3 × x ＋ 50'), say: '50円のシールも買う（小さい四角1こ＝10円、5こで50円）→ <b>3 × x ＋ 50</b> 円' },
+      { fig: box(tiles([['x', 3], ['1', 5, null, '10']]), 'x ＝ 40 なら 3 × 40 ＋ 50 ＝ 170'), say: 'x に <b>40</b> を入れると、<b>170円</b>' }
+    ], chk: ['3*40+50==170', '5*10==50'] },
+    { t: 'scene', h: '反対に、x を見つける', steps: [
+      { fig: box(tiles([['x', 3], ['1', 5, null, '10']]), '3 × x ＋ 50 ＝ 170'), say: '代金が 170円 だったら、x はいくつ？' },
+      { fig: box(tiles([['x', 3]]), '3 × x ＝ 170 − 50 ＝ 120'), say: 'シールの 50円 を<b>ひく</b> → ひも3本で 120円' },
+      { fig: box(tiles([['x', 1]]), 'x ＝ 120 ÷ 3 ＝ 40'), say: '3本で120円 → 1本は <b>40円</b>' }
+    ], chk: ['170-50==120', '120//3==40', '3*40+50==170'] },
+    { t: 'sum', h: 'これだけ', items: ['わからない数は <b>x</b> とおいて式にする', 'x の値がわかれば、<b>入れて</b>計算', '式の答えがわかれば、<b>逆にたどって</b> x を見つける'] },
+    { t: 'guess', h: '自分でやってみよう', q: 'x ＝ 12 のとき、3 × x ＋ 11 は？', o: ['47', '26', '36'], a: 0, why: '3 × 12 ＝ 36、36 ＋ 11 ＝ <b>47</b>（36 はたすのをわすれた答え）', chk: ['3*12+11==47', '3*12==36', '3+12+11==26'] },
+    { t: 'ok' }
+  ] };
+  L.prop = { goal: '比例と反比例', light: true, slides: [
+    { t: 'scene', h: '比例：いっしょにふえる', steps: [
+      { fig: box(tbl([1, 2, 3, 4], [3, 6, 9, 12], 'x 本', 'y 点')), say: 'シュート1本で3点のゲーム。x 本決めると y 点' },
+      { fig: box(tbl([1, 2, 3, 4], [3, 6, 9, 12], 'x 本', 'y 点', [1, 3, '×2'])), say: 'x が<b>2倍</b>になると、y も<b>2倍</b> → これが<b>比例</b>' },
+      { fig: box(tbl([1, 2, 3, 4], [3, 6, 9, 12], 'x 本', 'y 点')), say: 'いつも y ＝ <b>3 × x</b>（y ÷ x はいつも 3）' }
+    ], chk: ['[3*x for x in [1,2,3,4]]==[3,6,9,12]', '12==6*2', 'all(y//x==3 for x,y in zip([1,2,3,4],[3,6,9,12]))'] },
+    { t: 'scene', h: '反比例：一方がふえると一方がへる', steps: [
+      { fig: box(tbl([1, 2, 3, 4], [12, 6, 4, 3], 'x 人', 'y こ')), say: 'ボール12こを x 人で同じ数ずつ分けると、1人 y こ' },
+      { fig: box(tbl([1, 2, 3, 4], [12, 6, 4, 3], 'x 人', 'y こ', [0, 1, '÷2'])), say: 'x が<b>2倍</b>になると、y は<b>半分</b> → これが<b>反比例</b>' },
+      { fig: box(tbl([1, 2, 3, 4], [12, 6, 4, 3], 'x 人', 'y こ')), say: 'いつも x × y ＝ <b>12</b>' }
+    ], chk: ['[12//x for x in [1,2,3,4]]==[12,6,4,3]', 'all(x*y==12 for x,y in zip([1,2,3,4],[12,6,4,3]))'] },
+    { t: 'sum', h: 'これだけ', items: ['<b>比例</b>：y ÷ x がいつも同じ（y ＝ きまった数 × x）', '<b>反比例</b>：x × y がいつも同じ', 'わからないときは、<b>表</b>をかいて 2倍・3倍 の変わり方を見る'] },
+    { t: 'guess', h: '自分でやってみよう', q: 'y は x に比例。x ＝ 3 のとき y ＝ 6。x ＝ 5 のとき y は？', o: ['10', '8', '15'], a: 0, why: 'y ÷ x ＝ 6 ÷ 3 ＝ 2 → y ＝ 2 × x。2 × 5 ＝ <b>10</b>', chk: ['6//3==2', '2*5==10'] },
+    { t: 'ok' }
+  ] };
+  L.ratio = { goal: '比', light: true, slides: [
+    { t: 'scene', h: '比は「何こ分と何こ分」', steps: [
+      { fig: box(bar(10, [RED, RED, RED, RED, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]), '赤 4 : 青 6'), say: 'スポドリの粉 4 さじ と 水 6 カップ → <b>4 : 6</b>' },
+      { fig: box(bar(5, [RED, RED, BLUE, BLUE, BLUE]), '2 : 3'), say: '両方を <b>2 でわる</b> → <b>2 : 3</b>（味は同じ）' },
+      { fig: box(bar(15, [RED, RED, RED, RED, RED, RED, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]), '2 : 3 ＝ 6 : 9'), say: '両方を <b>3倍</b>しても同じ比 → <b>6 : 9</b>' }
+    ], chk: ['F(4,6)==F(2,3)', 'F(2,3)==F(6,9)', '4//2==2 and 6//2==3', '2*3==6 and 3*3==9'] },
+    { t: 'sum', h: 'これだけ', items: ['両方に<b>同じ数</b>をかけても、わっても、比は同じ', 'いちばん簡単な比：<b>最大公約数</b>でわる', 'a : b ＝ c : x は、a が c に<b>何倍</b>になったかを見る'] },
+    { t: 'guess', h: '自分でやってみよう', q: '7 : 3 ＝ 35 : x のとき、x は？', o: ['15', '31', '105'], a: 0, why: '7 → 35 は <b>5倍</b>。3 × 5 ＝ <b>15</b>', chk: ['35//7==5', '3*5==15', 'F(7,3)==F(35,15)'] },
+    { t: 'ok' }
+  ] };
+  L.seifu_mul = { goal: '正負の数のかけ算・わり算', light: true, slides: [
+    { t: 'scene', h: 'ならびを見ると、きまりが見える', steps: [
+      { fig: box(col(['3 × 2 ＝ 6', '3 × 1 ＝ 3', '3 × 0 ＝ 0'], -1)), say: 'かける数が1へるごとに、答えは <b>3 へる</b>' },
+      { fig: box(col(['3 × 2 ＝ 6', '3 × 1 ＝ 3', '3 × 0 ＝ 0', '3 × (−1) ＝ −3'], 3)), say: 'そのまま続けると 3 × (−1) ＝ <b>−3</b>（＋と− は −）' },
+      { fig: box(col(['(−3) × 1 ＝ −3', '(−3) × 0 ＝ 0', '(−3) × (−1) ＝ ＋3'], 2)), say: '(−3) をかけると、答えは 3 ずつ<b>ふえる</b> → (−3) × (−1) ＝ <b>＋3</b>' }
+    ], chk: ['3*2==6 and 3*1==3 and 3*0==0', '3*(-1)==-3', '(-3)*1==-3 and (-3)*0==0', '(-3)*(-1)==3'] },
+    { t: 'sum', h: '符号のきまり', items: ['<b>同じ符号</b>どうし → ＋（(−) × (−) ＝ ＋）', '<b>ちがう符号</b>どうし → −', 'わり算も同じきまり：(−12) ÷ (−3) ＝ ＋4'], chk: ['(-12)//(-3)==4'] },
+    { t: 'guess', h: '自分でやってみよう', q: '(−9) × (＋6) ＝ ？', o: ['−54', '＋54', '−15'], a: 0, why: 'ちがう符号 → <b>−</b>。9 × 6 ＝ 54 → <b>−54</b>', chk: ['(-9)*6==-54', '9*6==54', '-9-6==-15'] },
+    { t: 'ok' }
+  ] };
+  L.moji_calc = { goal: '文字式の計算', light: true, slides: [
+    { t: 'scene', h: 'タイルでまとめよう', steps: [
+      { fig: box(tiles([['x', 2], ['x', 4, GRN], ['-1', 5]]), '2x ＋ 4x − 5'), say: 'x のタイル（青と緑）と、−1 のタイル（赤）' },
+      { fig: box(tiles([['x', 6], ['-1', 5]]), '6x − 5'), say: '<b>x どうし</b>だけまとめる → 2x ＋ 4x ＝ <b>6x</b>。−5 はそのまま' }
+    ], chk: ['2+4==6'] },
+    { t: 'scene', h: 'かっこは、中の全部にかける', steps: [
+      { fig: box(tiles([['-x', 3], ['1', 7]]), '(−3x ＋ 7) が 1組'), say: '4(−3x ＋ 7) は、これが <b>4組</b>' },
+      { fig: box(tiles([['-x', 12], ['1', 28]]), '−12x ＋ 28'), say: '−3x × 4 ＝ <b>−12x</b>、7 × 4 ＝ <b>28</b>（分配法則と同じ）' }
+    ], chk: ['-3*4==-12', '7*4==28'] },
+    { t: 'sum', h: 'これだけ', items: ['<b>x の項どうし</b>、<b>数の項どうし</b>をまとめる', 'かっこの前の数は、かっこの<b>中の全部</b>にかける', '−( ) をはずすと、中の<b>符号が全部かわる</b>'] },
+    { t: 'guess', h: '自分でやってみよう', q: '(3x − 7) − (9x − 1) ＝ ？', o: ['−6x − 6', '−6x − 8', '12x − 8'], a: 0, why: '−( ) で符号が変わる → 3x − 7 − 9x ＋ 1 ＝ <b>−6x − 6</b>（−8 は −1 の符号を変えわすれた答え）', chk: ['3-9==-6', '-7+1==-6', '-7-1==-8'] },
+    { t: 'ok' }
+  ] };
+  L.eq1 = { goal: '1次方程式', light: true, slides: [
+    { t: 'scene', h: 'てんびんでつり合いを見る', steps: [
+      { fig: box(bal([['x', 3], ['1', 4]], [['1', 19]]), '3x ＋ 4 ＝ 19'), say: '左と右がつり合っている（＝ はつり合いのしるし）' },
+      { fig: box(bal([['x', 3]], [['1', 15]]), '3x ＝ 15'), say: '<b>両方から 4 をとる</b> → まだつり合う' },
+      { fig: box(bal([['x', 1]], [['1', 5]]), 'x ＝ 5'), say: '<b>両方を 3 でわる</b> → x ＝ <b>5</b>' }
+    ], chk: ['3*5+4==19', '19-4==15', '15//3==5'] },
+    { t: 'sum', h: 'これだけ', items: ['両方に<b>同じこと</b>をしても、つり合いはくずれない', '数の項を右へ（移項すると符号が変わる）', 'x の前の数で<b>両方をわる</b>', '最後に、もとの式に入れて<b>たしかめる</b>'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(bal([['x', 9], ['1', 6]], [['x', 5], ['1', 26]])), q: '9x ＋ 6 ＝ 5x ＋ 26 の x は？', o: ['5', '8', '4'], a: 0, why: '両方から 5x と 6 をとる → 4x ＝ 20 → x ＝ <b>5</b>（たしかめ：9×5＋6 ＝ 51、5×5＋26 ＝ 51）', chk: ['9*5+6==5*5+26', '26-6==20', '9-5==4', '20//4==5'] },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
