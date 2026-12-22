@@ -358,6 +358,85 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 3回目（v54）：平均・面積・円・体積・計算の順番・あまりのあるわり算 =====
+  function bars(vals, level, max) { // ぼうグラフ：level があれば平らにした線
+    max = max || Math.max.apply(null, vals); var w = 240 / vals.length, h = '<svg viewBox="0 0 300 150" class="lv-grid"><line x1="20" y1="130" x2="290" y2="130" stroke="' + INK + '" stroke-width="2"/>', Y = function (v) { return 130 - v / max * 110; };
+    vals.forEach(function (v, i) { var x = 30 + i * w; h += '<rect x="' + (x + 6) + '" y="' + Y(v) + '" width="' + (w - 12) + '" height="' + (130 - Y(v)) + '" fill="' + BLUE + '" stroke="' + INK + '" stroke-width="2"/><text x="' + (x + w / 2) + '" y="' + (Y(v) - 5) + '" text-anchor="middle" font-size="14" font-weight="800" fill="' + INK + '">' + v + '</text>'; });
+    if (level != null) h += '<line x1="24" y1="' + Y(level) + '" x2="288" y2="' + Y(level) + '" stroke="' + RED + '" stroke-width="3" stroke-dasharray="7 5" class="lv-pop"/><text x="288" y="16" text-anchor="end" font-size="14" font-weight="800" fill="' + RED + '">- - 平らにすると ' + level + '</text>';
+    return h + '</svg>';
+  }
+  function shp(pts, extra, lab) { // 図形：pts の多角形＋ラベル
+    var h = '<svg viewBox="0 0 300 150" class="lv-grid"><polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="rgba(47,111,214,.18)" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' + (extra || '');
+    (lab || []).forEach(function (l) { h += '<text x="' + l[0] + '" y="' + l[1] + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + (l[3] || INK) + '">' + l[2] + '</text>'; });
+    return h + '</svg>';
+  }
+  function dash(a, b, c, d, cl) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + (cl || RED) + '" stroke-width="3" stroke-dasharray="6 4"/>'; }
+  function grp(n, k) { // n こを k こずつのまとまりに（あまりは灰色）
+    var h = '<svg viewBox="0 0 300 ' + (Math.ceil(n / 10) * 26 + 6) + '" class="lv-grid">', cols = [BLUE, GRN, GOLD, RED, '#8a5cd6', '#2fb3b3'], full = Math.floor(n / k) * k;
+    for (var i = 0; i < n; i++) { var x = 16 + (i % 10) * 27, y = 15 + Math.floor(i / 10) * 26; h += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (i < full ? cols[Math.floor(i / k) % cols.length] : '#c9c9c9') + '" stroke="' + INK + '" stroke-width="2"/>'; }
+    return h + '</svg>';
+  }
+  L.avg = { goal: '平均', light: true, slides: [
+    { t: 'scene', h: '平均は「平らにならす」', steps: [
+      { fig: box(bars([14, 6, 5, 7], null, 16)), say: '4試合のシュート数：14、6、5、7' },
+      { fig: box(bars([14, 6, 5, 7], 8, 16)), say: '多い所から少ない所へ分けて<b>平らにすると 8</b>' },
+      { fig: box(col(['14 ＋ 6 ＋ 5 ＋ 7 ＝ 32', '32 ÷ 4 ＝ 8'], 1)), say: '計算では、<b>合計 ÷ こ数</b>' }
+    ], chk: ['14+6+5+7==32', '32/4==8'] },
+    { t: 'sum', h: 'これだけ', items: ['平均 ＝ <b>合計 ÷ こ数</b>', '合計 ＝ 平均 × こ数（逆にも使える）', '0 の日も<b>こ数に入れる</b>'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(bars([9, 3, 6], null, 10)), q: '9、3、6 の平均は？', o: ['6', '18', '9'], a: 0, why: '9 ＋ 3 ＋ 6 ＝ 18、18 ÷ 3 ＝ <b>6</b>（18 は合計のまま）', chk: ['(9+3+6)/3==6', '9+3+6==18'] },
+    { t: 'ok' }
+  ] };
+  L.area = { goal: '面積（三角形・平行四辺形・台形）', light: true, slides: [
+    { t: 'scene', h: '長方形にして考える', steps: [
+      { fig: box(shp([[60, 120], [200, 120], [250, 50], [110, 50]], dash(110, 50, 110, 120), [[130, 142, '底辺 4cm'], [90, 90, '高さ', RED]])), say: '平行四辺形：底辺と<b>高さ</b>（底辺に垂直な長さ）' },
+      { fig: box(shp([[110, 120], [250, 120], [250, 50], [110, 50]], '<polygon points="200,120 250,120 250,50" fill="rgba(224,69,123,.35)" stroke="' + RED + '" stroke-width="2"/>', [[180, 142, '底辺 4cm'], [90, 90, '高さ 2cm', RED]])), say: '左の三角を右へ動かすと<b>長方形</b> → 4 × 2 ＝ 8cm²' },
+      { fig: box(shp([[60, 120], [200, 120], [250, 50], [110, 50]], '<line x1="60" y1="120" x2="250" y2="50" stroke="' + RED + '" stroke-width="3"/><polygon points="60,120 200,120 250,50" fill="rgba(224,69,123,.35)"/>', [[130, 142, '底辺 4cm']])), say: '三角形は平行四辺形の<b>半分</b> → 4 × 2 ÷ 2 ＝ <b>4cm²</b>' }
+    ], chk: ['4*2==8', '4*2/2==4'] },
+    { t: 'sum', h: '公式', items: ['平行四辺形 ＝ 底辺 × 高さ', '三角形 ＝ 底辺 × 高さ <b>÷ 2</b>', '台形 ＝ (上底 ＋ 下底) × 高さ <b>÷ 2</b>（同じ台形を2つで平行四辺形）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '上底5cm、下底7cm、高さ2cm の台形の面積は？', o: ['12cm²', '24cm²', '70cm²'], a: 0, why: '(5 ＋ 7) × 2 ÷ 2 ＝ <b>12cm²</b>（24 は ÷2 をわすれた答え）', chk: ['(5+7)*2/2==12', '(5+7)*2==24'] },
+    { t: 'ok' }
+  ] };
+  L.circle = { goal: '円（円周・面積）', light: true, slides: [
+    { t: 'scene', h: '半径・直径・円周', steps: [
+      { fig: box('<svg viewBox="0 0 300 150" class="lv-grid"><circle cx="150" cy="75" r="62" fill="rgba(47,111,214,.15)" stroke="' + INK + '" stroke-width="3"/><circle cx="150" cy="75" r="4" fill="' + INK + '"/><line x1="150" y1="75" x2="212" y2="75" stroke="' + RED + '" stroke-width="3"/><text x="181" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">半径</text></svg>'), say: 'まん中から円までが<b>半径</b>' },
+      { fig: box('<svg viewBox="0 0 300 150" class="lv-grid"><circle cx="150" cy="75" r="62" fill="rgba(47,111,214,.15)" stroke="' + INK + '" stroke-width="3"/><line x1="88" y1="75" x2="212" y2="75" stroke="' + RED + '" stroke-width="3"/><text x="150" y="68" text-anchor="middle" font-size="14" font-weight="800" fill="' + RED + '">直径 ＝ 半径 × 2</text></svg>'), say: 'はしからはしまで（まん中を通る）が<b>直径</b>' },
+      { fig: box(col(['円周 ＝ 直径 × 3.14', '円の面積 ＝ 半径 × 半径 × 3.14'], -1)), say: '円周率は <b>3.14</b> を使う' }
+    ], chk: ['2*1==2'] },
+    { t: 'sum', h: 'これだけ', items: ['円周 ＝ <b>直径</b> × 3.14', '面積 ＝ <b>半径 × 半径</b> × 3.14', '直径が書いてあったら、面積では<b>半分にしてから</b>'] },
+    { t: 'guess', h: '自分でやってみよう', q: '直径 10cm の円の面積は？', o: ['78.5cm²', '314cm²', '31.4cm²'], a: 0, why: '半径は 5cm。5 × 5 × 3.14 ＝ <b>78.5cm²</b>（314 は直径のままかけた答え、31.4 は円周）', chk: ["5*5*F('3.14')==F('78.5')", "10*10*F('3.14')==314", "10*F('3.14')==F('31.4')"] },
+    { t: 'ok' }
+  ] };
+  L.volume = { goal: '体積（直方体・角柱・円柱）', light: true, slides: [
+    { t: 'scene', h: '1cm³ のブロックを数える', steps: [
+      { fig: box(grid(4, 3, function () { return BLUE; }), '1だん目：たて3 × 横4 ＝ 12こ'), say: '1辺1cmの立方体（<b>1cm³</b>）をしきつめる' },
+      { fig: box(col(['1だん 12こ', '× 2だん（高さ 2cm）', '＝ 24こ ＝ 24cm³'], 2)), say: 'それを<b>高さの分</b>だけ積む' }
+    ], chk: ['3*4==12', '12*2==24'] },
+    { t: 'sum', h: 'これだけ', items: ['直方体 ＝ たて × 横 × 高さ', '角柱・円柱 ＝ <b>底面積 × 高さ</b>', '円柱の底面積 ＝ 半径 × 半径 × 3.14'] },
+    { t: 'guess', h: '自分でやってみよう', q: '底面の半径 5cm、高さ 5cm の円柱の体積は？', o: ['392.5cm³', '78.5cm³', '157cm³'], a: 0, why: '底面積 5 × 5 × 3.14 ＝ 78.5、× 高さ 5 ＝ <b>392.5cm³</b>', chk: ["5*5*F('3.14')==F('78.5')", "F('78.5')*5==F('392.5')", "10*F('3.14')*5==157"] },
+    { t: 'ok' }
+  ] };
+  L.calc_order = { goal: '計算の順番', light: true, slides: [
+    { t: 'scene', h: '順番をまちがえると答えが変わる', steps: [
+      { fig: box(col(['5 ＋ 2 × 6'], -1)), say: '左から？ それとも × から？' },
+      { fig: box(col(['5 ＋ 2 × 6', '＝ 5 ＋ 12'], 1)), say: '<b>× と ÷ が先</b>：2 × 6 ＝ 12' },
+      { fig: box(col(['5 ＋ 2 × 6', '＝ 5 ＋ 12', '＝ 17'], 2)), say: 'それから ＋：<b>17</b>（左から計算すると 42 になってしまう）' }
+    ], chk: ['5+2*6==17', '(5+2)*6==42'] },
+    { t: 'sum', h: '順番', items: ['① <b>かっこ</b>の中', '② <b>× と ÷</b>', '③ <b>＋ と −</b>（同じなかまは左から）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '20 − 12 ÷ 4 ＝ ？', o: ['17', '2', '8'], a: 0, why: '÷ が先：12 ÷ 4 ＝ 3。20 − 3 ＝ <b>17</b>（2 は左から計算した答え）', chk: ['20-12/4==17', '(20-12)/4==2', '20-12==8'] },
+    { t: 'ok' }
+  ] };
+  L.div_rem = { goal: 'あまりのあるわり算', light: true, slides: [
+    { t: 'scene', h: 'まとまりを作ろう', steps: [
+      { fig: box(grp(14, 14)), say: 'ボールが14こ。4こずつふくろに入れる' },
+      { fig: box(grp(14, 4)), say: '4こずつのまとまりが <b>3つ</b>、灰色が <b>2こ</b> あまる' },
+      { fig: box(col(['14 ÷ 4 ＝ 3 あまり 2', 'たしかめ：4 × 3 ＋ 2 ＝ 14'], 1)), say: 'あまりは、わる数（4）より<b>小さい</b>' }
+    ], chk: ['14//4==3 and 14%4==2', '4*3+2==14'] },
+    { t: 'sum', h: '答え方に注意', items: ['「全員が乗るには何台？」→ あまりの分も1台いる（<b>＋1</b>）', '「何ふくろできる？」→ あまりは数えない', 'たしかめ：わる数 × 答え ＋ あまり ＝ わられる数'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(grp(23, 5)), q: '23人が5人ずつ車に乗る。全員が乗るには何台？', o: ['5台', '4台', '3台'], a: 0, why: '23 ÷ 5 ＝ 4 あまり 3。あまった3人にも車が1台いる → 4 ＋ 1 ＝ <b>5台</b>', chk: ['23//5==4 and 23%5==3', '4+1==5'] },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
