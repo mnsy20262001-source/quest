@@ -904,6 +904,108 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 英語の文の形も図の授業に（v60）。きまりは前の授業（lessons.js・jr2.js）と同じものだけ =====
+  var ROLE = { s: [BLUE, '#fff', 'だれが'], v: [RED, '#fff', '動詞'], b: [GOLD, INK, 'be動詞'], q: [GRN, '#fff', ''], x: ['#fff', INK, ''] };
+  function sent(ws) { // 英文をことばのブロックで：ws = [[語, 役わり, 下の小さい字]]
+    return '<div class="lv-sent">' + ws.map(function (w) { var r = ROLE[w[1] || 'x']; var lab = w[2] != null ? w[2] : r[2];
+      return '<span class="ch"><b class="en" style="background:' + r[0] + ';color:' + r[1] + '">' + w[0] + '</b><small>' + (lab || '&nbsp;') + '</small></span>'; }).join('') + '</div>';
+  }
+  function chg(rows) { // 形のかわり方：rows = [[もと, かわった形, かわった所, ひとこと]]
+    return '<div class="lv-chg">' + rows.map(function (r) { var i = r[1].length - r[2].length;
+      return '<div><span class="en">' + r[0] + '</span><i>→</i><span class="en">' + r[1].slice(0, i) + '<u>' + r[2] + '</u></span><small>' + (r[3] || '') + '</small></div>'; }).join('') + '</div>';
+  }
+  L.en_3sg = { goal: '三単現の s', light: true, slides: [
+    { t: 'scene', h: '主語で動詞がかわる', steps: [
+      { fig: box(sent([['I', 's'], ['play', 'v'], ['soccer.']])), say: 'I のときは play のまま' },
+      { fig: box(sent([['Ken', 's', '3人称・1人'], ['plays', 'v', 's がつく'], ['soccer.']])), say: '主語が <b>I・you 以外の1人・1つ</b>（3人称・単数）で<b>今</b>のこと → 動詞に <b>s</b>' },
+      { fig: box(chg([['go', 'goes', 'es', 'o で終わる'], ['watch', 'watches', 'es', 'ch で終わる'], ['study', 'studies', 'ies', '子音字＋y']])), say: 's・x・ch・sh・o で終わる → <b>es</b>、子音字＋y → <b>ies</b>' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['3人称・単数（he・she・Ken など）＋今 → 動詞に s', 'es・ies になる形もある', '<span class="en">I</span> と <span class="en">you</span> には s はつかない'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sent([['She', 's'], ['( ? )', 'v'], ['English'], ['every day.']])), q: '（study）を正しい形に', o: ['studies', 'study', 'studys'], a: 0, why: 'She は3人称単数。study は子音字＋y なので <b>studies</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_plural = { goal: '名詞の複数形', light: true, slides: [
+    { t: 'scene', h: '2つ以上は形がかわる', steps: [
+      { fig: box(chg([['dog', 'dogs', 's', 'ふつう']])), say: 'ふつうは <b>s</b> をつける' },
+      { fig: box(chg([['dog', 'dogs', 's', 'ふつう'], ['box', 'boxes', 'es', 's・x・ch・sh で終わる'], ['city', 'cities', 'ies', '子音字＋y']])), say: 's・x・ch・sh で終わる → <b>es</b>、子音字＋y → <b>y を i にして es</b>' },
+      { fig: box(chg([['boy', 'boys', 's', 'y の前が母音（a・i・u・e・o）']])), say: 'y の前が <b>a・i・u・e・o</b> なら、そのまま s' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['ふつう → s', 's・x・ch・sh で終わる → es', '子音字＋y → ies（母音＋y はそのまま s）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '<span class="en">bus</span> の複数形は？', o: ['buses', 'buss', 'busies'], a: 0, why: 's で終わるので <b>es</b> → buses' },
+    { t: 'ok' }
+  ] };
+  L.en_past = { goal: '過去形', light: true, slides: [
+    { t: 'scene', h: '「〜した」は動詞の形をかえる', steps: [
+      { fig: box(sent([['I', 's'], ['played', 'v', '〜した'], ['soccer'], ['yesterday.', 'q', '目じるし']])), say: '<span class="en">yesterday・last week</span> が目じるし' },
+      { fig: box(chg([['play', 'played', 'ed', 'ふつう'], ['like', 'liked', 'd', 'e で終わる'], ['study', 'studied', 'ied', '子音字＋y']])), say: 'ふつう → <b>ed</b>、e で終わる → <b>d</b>、子音字＋y → <b>ied</b>' },
+      { fig: box(chg([['go', 'went', 'went', '形がまるごとかわる']])), say: '形がかわる<b>不規則動詞</b>もある。声に出して丸ごと覚える' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['ふつう → ed（e で終わる → d、子音字＋y → ied）', '不規則動詞は丸ごと覚える（go → went）', '不規則動詞に ed はつけない（goed は×）'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sent([['I', 's'], ['( ? )', 'v'], ['to the park'], ['yesterday.', 'q']])), q: '（go）を正しい形に', o: ['went', 'goed', 'goes'], a: 0, why: 'go は不規則動詞。過去形は <b>went</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_prog = { goal: '現在進行形', light: true, slides: [
+    { t: 'scene', h: '「今〜しているところ」', steps: [
+      { fig: box(sent([['Ken', 's'], ['plays', 'v'], ['soccer.']])), say: 'ケンはサッカーを<b>する</b>' },
+      { fig: box(sent([['Ken', 's'], ['is', 'b'], ['playing', 'v', 'ing形'], ['soccer'], ['now.']])), say: '今まさにしている → <b>be動詞 ＋ ing形</b>' },
+      { fig: box(chg([['play', 'playing', 'ing', 'ふつう'], ['make', 'making', 'ing', 'e をとる'], ['run', 'running', 'ning', '最後の文字を重ねる']])), say: 'e で終わる → e をとる、短い母音＋子音字 → 最後の文字を重ねる' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['be動詞（am・is・are）＋ ing形', 'ing形だけではダメ。<b>be動詞とセット</b>', 'make → making、run → running'] },
+    { t: 'guess', h: '自分でやってみよう', q: '<span class="en">swim</span> の ing形は？', o: ['swimming', 'swiming', 'swimeing'], a: 0, why: '短い母音（i）＋子音字（m）で終わるので m を重ねて <b>swimming</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_can = { goal: '助動詞 can', light: true, slides: [
+    { t: 'scene', h: 'できることを言う can', steps: [
+      { fig: box(sent([['She', 's'], ['plays', 'v'], ['the piano.']])), say: '彼女はピアノをひく' },
+      { fig: box(sent([['She', 's'], ['can', 'q', 'できる'], ['play', 'v', '原形'], ['the piano.']])), say: '<b>can ＋ 動詞の原形</b>。she でも s はつけない' },
+      { fig: box(sent([['Can', 'q'], ['she', 's'], ['play', 'v', '原形'], ['the piano?']])), say: '疑問文は Can を前に。否定は <b>can\'t（cannot）＋ 原形</b>' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['can ＋ 原形（主語が he でも s なし）', 'Can ＋ 主語 ＋ 原形 …?', 'can\'t（cannot）＋ 原形'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sent([['He', 's'], ['can', 'q'], ['( ? )', 'v'], ['fast.']])), q: '彼は速く走れる', o: ['run', 'runs', 'running'], a: 0, why: 'can のあとは<b>原形</b>。主語が he でも runs にしない' },
+    { t: 'ok' }
+  ] };
+  L.en_do = { goal: '疑問文（Do・Does・Is・Are）', light: true, slides: [
+    { t: 'scene', h: '「〜しますか？」の作り方', steps: [
+      { fig: box(sent([['Ken', 's'], ['plays', 'v', '動き'], ['soccer.']])), say: 'play などの<b>動き（一般動詞）</b>がある文' },
+      { fig: box(sent([['Does', 'q', '1人なので'], ['Ken', 's'], ['play', 'v', 'もとの形'], ['soccer?']])), say: '前に <b>Does</b>（主語が I・you・2人以上なら Do）。動詞は<b>もとの形</b>にもどす' },
+      { fig: box(sent([['Are', 'b'], ['you', 's'], ['hungry?', 'x', 'ようす']])), say: '動きがない（〜です）→ <b>Is / Are</b> を前に' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['動きの言葉がある → Do / Does', '動きがない（〜です）→ Is / Are', 'Does を使ったら動詞はもとの形（Does he plays は×）'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sent([['( ? )', 'q'], ['Ken', 's'], ['play', 'v'], ['soccer?']])), q: '（ ）に入るのは？', o: ['Does', 'Do', 'Is'], a: 0, why: 'play（動き）がある → Do か Does。Ken は1人 → <b>Does</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_imp = { goal: '命令文', light: true, slides: [
+    { t: 'scene', h: '動詞から始める', steps: [
+      { fig: box(sent([['Run', 'v', '原形から'], ['fast.']])), say: '〜しなさい：<b>主語を言わず、原形で始める</b>' },
+      { fig: box(sent([["Don't", 'q', 'してはいけない'], ['run', 'v'], ['here.']])), say: '〜してはいけない：<b>Don\'t ＋ 原形</b>' },
+      { fig: box(sent([["Let's", 'q', 'しよう'], ['play', 'v'], ['soccer.']])), say: '〜しよう：<b>Let\'s ＋ 原形</b>' },
+      { fig: box(sent([['Be', 'b', 'are の原形'], ['quiet.', 'x', 'ようす']])), say: '動詞がない文（静かに）は <b>Be</b> で始める' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['原形で始める（主語なし）', 'Don\'t ＋ 原形／Let\'s ＋ 原形', 'am・is・are の原形は <b>be</b>（Are quiet. は×）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '「ここで走ってはいけません」（ ）run here.', o: ["Don't", 'Not', "Doesn't"], a: 0, why: '「〜してはいけない」は <b>Don\'t ＋ 原形</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_pron = { goal: '代名詞の形', light: true, slides: [
+    { t: 'scene', h: '置く場所で形がかわる', steps: [
+      { fig: box(sent([['I', 's', '〜は'], ['like', 'v'], ['him.', 'x', '〜を']])), say: '「彼<b>を</b>」は動詞のうしろ → <b>him</b>' },
+      { fig: box(sent([['This', 's'], ['is', 'b'], ['her', 'q', '〜の'], ['pen.']])), say: '「彼女<b>の</b>」＋名詞 → <b>her</b>' },
+      { fig: box('<table class="ls-tbl"><tr><th></th><td>〜は</td><td>〜の</td><td>〜を</td><td>〜のもの</td></tr><tr><th>わたし</th><td>I</td><td>my</td><td>me</td><td>mine</td></tr><tr><th>あなた</th><td>you</td><td>your</td><td>you</td><td>yours</td></tr><tr><th>彼</th><td>he</td><td>his</td><td>him</td><td>his</td></tr><tr><th>彼女</th><td>she</td><td>her</td><td>her</td><td>hers</td></tr><tr><th>わたしたち</th><td>we</td><td>our</td><td>us</td><td>ours</td></tr><tr><th>彼ら</th><td>they</td><td>their</td><td>them</td><td>theirs</td></tr></table>'), say: '表で横に読んで覚えよう' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['〜は：I・he・she…', '〜の ＋ 名詞：my・his・her…', '動詞のうしろ（〜を）：me・him・her・us・them'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(sent([['I', 's'], ['like', 'v'], ['( ? )']])), q: 'わたしは彼が好き', o: ['him', 'he', 'his'], a: 0, why: '動詞 like のうしろ → <b>him</b>' },
+    { t: 'ok' }
+  ] };
+  L.en_wh = { goal: '疑問詞', light: true, slides: [
+    { t: 'scene', h: '答えを見ると決まる', steps: [
+      { fig: box(sent([['I', 's'], ['live', 'v'], ['in Osaka.', 'q', '場所']])), say: '答えが<b>場所</b> → <b>Where</b>（どこ）' },
+      { fig: box('<table class="ls-tbl">' + [['What', '何'], ['Where', 'どこ'], ['When', 'いつ'], ['Who', 'だれ'], ['How', 'どう・どうやって'], ['How many', 'いくつ']].map(function (r) { return '<tr><th class="en">' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'), say: 'セットで覚えよう' }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['答えの文の「何を聞かれたか」を見る', '場所 → Where、時 → When、人 → Who', '数 → How many'] },
+    { t: 'guess', h: '自分でやってみよう', q: '<span class="en">( ) do you live? — I live in Osaka.</span>', o: ['Where', 'What', 'When'], a: 0, why: '答えが場所（大阪）なので <b>Where</b>' },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
