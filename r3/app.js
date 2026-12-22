@@ -2250,7 +2250,7 @@
   function learnHTML(ls, sl) {
     var its = Drill.G[ls.id].items, idx = []; for (var k = sl.from; k < sl.to; k++) idx.push(k % its.length);
     var nS = Math.max(1, ls.rev || 1), h = '<div class="lf-list">';
-    idx.slice(0, nS).forEach(function (k, j) { var f = factOf(ls.id, its[k]); h += '<div class="lf' + (j === nS - 1 ? ' lv-in' : '') + '"><p class="lf-q">' + f.q + '</p><p class="lf-a">→ ' + f.a + '</p>' + (f.e ? '<p class="lf-e">' + GL(f.e) + '</p>' : '') + '</div>'; });
+    idx.slice(0, nS).forEach(function (k, j) { var f = factOf(ls.id, its[k]); h += '<div class="lf' + (j === nS - 1 ? ' lv-in' : '') + '"><p class="lf-q' + (String(f.q).replace(/<[^>]+>/g, '').replace(/🔊/g, '').trim().length <= 6 ? ' lf-big' : '') + '">' + f.q + '</p><p class="lf-a">→ ' + f.a + '</p>' + (f.e ? '<p class="lf-e">' + GL(f.e) + '</p>' : '') + '</div>'; });
     h += '</div>';
     if (nS >= idx.length && !sl.wrap) { S.taught = S.taught || {}; if (taughtN(ls.id) < sl.to) { S.taught[ls.id] = sl.to; save(); } }
     return { h: h, more: nS < idx.length, n: nS, total: idx.length };
