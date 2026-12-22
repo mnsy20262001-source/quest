@@ -53,7 +53,76 @@
     return { q: '1つの辺が ' + s2 + 'cm の正' + m + '角形のまわりの長さは何cm？', a: String(m * s2), unit: 'cm',
       hint: '<b>正多角形は辺の長さがみんな等しい</b>。辺は ' + m + ' 本。', steps: ['正' + m + '角形は ' + m + ' 本の辺が全部等しい', s2 + ' × ' + m + ' ＝ ' + (m * s2) + '（cm）'], p: { k: 'q8' } };
   });
+
+  // 足りなかった算数（偶数と奇数・億と兆・見積り・およその面積・歩合・折れ線グラフ・場合の数）。答えは app-check/miscverify.py で照合
+  function r10(x, u) { return Math.round(x / u) * u; } // 四捨五入（u の位まで）
+  function top1(x) { var u = Math.pow(10, String(x).length - 1); return Math.round(x / u) * u; }
+  add('even_odd', '偶数と奇数', '小5', 'num', function () {
+    var v = pick([1, 2, 3, 4]), n, a, b, c;
+    if (v === 1) { n = R(10, 60); c = Math.floor(n / 2);
+      return { q: '1から ' + n + ' までの整数のうち、偶数はいくつ？', a: String(c), unit: 'こ', hint: '<b>偶数＝2でわり切れる整数</b>（2・4・6…）。' + n + ' ÷ 2 を考えよう。', steps: ['偶数は 2, 4, 6, … と2つごとに1こ', n + ' ÷ 2 ＝ ' + (n / 2 === c ? c : (n / 2).toFixed(1) + ' → ' + c) + '（こ）'], p: { k: 'e1' } }; }
+    if (v === 2) { n = R(10, 60); c = Math.ceil(n / 2);
+      return { q: '1から ' + n + ' までの整数のうち、奇数はいくつ？', a: String(c), unit: 'こ', hint: '<b>奇数＝2でわり切れない整数</b>（1・3・5…）。偶数の数を考えてから、全部の数からひこう。', steps: ['偶数は ' + Math.floor(n / 2) + 'こ', n + ' − ' + Math.floor(n / 2) + ' ＝ ' + c + '（こ）'], p: { k: 'e2' } }; }
+    if (v === 3) { a = R(11, 40); b = a + R(8, 30); c = Math.floor(b / 2) - Math.floor((a - 1) / 2);
+      return { q: a + ' から ' + b + ' までの整数のうち、偶数はいくつ？', a: String(c), unit: 'こ', hint: '1から ' + b + ' までの偶数の数から、1から ' + (a - 1) + ' までの偶数の数をひこう。', steps: ['1〜' + b + ' の偶数：' + Math.floor(b / 2) + 'こ', '1〜' + (a - 1) + ' の偶数：' + Math.floor((a - 1) / 2) + 'こ', Math.floor(b / 2) + ' − ' + Math.floor((a - 1) / 2) + ' ＝ ' + c + '（こ）'], p: { k: 'e3' } }; }
+    n = R(20, 99); c = n % 2 === 0 ? n + 2 : n + 1;
+    return { q: n + ' より大きい偶数のうち、いちばん小さい数は？', a: String(c), unit: '', hint: '偶数は<b>一の位が 0・2・4・6・8</b> の整数。', steps: [n + ' は' + (n % 2 ? '奇数' : '偶数') + '。次の偶数は ' + c], p: { k: 'e4' } };
+  });
+  add('oku_cho', '大きな数（億・兆）', '小4', 'num', function () {
+    var v = pick([1, 2, 3, 4, 5]), a, b;
+    if (v === 1) { a = pick([1, 2, 3, 5]); return { q: a + '億の10倍は何億？', a: String(a * 10), unit: '億', hint: '10倍すると、位が1つ上がる。', steps: [a + '億 × 10 ＝ ' + (a * 10) + '億'], p: { k: 'o1' } }; }
+    if (v === 2) { a = R(1, 9); return { q: a + '兆は1億の何倍？', a: String(a * 10000), unit: '倍', hint: '<b>1兆＝1億の10000倍</b>（一万倍）。', steps: ['1兆 ＝ 1億 × 10000', a + '兆 ＝ 1億 × ' + (a * 10000)], p: { k: 'o2' } }; }
+    if (v === 3) { a = R(12, 480); b = R(12, 480); return { q: a + '億 ＋ ' + b + '億 ＝ 何億？', a: String(a + b), unit: '億', hint: '「億」をそろえて、数だけたそう。', steps: [a + ' ＋ ' + b + ' ＝ ' + (a + b) + '（億）'], p: { k: 'o3' } }; }
+    if (v === 4) { a = R(1, 9); var z = pick([8, 12]); return { q: a + (z === 8 ? '億' : '兆') + 'を数字だけで書くと、0は何こならぶ？', a: String(z), unit: 'こ', hint: '<b>1億＝100000000</b>（0が8こ）、<b>1兆＝1000000000000</b>（0が12こ）。', steps: [(z === 8 ? '1億' : '1兆') + 'は 0 が ' + z + 'こ', a + (z === 8 ? '億' : '兆') + ' ＝ ' + a + '0'.repeat(z)], p: { k: 'o4' } }; }
+    a = R(2, 9); return { q: a + '兆は1000億の何倍？', a: String(a * 10), unit: '倍', hint: '1兆 ＝ 1000億 × 10。', steps: ['1兆 ＝ 1000億 × 10', a + '兆 ＝ 1000億 × ' + (a * 10)], p: { k: 'o5' } };
+  });
+  add('mitsumori', '見積り・およその面積', '小4〜小5', 'num', function () {
+    var v = pick([1, 2, 3, 4]), a, b, x, y;
+    if (v === 1) { a = R(120, 980); b = R(120, 980); x = r10(a, 100); y = r10(b, 100);
+      return { q: a + ' ＋ ' + b + ' を、それぞれ四捨五入で百の位までの概数にしてから計算すると？（見積り）', a: String(x + y), unit: '', hint: '十の位を見て四捨五入：0〜4はすてる、5〜9は上げる。', steps: [a + ' → ' + x + '、' + b + ' → ' + y, x + ' ＋ ' + y + ' ＝ ' + (x + y)], p: { k: 'm1' } }; }
+    if (v === 2) { a = R(12, 98); b = R(110, 980); x = top1(a); y = top1(b);
+      return { q: a + ' × ' + b + ' を、それぞれ四捨五入で上から1けたの概数にしてから計算すると？（見積り）', a: String(x * y), unit: '', hint: '上から2けた目を見て四捨五入しよう。', steps: [a + ' → ' + x + '、' + b + ' → ' + y, x + ' × ' + y + ' ＝ ' + (x * y)], p: { k: 'm2' } }; }
+    if (v === 3) { a = R(2, 9) * 10; b = R(2, 9) * 10;
+      return { q: '形がほぼ長方形の池があります。たて約 ' + a + 'm、横約 ' + b + 'm の長方形とみると、およその面積は何m²？', a: String(a * b), unit: 'm²', hint: '長方形の面積 ＝ たて × 横。', steps: [a + ' × ' + b + ' ＝ ' + (a * b) + '（m²）'], p: { k: 'm3' } }; }
+    a = R(2, 9) * 10; b = R(2, 9) * 10;
+    return { q: '形がほぼ三角形の畑があります。底辺約 ' + a + 'm、高さ約 ' + b + 'm の三角形とみると、およその面積は何m²？', a: String(a * b / 2), unit: 'm²', hint: '三角形の面積 ＝ 底辺 × 高さ ÷ 2。', steps: [a + ' × ' + b + ' ÷ 2 ＝ ' + (a * b / 2) + '（m²）'], p: { k: 'm4' } };
+  });
+  add('buai', '歩合（割・分）', '小5', 'num', function () {
+    var v = pick([1, 2, 3, 4]), a, b, p;
+    if (v === 1) { a = R(1, 9); return { q: a + '割は何%？', a: String(a * 10), unit: '%', hint: '<b>1割 ＝ 10% ＝ 0.1</b>。', steps: ['1割 ＝ 10%', a + '割 ＝ ' + (a * 10) + '%'], p: { k: 'b1' } }; }
+    if (v === 2) { a = R(1, 9); b = R(1, 9); return { q: a + '割' + b + '分は何%？', a: String(a * 10 + b), unit: '%', hint: '<b>1割 ＝ 10%、1分 ＝ 1%</b>。', steps: [a + '割 ＝ ' + (a * 10) + '%、' + b + '分 ＝ ' + b + '%', (a * 10) + ' ＋ ' + b + ' ＝ ' + (a * 10 + b) + '%'], p: { k: 'b2' } }; }
+    if (v === 3) { p = R(5, 40) * 100; a = pick([1, 2, 3]); return { q: '定価 ' + p + '円の品物を ' + a + '割引きで買います。代金は何円？', a: String(p * (10 - a) / 10), unit: '円', hint: a + '割引き ＝ 定価の (10 − ' + a + ') 割をはらう。', steps: [a + '割引き → 定価の ' + (10 - a) + '割（' + ((10 - a) / 10) + '）をはらう', p + ' × ' + ((10 - a) / 10) + ' ＝ ' + (p * (10 - a) / 10) + '（円）'], p: { k: 'b3' } }; }
+    a = R(1, 9); return { q: '0.' + a + ' を歩合で表すと何割？', a: String(a), unit: '割', hint: '<b>0.1 ＝ 1割</b>。', steps: ['0.1 ＝ 1割', '0.' + a + ' ＝ ' + a + '割'], p: { k: 'b4' } };
+  });
+  function lgFig(ms, ts) { // 折れ線グラフ（値は点の上に書く）
+    var x0 = 40, w = 240 / (ms.length - 1), lo = Math.min.apply(null, ts) - 2, hi = Math.max.apply(null, ts) + 2, Y = function (t) { return 150 - (t - lo) / (hi - lo) * 120; }, b = '';
+    b += '<line x1="30" y1="155" x2="290" y2="155" stroke="#F4EDD8" stroke-width="2"/>';
+    b += '<polyline points="' + ts.map(function (t, i) { return (x0 + i * w) + ',' + Y(t); }).join(' ') + '" fill="none" stroke="#7FB2FF" stroke-width="3"/>';
+    ts.forEach(function (t, i) { b += '<circle cx="' + (x0 + i * w) + '" cy="' + Y(t) + '" r="4" fill="#FFD84D"/>' + '<text x="' + (x0 + i * w) + '" y="' + (Y(t) - 9) + '" text-anchor="middle" fill="#FFD84D" font-size="13">' + t + 'cm</text>' + '<text x="' + (x0 + i * w) + '" y="174" text-anchor="middle" fill="#F4EDD8" font-size="13">' + ms[i] + '週目</text>'; });
+    return '<svg class="fig" viewBox="0 0 300 185" xmlns="http://www.w3.org/2000/svg">' + b + '</svg>';
+  }
+  add('line_graph', '折れ線グラフ', '小4', 'num', function () {
+    var ms = [1, 2, 3, 4, 5], ts = [R(2, 10)]; // ヒマワリの高さ（週ごと）
+    for (var i = 1; i < 5; i++) ts.push(ts[i - 1] + R(1, 7));
+    var d = ts.slice(1).map(function (t, i) { return t - ts[i]; }), mx = Math.max.apply(null, d);
+    if (d.filter(function (x) { return x === mx; }).length > 1) return null;
+    var k = d.indexOf(mx), v = pick([1, 2]), tb = ms.map(function (m, i) { return m + '週目 ' + ts[i] + 'cm'; }).join('、');
+    if (v === 1) { var j = R(0, 3);
+      return { fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。' + ms[j] + '週目から' + ms[j + 1] + '週目で何cmのびた？', a: String(d[j]), unit: 'cm', hint: '2つの点の高さの<b>ちがい</b>（ひき算）。', steps: [ts[j + 1] + ' − ' + ts[j] + ' ＝ ' + d[j] + '（cm）'], p: { k: 'g1' } }; }
+    return { fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。のび方がいちばん大きいのは、何週目から次の週の間？ はじめの週を答えよう。', a: String(ms[k]), unit: '週目', hint: '折れ線グラフは、<b>線のかたむきが急なほど</b>変わり方が大きい。', steps: ['のびた長さ：' + d.map(function (x, i) { return ms[i] + '→' + ms[i + 1] + '週目 ' + x + 'cm'; }).join('、'), 'いちばん大きいのは ' + ms[k] + '週目から' + ms[k + 1] + '週目（' + mx + 'cm）'], p: { k: 'g2' } };
+  });
+  // 場合の数に、問題の形を足す（コイン・2人の組・カードの数）
+  var oldCase = D.G.case_ && D.G.case_.gen;
+  if (oldCase) D.G.case_.gen = function () {
+    var v = pick([0, 0, 1, 2, 3]), n;
+    if (v === 0) return oldCase();
+    if (v === 1) { n = R(2, 4); return { q: 'コインを ' + n + '回投げます。表と裏の出方は全部で何通り？', a: String(Math.pow(2, n)), unit: '通り', hint: '1回ごとに<b>表か裏の2通り</b>。', steps: ['1回目2通り × 2回目2通り …', '2 を ' + n + '回かけて ' + Math.pow(2, n) + ' 通り'], p: { k: 'c4' } }; }
+    if (v === 2) { n = R(4, 7); return { q: n + '人の中から、そうじ当番を2人選びます（2人の順番は関係ない）。選び方は何通り？', a: String(n * (n - 1) / 2), unit: '通り', hint: '順番をつけたときの数を出して、同じ組が2回ずつ数えられているので 2 でわる。', steps: ['順番をつけると ' + n + ' × ' + (n - 1) + ' ＝ ' + (n * (n - 1)) + '通り', 'AとB、BとAは同じ組なので ÷ 2 → ' + (n * (n - 1) / 2) + '通り'], p: { k: 'c5' } }; }
+    n = pick([3, 4]); var cnt = n === 3 ? 6 : 24;
+    return { q: '1から' + n + 'までの数字のカードが1まいずつあります。' + (n === 3 ? '3まいならべて3けた' : '3まいを選んでならべて3けた') + 'の数をつくります。何通りできる？', a: String(cnt), unit: '通り', hint: '百の位 → 十の位 → 一の位の順に、使えるカードの数を考えよう。', steps: ['百の位 ' + n + '通り、十の位 ' + (n - 1) + '通り、一の位 ' + (n - 2) + '通り', n + ' × ' + (n - 1) + ' × ' + (n - 2) + ' ＝ ' + cnt + '（通り）'], p: { k: 'c6' } };
+  };
   var g = D.GROUPS.filter(function (x) { return x.subj === 'math'; })[0];
   if (g && g.ids.indexOf('calc_law') < 0) g.ids.splice(g.ids.indexOf('calc_order') + 1, 0, 'calc_law');
   if (g && g.ids.indexOf('quad') < 0) g.ids.splice(g.ids.indexOf('angle') + 1, 0, 'quad');
+  [['oku_cho', 'big_calc'], ['mitsumori', 'round'], ['line_graph', 'graph_pct'], ['even_odd', 'lcm_gcd'], ['buai', 'percent']].forEach(function (x) { if (g && g.ids.indexOf(x[0]) < 0) { var at = g.ids.indexOf(x[1]); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, x[0]); } });
 })();

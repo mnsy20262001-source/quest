@@ -2352,7 +2352,7 @@
     } else if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + GL(sl.b) + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'ex') {
-      h += '<div class="ls-exq">' + sl.q + '</div><ol class="ls-steps">';
+      h += '<div class="ls-exq">' + sl.q + '</div>' + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '') + '<ol class="ls-steps">';
       for (var k = 0; k < ls.rev && k < sl.s.length; k++) h += '<li class="' + (k === ls.rev - 1 ? 'new' : '') + '">' + GL(sl.s[k]) + '</li>';
       h += '</ol>';
       if (ls.rev < sl.s.length) { canNext = true; nextLab = ls.rev ? 'つぎの1行 ▼' : 'とき方を見る ▼'; nextAct = 'ls-rev'; }
