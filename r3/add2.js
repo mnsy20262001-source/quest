@@ -1,0 +1,105 @@
+// 追加2：英単語をふやす（2026-12）。指導要領（小学校 外国語）は「600〜700語程度」。どの語を入れるかはアプリで決めた（身の回り・学校・町・気持ち・動き）。
+// 意味は app-check/en3check.py で辞書データ JMdict（EDRDG）と照らし合わせ、辞書にない言い方（〜の上に など）は手で確かめた一覧 MANUAL を同じファイルに書いてある。
+// 1項目 = [英語, 意味, なかま]。同じなかまの中で、英語も意味もかぶらないようにしてある（4択のまちがいは同じなかまから出す）。
+(function () {
+  'use strict';
+  var D = window.Drill; if (!D) return; var R = D.R;
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mk(q, a, wrongs, expl, hint) {
+    var w = wrongs.filter(function (x, i) { return x !== a && wrongs.indexOf(x) === i; }).slice(0, 3);
+    if (w.length < 3) return null;
+    return { q: q, a: a, choices: shuffle([a].concat(w)), type: 'choice', steps: [expl], hint: hint, p: { k: 'b', a: a } };
+  }
+  function lsq(t) { return '<p class="pq">' + t + '</p><p class="ls-4">↓ 下の<b>4つ</b>からえらぼう</p>'; }
+
+  var W3 = [
+    // 自然
+    ['mountain', '山', 'nat'], ['river', '川', 'nat'], ['sea', '海', 'nat'], ['lake', '湖', 'nat'], ['sky', '空', 'nat'], ['sun', '太陽', 'nat'], ['moon', '月（空の）', 'nat'], ['star', '星', 'nat'],
+    ['flower', '花', 'nat'], ['tree', '木', 'nat'], ['forest', '森', 'nat'], ['island', '島', 'nat'], ['rain', '雨', 'nat'], ['snow', '雪', 'nat'], ['cloud', '雲', 'nat'], ['rainbow', 'にじ', 'nat'],
+    // 季節
+    ['spring', '春', 'ssn'], ['summer', '夏', 'ssn'], ['fall', '秋', 'ssn'], ['winter', '冬', 'ssn'], ['season', '季節', 'ssn'],
+    // 家の中
+    ['house', '家', 'hou'], ['room', '部屋', 'hou'], ['kitchen', '台所', 'hou'], ['bed', 'ベッド', 'hou'], ['table', 'テーブル', 'hou'], ['door', 'ドア', 'hou'], ['window', '窓', 'hou'],
+    ['clock', '時計（置き時計・かけ時計）', 'hou'], ['TV', 'テレビ', 'hou'], ['computer', 'コンピューター', 'hou'], ['telephone', '電話', 'hou'], ['sofa', 'ソファー', 'hou'], ['garden', '庭', 'hou'], ['key', 'かぎ', 'hou'],
+    // 身の回りの物
+    ['bag', 'かばん', 'thg'], ['cap', 'ぼうし（つばが前だけ）', 'thg'], ['umbrella', 'かさ', 'thg'], ['box', '箱', 'thg'], ['ball', 'ボール', 'thg'], ['pen', 'ペン', 'thg'], ['notebook', 'ノート', 'thg'], ['ruler', '定規', 'thg'],
+    ['scissors', 'はさみ', 'thg'], ['cup', 'カップ', 'thg'], ['dish', '皿', 'thg'], ['glasses', 'めがね', 'thg'], ['map', '地図', 'thg'], ['letter', '手紙', 'thg'], ['camera', 'カメラ', 'thg'],
+    // 服
+    ['shirt', 'シャツ', 'clo'], ['T-shirt', 'Tシャツ', 'clo'], ['pants', 'ズボン', 'clo'], ['skirt', 'スカート', 'clo'], ['shoes', 'くつ', 'clo'], ['socks', 'くつ下', 'clo'], ['jacket', '上着', 'clo'], ['sweater', 'セーター', 'clo'], ['gloves', '手ぶくろ', 'clo'], ['uniform', '制服・ユニフォーム', 'clo'],
+    // 乗り物
+    ['car', '車', 'veh'], ['bus', 'バス', 'veh'], ['train', '電車', 'veh'], ['bike', '自転車', 'veh'], ['plane', '飛行機', 'veh'], ['ship', '船', 'veh'], ['taxi', 'タクシー', 'veh'], ['truck', 'トラック', 'veh'], ['subway', '地下鉄', 'veh'], ['boat', 'ボート', 'veh'],
+    // 料理・飲み物・食事
+    ['pizza', 'ピザ', 'dsh'], ['salad', 'サラダ', 'dsh'], ['soup', 'スープ', 'dsh'], ['cake', 'ケーキ', 'dsh'], ['ice cream', 'アイスクリーム', 'dsh'], ['juice', 'ジュース', 'dsh'], ['tea', 'お茶・紅茶', 'dsh'], ['sandwich', 'サンドイッチ', 'dsh'],
+    ['hamburger', 'ハンバーガー', 'dsh'], ['spaghetti', 'スパゲッティ', 'dsh'], ['steak', 'ステーキ', 'dsh'], ['chocolate', 'チョコレート', 'dsh'], ['breakfast', '朝ごはん', 'dsh'], ['lunch', '昼ごはん', 'dsh'], ['dinner', '夕ごはん', 'dsh'],
+    // 果物・野菜
+    ['banana', 'バナナ', 'frt'], ['orange', 'オレンジ', 'frt'], ['lemon', 'レモン', 'frt'], ['melon', 'メロン', 'frt'], ['cherry', 'さくらんぼ', 'frt'], ['pineapple', 'パイナップル', 'frt'], ['tomato', 'トマト', 'frt'],
+    ['cabbage', 'キャベツ', 'frt'], ['cucumber', 'きゅうり', 'frt'], ['corn', 'とうもろこし', 'frt'], ['green pepper', 'ピーマン', 'frt'], ['mushroom', 'きのこ', 'frt'], ['pumpkin', 'かぼちゃ', 'frt'],
+    // 動物
+    ['lion', 'ライオン', 'anm'], ['tiger', 'トラ', 'anm'], ['elephant', 'ゾウ', 'anm'], ['giraffe', 'キリン', 'anm'], ['panda', 'パンダ', 'anm'], ['koala', 'コアラ', 'anm'], ['fox', 'キツネ', 'anm'], ['wolf', 'オオカミ', 'anm'],
+    ['snake', 'ヘビ', 'anm'], ['frog', 'カエル', 'anm'], ['penguin', 'ペンギン', 'anm'], ['dolphin', 'イルカ', 'anm'], ['whale', 'クジラ', 'anm'], ['chicken', 'ニワトリ', 'anm'], ['ant', 'アリ', 'anm'], ['butterfly', 'チョウ', 'anm'],
+    // 楽器
+    ['piano', 'ピアノ', 'ins'], ['guitar', 'ギター', 'ins'], ['violin', 'バイオリン', 'ins'], ['drum', 'ドラム・たいこ', 'ins'], ['recorder', 'リコーダー', 'ins'], ['flute', 'フルート', 'ins'], ['trumpet', 'トランペット', 'ins'],
+    // 体２
+    ['arm', 'うで', 'bdy'], ['leg', '脚（あし）', 'bdy'], ['finger', '指', 'bdy'], ['tooth', '歯', 'bdy'], ['hair', 'かみの毛', 'bdy'], ['neck', '首', 'bdy'], ['stomach', 'おなか', 'bdy'], ['back', 'せなか', 'bdy'],
+    // 形・色２
+    ['circle', '円', 'shp'], ['square', '正方形', 'shp'], ['triangle', '三角形', 'shp'], ['heart', 'ハート', 'shp'], ['pink', 'ピンク', 'shp'], ['gray', '灰色', 'shp'], ['gold', '金色', 'shp'], ['silver', '銀色', 'shp'],
+    // 国
+    ['Japan', '日本', 'cty'], ['America', 'アメリカ', 'cty'], ['China', '中国', 'cty'], ['Australia', 'オーストラリア', 'cty'], ['Canada', 'カナダ', 'cty'], ['France', 'フランス', 'cty'], ['Germany', 'ドイツ', 'cty'], ['Italy', 'イタリア', 'cty'],
+    ['Spain', 'スペイン', 'cty'], ['Brazil', 'ブラジル', 'cty'], ['India', 'インド', 'cty'], ['the U.K.', 'イギリス', 'cty'], ['Egypt', 'エジプト', 'cty'], ['Kenya', 'ケニア', 'cty'], ['Mexico', 'メキシコ', 'cty'], ['Russia', 'ロシア', 'cty']
+  ];
+
+  var W4 = [
+    // 動き
+    ['walk', '歩く', 'act'], ['jump', 'ジャンプする', 'act'], ['dance', 'おどる', 'act'], ['wash', '洗う', 'act'], ['open', '開ける', 'act'], ['close', '閉める', 'act'], ['sit', 'すわる', 'act'], ['stand', '立つ', 'act'],
+    ['listen', '聞く', 'act'], ['make', '作る', 'act'], ['help', '手伝う・助ける', 'act'], ['clean', 'そうじする', 'act'], ['draw', '（線で絵を）かく', 'act'], ['use', '使う', 'act'], ['start', '始める', 'act'], ['know', '知っている', 'act'],
+    ['live', '住む', 'act'], ['practice', '練習する', 'act'], ['visit', '訪ねる', 'act'], ['enjoy', '楽しむ', 'act'], ['teach', '教える', 'act'], ['learn', '学ぶ', 'act'], ['catch', 'つかまえる', 'act'], ['throw', '投げる', 'act'],
+    ['kick', 'ける', 'act'], ['climb', '登る', 'act'], ['ride', '（乗り物に）乗る', 'act'], ['fly', '（空を）飛ぶ', 'act'], ['cook', '料理する', 'act'], ['play', '（スポーツを）する・遊ぶ', 'act'],
+    // 一日の生活
+    ['get up', '起きる', 'day'], ['go to school', '学校に行く', 'day'], ['go home', '家に帰る', 'day'], ['do my homework', '宿題をする', 'day'], ['take a bath', 'おふろに入る', 'day'],
+    ['go to bed', 'ねる（ふとんに入る）', 'day'], ['brush my teeth', '歯をみがく', 'day'], ['wash the dishes', '皿を洗う', 'day'], ['walk my dog', '犬の散歩をする', 'day'], ['eat breakfast', '朝ごはんを食べる', 'day'],
+    // ようす２
+    ['good', 'よい', 'adj'], ['bad', '悪い', 'adj'], ['easy', 'かんたんな', 'adj'], ['difficult', 'むずかしい', 'adj'], ['interesting', 'おもしろい（興味深い）', 'adj'], ['fun', '楽しい', 'adj'], ['delicious', 'とてもおいしい', 'adj'], ['cute', 'かわいい', 'adj'],
+    ['cool', 'かっこいい・すずしい', 'adj'], ['kind', '親切な', 'adj'], ['strong', '強い', 'adj'], ['tall', '背が高い', 'adj'], ['heavy', '重い', 'adj'], ['famous', '有名な', 'adj'], ['popular', '人気のある', 'adj'], ['quiet', '静かな', 'adj'],
+    ['dark', '暗い', 'adj'], ['bright', '明るい', 'adj'], ['sweet', 'あまい', 'adj'], ['sour', 'すっぱい', 'adj'], ['bitter', '苦い', 'adj'], ['soft', 'やわらかい', 'adj'], ['round', '丸い', 'adj'], ['young', '若い', 'adj'],
+    // 時・回数
+    ['always', 'いつも', 'frq'], ['usually', 'たいてい・ふだんは', 'frq'], ['sometimes', 'ときどき', 'frq'], ['never', '一度も〜ない', 'frq'], ['every day', '毎日', 'frq'], ['now', '今', 'frq'], ['weekend', '週末', 'frq'], ['vacation', '休み（長い休み）', 'frq'], ['birthday', '誕生日', 'frq'],
+    // 場所を表す言葉
+    ['on', '〜の上に（くっついて）', 'pos'], ['in', '〜の中に', 'pos'], ['under', '〜の下に', 'pos'], ['by', '〜のそばに', 'pos'], ['near', '〜の近くに', 'pos'], ['next to', '〜のとなりに', 'pos'], ['in front of', '〜の前に', 'pos'], ['behind', '〜の後ろに', 'pos'],
+    // 〜番目（日付でも使う）
+    ['first', '1番目（の）', 'ord'], ['second', '2番目（の）', 'ord'], ['third', '3番目（の）', 'ord'], ['fourth', '4番目（の）', 'ord'], ['fifth', '5番目（の）', 'ord'], ['sixth', '6番目（の）', 'ord'], ['seventh', '7番目（の）', 'ord'], ['eighth', '8番目（の）', 'ord'],
+    ['ninth', '9番目（の）', 'ord'], ['tenth', '10番目（の）', 'ord'], ['eleventh', '11番目（の）', 'ord'], ['twelfth', '12番目（の）', 'ord'], ['twentieth', '20番目（の）', 'ord'], ['thirtieth', '30番目（の）', 'ord'],
+    // 数２
+    ['fourteen', '14', 'nmb'], ['sixteen', '16', 'nmb'], ['seventeen', '17', 'nmb'], ['eighteen', '18', 'nmb'], ['nineteen', '19', 'nmb'], ['sixty', '60', 'nmb'], ['seventy', '70', 'nmb'], ['eighty', '80', 'nmb'], ['ninety', '90', 'nmb'], ['thousand', '1000', 'nmb'],
+    // 学校の行事
+    ["New Year's Day", '元日（1月1日）', 'evt'], ['sports day', '運動会', 'evt'], ['school trip', '修学旅行', 'evt'], ['summer vacation', '夏休み', 'evt'], ['field trip', '遠足', 'evt'], ['graduation ceremony', '卒業式', 'evt'], ['entrance ceremony', '入学式', 'evt'], ['music festival', '音楽会', 'evt'],
+    // 仕事２
+    ['singer', '歌手', 'wrk'], ['artist', '芸術家・画家', 'wrk'], ['scientist', '科学者', 'wrk'], ['farmer', '農家の人', 'wrk'], ['baker', 'パン屋さん（パンを焼く人）', 'wrk'], ['dentist', '歯医者', 'wrk'], ['astronaut', '宇宙飛行士', 'wrk'], ['carpenter', '大工', 'wrk'], ['bus driver', 'バスの運転手', 'wrk'], ['programmer', 'プログラマー', 'wrk'],
+    // 学校の場所
+    ['gym', '体育館', 'scl'], ['music room', '音楽室', 'scl'], ['playground', '運動場・校庭', 'scl'], ["nurse's office", '保健室', 'scl'], ['science room', '理科室', 'scl'], ['computer room', 'コンピューター室', 'scl'], ['principal', '校長先生', 'scl'], ['class', '授業・クラス', 'scl'],
+    // 町の場所２
+    ['bank', '銀行', 'twn'], ['supermarket', 'スーパーマーケット', 'twn'], ['department store', 'デパート', 'twn'], ['flower shop', '花屋', 'twn'], ['shrine', '神社', 'twn'], ['temple', '寺', 'twn'], ['castle', '城', 'twn'], ['aquarium', '水族館', 'twn'],
+    ['amusement park', '遊園地', 'twn'], ['bridge', '橋', 'twn'], ['bakery', 'パン屋（店）', 'twn'], ['city hall', '市役所', 'twn'], ['airport', '空港', 'twn'], ['swimming pool', 'プール', 'twn']
+  ];
+
+  var TAG3 = { nat: '自然', ssn: '季節', hou: '家の中', thg: '身の回りの物', clo: '服', veh: '乗り物', dsh: '料理・食事', frt: '果物・野菜', anm: '動物', ins: '楽器', bdy: '体', shp: '形・色', cty: '国' };
+  var TAG4 = { act: '動き', day: '一日の生活', adj: 'ようす', frq: '時・回数', pos: '場所を表す言葉', ord: '〜番目', nmb: '数', evt: '行事', wrk: '仕事', scl: '学校', twn: '町' };
+  var HINT = '同じなかまの言葉の中から考えよう。🔊 で音も聞いて、つづりを見ながら声に出すと覚えやすい。';
+  var LHINT = '🔊 を何回でも押して聞こう。<b>🐢 ゆっくり</b>もあるよ。最初の音をよく聞くのがコツ。';
+  function unit(id, name, items, tags) {
+    D.addSkill(id, { name: name, grade: '小5〜小6', subj: 'en', type: 'choice', items: items, gen: function () {
+      var it = items[R(0, items.length - 1)], same = shuffle(items.filter(function (x) { return x[2] === it[2] && x !== it; })), k = R(0, 2), o;
+      var ex = '<span class="en">' + it[0] + '</span> ＝ ' + it[1];
+      if (k === 0) return mk('<span class="en">' + it[0] + '</span> の意味は？（' + tags[it[2]] + '）', it[1], same.map(function (x) { return x[1]; }), ex, HINT);
+      if (k === 1) return mk('「' + it[1] + '」を英語で言うと？（' + tags[it[2]] + '）', it[0], same.map(function (x) { return x[0]; }), ex, HINT);
+      o = mk(lsq('🔊 聞こえた単語の<b>意味</b>は？（' + tags[it[2]] + '）'), it[1], same.map(function (x) { return x[1]; }), ex, LHINT); if (o) o.say = it[0]; return o;
+    } });
+  }
+  unit('en_word3', '英単語３（自然・家・物・服・乗り物・食べ物・動物・国）', W3, TAG3);
+  unit('en_word4', '英単語４（動き・一日の生活・ようす・時・場所・〜番目・行事・町）', W4, TAG4);
+  var g = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  if (g) ['en_word4', 'en_word3'].forEach(function (id) { if (g.ids.indexOf(id) < 0) { var at = g.ids.indexOf('en_word2'); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, id); } });
+  var L = window.Lessons && window.Lessons.L; if (L) {
+    L.en_word3 = { goal: '英単語３', slides: [{ t: 'talk', h: 'コツ', b: '単語は<b>なかまでまとめて</b>覚える（乗り物：car・bus・train）。🔊 で音を聞いて、まねして声に出そう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
+    L.en_word4 = { goal: '英単語４', slides: [{ t: 'talk', h: 'コツ', b: '動きの言葉は<b>体を動かしながら</b>言うと覚えやすい（jump と言いながらジャンプ）。🔊 で音も聞こう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
+  }
+})();

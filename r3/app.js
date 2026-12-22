@@ -2243,7 +2243,7 @@
   }
   function factOf(id, it) {
     if (it.length >= 4 && Array.isArray(it[2])) return { q: it[0], a: it[1], e: it[3] };
-    if (it.length === 3 && /^[a-z]{2,4}$/.test(String(it[2]))) return { q: '<span class="en">' + it[0] + '</span>', a: it[1] };
+    if (it.length === 3 && /^[a-z]{2,4}$/.test(String(it[2]))) return { q: '<span class="en">' + it[0] + '</span> <button class="say-mini" data-act="say" data-v="' + esc(it[0]) + '" aria-label="聞く">🔊</button>', a: it[1] };
     if (it.length === 3) return { q: it[0], a: it[1], e: it[2] };
     return { q: it[0], a: it[1] };
   }
@@ -2258,7 +2258,7 @@
   // 練習の問題は、教えた分から（テスト・しんだん・まだ授業をしていない単元は制限なし）
   Drill.allow = function (id, p) {
     if (window.__noLimit || !factUnit(id)) return true; var n = taughtN(id), its = Drill.G[id].items; if (!n || n >= its.length) return true;
-    var q = String(p.q), a = String(p.a), hitT = false, hitU = false;
+    var q = String(p.q) + (p.say ? ' ' + p.say : ''), a = String(p.a), hitT = false, hitU = false;
     for (var i = 0; i < its.length; i++) { var it = its[i], m = (q.indexOf(it[0]) >= 0 && a === String(it[1])) || (q.indexOf(it[1]) >= 0 && a === String(it[0])); if (m) { if (i < n) hitT = true; else hitU = true; } }
     return hitT || !hitU;
   };

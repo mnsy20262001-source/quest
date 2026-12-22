@@ -835,3 +835,6 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 #library iframe { flex: 1; width: 100%; border: 0; background: #F5EEDC; }
 .libbar .lib-go { white-space: nowrap; }
 .libbar .small { color: #5a4630 !important; text-align: right; }
+/* 授業の単語カードの 🔊（英語の音を聞く） */
+.say-mini{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:8px;border-radius:50%;border:2px dashed #4aa8ff;background:#fff6cc;font-size:18px;vertical-align:middle;cursor:pointer}
+.lf-q .en{font-size:24px;color:#fff;font-weight:700;letter-spacing:.02em}
