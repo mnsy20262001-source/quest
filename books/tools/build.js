@@ -55,6 +55,8 @@ kuromoji.builder({ dicPath: path.join(__dirname, 'node_modules/kuromoji/dict') }
         out += '<span class="w" data-w="' + esc(g.w) + '">' + inner + '</span>';
         i += g.w.length; continue;
       }
+      const num = s.slice(i).match(/^[〇一二三四五六七八九]{2,}/); // 一九八七年 のような、数字を一字ずつ書いた年や数にはふりがなを付けない
+      if (num) { flush(); out += esc(num[0]); i += num[0].length; continue; }
       const f = fix.find(([w]) => s.startsWith(w, i));
       if (f) { flush(); out += ruby(f[0], f[1]); i += f[0].length; continue; }
       buf += s[i++];
@@ -109,7 +111,7 @@ kuromoji.builder({ dicPath: path.join(__dirname, 'node_modules/kuromoji/dict') }
   for (const j of jiten) if (!allWords.has(j.w)) problems.push(meta.id + ' 本文に無い言葉: ' + j.w);
 
   const dict = Object.fromEntries(jiten.map(j => [j.w, { h: furi(j.d || j.w, noWords), m: furi(j.m, noWords) }]));
-  books.push(Object.assign({}, meta, { chapters, dict, labelHtml: furi(meta.label || '', noWords), modelHtml: furi(meta.model || '', noWords) }));
+  books.push(Object.assign({}, meta, { chapters, dict, labelHtml: furi(meta.label || '', noWords), modelHtml: furi(meta.model || '', noWords), seriesHtml: meta.series ? furi(meta.series, noWords) : undefined, seriesNoteHtml: meta.seriesNote ? furi(meta.seriesNote, noWords) : undefined }));
   console.log(meta.id + '：' + chapters.length + '章 / ことば ' + allWords.size + ' / 説明 ' + imiUsed.size);
   }
   books.sort((a, b) => (a.order || 0) - (b.order || 0));

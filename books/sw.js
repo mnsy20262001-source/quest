@@ -1,6 +1,6 @@
 // 本だな：一度開いたら、電波がなくても読めるようにする（新しい版があればそちらを使う）
-const CACHE = 'books-v11';
-const FILES = ['./', 'index.html', 'reader.css?v=11', 'reader.js?v=11', 'library.js?v=11', '../fonts/DotGothic16.ttf', '../icons/apple-touch-icon.png'];
+const CACHE = 'books-v12';
+const FILES = ['./', 'index.html', 'reader.css?v=12', 'reader.js?v=12', 'library.js?v=12', '../fonts/DotGothic16.ttf', '../icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('books-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
