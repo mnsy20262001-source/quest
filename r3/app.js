@@ -2258,6 +2258,7 @@
   // 練習の問題は、教えた分から（テスト・しんだん・まだ授業をしていない単元は制限なし）
   Drill.allow = function (id, p) {
     if (window.__noLimit || !factUnit(id)) return true; var n = taughtN(id), its = Drill.G[id].items; if (!n || n >= its.length) return true;
+    if (p.fact) { for (var fi = 0; fi < its.length; fi++) if (its[fi][0] === p.fact) return fi < n; return true; } // 問題が1つの事実（例：都道府県）にしばられているときは、それを教えたかだけを見る
     var q = String(p.q) + (p.say ? ' ' + p.say : ''), a = String(p.a), hitT = false, hitU = false;
     for (var i = 0; i < its.length; i++) { var it = its[i], m = (q.indexOf(it[0]) >= 0 && a === String(it[1])) || (q.indexOf(it[1]) >= 0 && a === String(it[0])); if (m) { if (i < n) hitT = true; else hitU = true; } }
     return hitT || !hitU;
