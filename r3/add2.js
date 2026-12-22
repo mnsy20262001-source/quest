@@ -81,6 +81,34 @@
     ['amusement park', '遊園地', 'twn'], ['bridge', '橋', 'twn'], ['bakery', 'パン屋（店）', 'twn'], ['city hall', '市役所', 'twn'], ['airport', '空港', 'twn'], ['swimming pool', 'プール', 'twn']
   ];
 
+
+  var W5 = [
+    ['uncle', 'おじ', 'fam'], ['aunt', 'おば', 'fam'], ['cousin', 'いとこ', 'fam'], ['baby', '赤ちゃん', 'fam'], ['parents', '両親', 'fam'], ['grandparents', '祖父母', 'fam'],
+    ['son', 'むすこ', 'fam'], ['daughter', 'むすめ', 'fam'], ['husband', '夫', 'fam'], ['wife', '妻', 'fam'], ['textbook', '教科書', 'stu'], ['dictionary', '辞書', 'stu'],
+    ['calendar', 'カレンダー', 'stu'], ['blackboard', '黒板', 'stu'], ['glue', 'のり（くっつけるもの）', 'stu'], ['stapler', 'ホッチキス', 'stu'], ['crayon', 'クレヨン', 'stu'], ['marker', 'マーカー', 'stu'],
+    ['pencil case', '筆箱', 'stu'], ['chalk', 'チョーク', 'stu'], ['rugby', 'ラグビー', 'spt'], ['skiing', 'スキー', 'spt'], ['skating', 'スケート', 'spt'], ['judo', '柔道', 'spt'],
+    ['kendo', '剣道', 'spt'], ['sumo', 'すもう', 'spt'], ['dodgeball', 'ドッジボール', 'spt'], ['softball', 'ソフトボール', 'spt'], ['gymnastics', '体操', 'spt'], ['marathon', 'マラソン', 'spt'],
+    ['golf', 'ゴルフ', 'spt'], ['duck', 'アヒル', 'ani'], ['owl', 'フクロウ', 'ani'], ['turtle', 'カメ', 'ani'], ['shark', 'サメ', 'ani'], ['octopus', 'タコ', 'ani'],
+    ['crab', 'カニ', 'ani'], ['bee', 'ハチ', 'ani'], ['squirrel', 'リス', 'ani'], ['deer', 'シカ', 'ani'], ['camel', 'ラクダ', 'ani'], ['kangaroo', 'カンガルー', 'ani'],
+    ['gorilla', 'ゴリラ', 'ani'], ['zebra', 'シマウマ', 'ani'], ['watermelon', 'すいか', 'veg'], ['kiwi fruit', 'キウイ', 'veg'], ['lettuce', 'レタス', 'veg'], ['eggplant', 'なす', 'veg'],
+    ['spinach', 'ほうれんそう', 'veg'], ['garlic', 'にんにく', 'veg'], ['bean', '豆', 'veg'], ['noodles', 'めん', 'veg'], ['green onion', 'ねぎ', 'veg'], ['pear', 'なし', 'veg'],
+    ['omelet', 'オムレツ', 'fod'], ['French fries', 'フライドポテト', 'fod'], ['pudding', 'プリン', 'fod'], ['doughnut', 'ドーナツ', 'fod'], ['popcorn', 'ポップコーン', 'fod'], ['jam', 'ジャム', 'fod'],
+    ['butter', 'バター', 'fod'], ['cheese', 'チーズ', 'fod'], ['sugar', '砂糖', 'fod'], ['salt', '塩', 'fod'], ['north', '北', 'dir'], ['south', '南', 'dir'],
+    ['east', '東', 'dir'], ['west', '西', 'dir'], ['right', '右', 'dir'], ['left', '左', 'dir'], ['straight', 'まっすぐ', 'dir'], ['corner', '角（曲がり角）', 'dir'],
+    ['hour', '1時間', 'tim'], ['minute', '（時間の）分', 'tim'], ['month', '（こよみの）月', 'tim'], ['noon', '正午（昼の12時）', 'tim'], ['midnight', '真夜中', 'tim'], ['future', '未来', 'tim'],
+    ['past', '過去', 'tim'], ['date', '日付', 'tim'], ['time', '時間・時こく', 'tim'], ['wide', '広い', 'how'], ['narrow', 'せまい', 'how'], ['deep', '深い', 'how'],
+    ['high', '高い（位置が）', 'how'], ['low', '低い', 'how'], ['thick', '厚い', 'how'], ['thin', 'うすい', 'how'], ['dirty', 'きたない', 'how'], ['sick', '病気の', 'how'],
+    ['great', 'すごい・すばらしい', 'how'], ['smart', 'かしこい', 'how'], ['funny', 'おかしい（笑える）', 'how'], ['brave', '勇かんな', 'how'], ['gentle', 'やさしい（おだやかな）', 'how'], ['full', '満腹の・いっぱいの', 'how'],
+    ['wait', '待つ', 'mov'], ['stop', '止まる・止める', 'mov'], ['turn', '曲がる', 'mov'], ['carry', '運ぶ', 'mov'], ['send', '送る', 'mov'], ['show', '見せる', 'mov'],
+    ['give', 'あげる・あたえる', 'mov'], ['find', '見つける', 'mov'], ['lose', 'なくす・負ける', 'mov'], ['win', '勝つ', 'mov'], ['forget', '忘れる', 'mov'], ['remember', '覚えている・思い出す', 'mov'],
+    ['try', 'ためす・やってみる', 'mov'], ['sell', '売る', 'mov'], ['call', '電話する・呼ぶ', 'mov'], ['smile', 'ほほえむ', 'mov'], ['cry', '泣く', 'mov'], ['laugh', '笑う', 'mov'],
+    ['grow', '育つ・育てる', 'mov'], ['farm', '農場', 'plc'], ['factory', '工場', 'plc'], ['theater', '劇場', 'plc'], ['church', '教会', 'plc'], ['hotel', 'ホテル', 'plc'],
+    ['tower', '塔・タワー', 'plc'], ['street', '通り', 'plc'], ['road', '道路', 'plc'], ['towel', 'タオル', 'obj'], ['toothbrush', '歯ブラシ', 'obj'], ['soap', 'せっけん', 'obj'],
+    ['wallet', 'さいふ', 'obj'], ['ticket', '切符・チケット', 'obj'], ['present', 'プレゼント', 'obj'], ['picture', '絵・写真', 'obj'], ['flag', '旗', 'obj'], ['wave', '波', 'erth'],
+    ['stone', '石', 'erth'], ['sand', '砂', 'erth'], ['grass', '草', 'erth'], ['leaf', '葉', 'erth'], ['earth', '地球', 'erth'], ['space', '宇宙', 'erth'],
+    ['volcano', '火山', 'erth']
+  ];
+  var TAG5 = { fam: '家族', stu: '文ぼう具・教室', spt: 'スポーツ', ani: '動物', veg: '果物・野菜', fod: '食べ物', dir: '方角・道案内', tim: '時', how: 'ようす', mov: '動き', plc: '場所', obj: '身の回りの物', erth: '自然・地球' };
   var TAG3 = { nat: '自然', ssn: '季節', hou: '家の中', thg: '身の回りの物', clo: '服', veh: '乗り物', dsh: '料理・食事', frt: '果物・野菜', anm: '動物', ins: '楽器', bdy: '体', shp: '形・色', cty: '国' };
   var TAG4 = { act: '動き', day: '一日の生活', adj: 'ようす', frq: '時・回数', pos: '場所を表す言葉', ord: '〜番目', nmb: '数', evt: '行事', wrk: '仕事', scl: '学校', twn: '町' };
   var HINT = '同じなかまの言葉の中から考えよう。🔊 で音も聞いて、つづりを見ながら声に出すと覚えやすい。';
@@ -95,11 +123,13 @@
     } });
   }
   unit('en_word3', '英単語３（自然・家・物・服・乗り物・食べ物・動物・国）', W3, TAG3);
+  unit('en_word5', '英単語５（家族・文ぼう具・スポーツ・動物・方角・時・ようす・動き）', W5, TAG5);
   unit('en_word4', '英単語４（動き・一日の生活・ようす・時・場所・〜番目・行事・町）', W4, TAG4);
   var g = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
-  if (g) ['en_word4', 'en_word3'].forEach(function (id) { if (g.ids.indexOf(id) < 0) { var at = g.ids.indexOf('en_word2'); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, id); } });
+  if (g) ['en_word5', 'en_word4', 'en_word3'].forEach(function (id) { if (g.ids.indexOf(id) < 0) { var at = g.ids.indexOf('en_word2'); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, id); } });
   var L = window.Lessons && window.Lessons.L; if (L) {
     L.en_word3 = { goal: '英単語３', slides: [{ t: 'talk', h: 'コツ', b: '単語は<b>なかまでまとめて</b>覚える（乗り物：car・bus・train）。🔊 で音を聞いて、まねして声に出そう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
+    L.en_word5 = { goal: '英単語５', slides: [{ t: 'talk', h: 'コツ', b: '道案内の言葉（right・left・straight）は、<b>指で方向をさしながら</b>言うと覚えやすい。🔊 でまねしよう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
     L.en_word4 = { goal: '英単語４', slides: [{ t: 'talk', h: 'コツ', b: '動きの言葉は<b>体を動かしながら</b>言うと覚えやすい（jump と言いながらジャンプ）。🔊 で音も聞こう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
   }
 })();
