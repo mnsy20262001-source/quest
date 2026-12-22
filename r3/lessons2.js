@@ -162,6 +162,31 @@
     { t: 'ok' }
   ] };
 
+  // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
+  function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
+  function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
+  function qln(a, b, c, d, col, w) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + (col || '#1d2b4f') + '" stroke-width="' + (w || 3) + '"/>'; }
+  function qtx(x, y, t, col) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="17" font-weight="700" fill="' + (col || '#1d2b4f') + '">' + t + '</text>'; }
+  var QP = [[45, 140], [195, 140], [253, 40], [103, 40]]; // 下の左の角がちょうど60°（横のずれ 100 ÷ tan60° ≒ 58）
+  L.quad = { goal: '四角形・平行・合同・正多角形', light: true, slides: [
+    { t: 'scene', h: '平行四辺形を見よう', steps: [
+      { fig: box(qsv(qpl(QP) + qln(45, 140, 195, 140, BLUE, 6) + qln(103, 40, 253, 40, BLUE, 6)), '青の2本は平行'), say: '<b>平行</b>＝どこまでのばしても交わらない2本の直線。平行四辺形は、向かい合う辺が<b>2組とも平行</b>。' },
+      { fig: box(qsv(qpl(QP) + qln(45, 140, 195, 140, BLUE, 6) + qln(103, 40, 253, 40, BLUE, 6) + qtx(125, 162, '8cm', BLUE) + qtx(175, 32, '8cm', BLUE)), '向かい合う辺は同じ長さ'), say: '向かい合う辺の<b>長さは等しい</b>。' },
+      { fig: box(qsv(qpl(QP) + qtx(72, 130, '60°', RED) + qtx(226, 56, '60°', RED) + qtx(185, 130, '120°', BLUE) + qtx(115, 58, '120°', BLUE)), '向かい合う角は同じ'), say: '向かい合う<b>角も等しい</b>。となり合う角をたすと <b>180°</b>（60° ＋ 120°）。' }
+    ], chk: ['60+120==180'] },
+    { t: 'scene', h: '平行な線と角', steps: [
+      { fig: box(qsv(qln(20, 50, 280, 50) + qln(20, 120, 280, 120) + qln(123, 10, 177, 160, RED) + qtx(160, 70, '70°', RED) + qtx(186, 140, '70°', RED)), '同じ位置の角は等しい'), say: '平行な2本の直線に1本の直線が交わると、<b>同じ位置の角は等しい</b>。サッカーのピッチのラインも平行だよ。' },
+      { fig: box(qsv(qln(60, 140, 240, 140) + qln(150, 20, 150, 140) + '<polyline points="150,125 165,125 165,140" fill="none" stroke="' + RED + '" stroke-width="3"/>' + qtx(190, 120, '90°', RED)), '垂直＝90°で交わる'), say: '2本の直線が <b>90°</b> で交わるとき、<b>垂直</b>という。' }
+    ], chk: [] },
+    { t: 'scene', h: '合同と正多角形', steps: [
+      { fig: box(qsv(qpl([[20, 140], [130, 140], [60, 40]]) + qpl([[170, 140], [280, 140], [210, 40]]) + qtx(75, 160, '5cm', BLUE) + qtx(225, 160, '5cm', BLUE)), 'ぴったり重なる＝合同'), say: '<b>合同</b>＝ぴったり重なる形。<b>対応する辺の長さ、角の大きさは等しい</b>。' },
+      { fig: box(qsv(qpl([[150, 20], [210.6, 55], [210.6, 125], [150, 160], [89.4, 125], [89.4, 55]]) + '<circle cx="150" cy="90" r="4" fill="' + RED + '"/>' + qln(150, 90, 150, 20, RED, 2) + qln(150, 90, 210.6, 55, RED, 2) + qtx(166, 62, '60°', RED)), '正六角形：360° ÷ 6 ＝ 60°'), say: '<b>正多角形</b>＝辺の長さも角の大きさも全部等しい形。円の中心のまわり 360° を等しく分けるとかける。' }
+    ], chk: ['360/6==60'] },
+    { t: 'sum', h: 'まとめ', items: ['平行四辺形：向かい合う辺と角が等しい。となりの角の和は 180°', 'ひし形：4つの辺が全部等しい', '合同：対応する辺・角が等しい。正多角形：辺も角も全部等しい'], chk: [] },
+    { t: 'guess', h: '自分でやってみよう', q: '平行四辺形の1つの角が 70°。となりの角は？', o: ['110°', '70°', '290°'], a: 0, why: 'となり合う角の和は 180°。180 − 70 ＝ <b>110°</b>（70° は向かい合う角）', chk: ['180-70==110'] },
+    { t: 'ok' }
+  ] };
+
   L.en_be = { goal: 'be動詞（am・is・are）', v2: true, slides: [
     { t: 'chat', lines: [['coach', '英語の「〜です」は <b>am・is・are</b> の3兄弟。'], ['me', 'どうやって使い分けるの？'], ['coach', '<b>だれが（主語）</b>で決まる。3問、予想してみよう！']] },
     { t: 'guess', q: '<span class="en">I ( ) Ken.</span>（ぼくはケンです）', o: ['am', 'is', 'are'], a: 0, why: '<b>I</b> のときだけ <b>am</b>。<span class="en">I am Ken.</span>' },
