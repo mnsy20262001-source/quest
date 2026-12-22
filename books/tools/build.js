@@ -56,7 +56,7 @@ kuromoji.builder({ dicPath: path.join(__dirname, 'node_modules/kuromoji/dict') }
         i += g.w.length; continue;
       }
       const num = s.slice(i).match(/^[〇一二三四五六七八九]{2,}/); // 一九八七年 のような、数字を一字ずつ書いた年や数にはふりがなを付けない
-      if (num) { flush(); out += esc(num[0]); i += num[0].length; continue; }
+      if (num) { flush(); out += esc(num[0]); i += num[0].length; if (s[i] === '年') { out += ruby('年', 'ねん'); i++; } continue; }
       const f = fix.find(([w]) => s.startsWith(w, i));
       if (f) { flush(); out += ruby(f[0], f[1]); i += f[0].length; continue; }
       buf += s[i++];
