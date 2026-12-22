@@ -18,7 +18,10 @@
   var SUBJ = { math: '算数・数学', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
   function grade(id) { var s = (D.G[id] && D.G[id].grade) || '', m = /(小|中)(\d)/.exec(s); return m ? (m[1] === '中' ? 6 : 0) + Number(m[2]) : 6; }
   function gradeName(g) { return g <= 6 ? '小' + g : '中' + (g - 6); }
-  function units(subj) { var out = []; D.GROUPS.forEach(function (g) { if ((g.subj || 'math') === subj) g.ids.forEach(function (id) { if (D.G[id] && out.indexOf(id) < 0) out.push(id); }); }); return out; }
+  // まだ習っていない学年の単元は数えない・出さない（アプリのルール。app.js が setLimit で決める）
+  var LIM = null;
+  function setLimit(f) { LIM = f; }
+  function units(subj) { var out = []; D.GROUPS.forEach(function (g) { if ((g.subj || 'math') === subj) g.ids.forEach(function (id) { if (D.G[id] && out.indexOf(id) < 0 && (!LIM || LIM(id))) out.push(id); }); }); return out; }
   function subjOf(id) { return (D.G[id] && D.G[id].subj) || 'math'; }
   function dnum(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
 
@@ -85,7 +88,8 @@
     else if (g.custom && g.custom.name) sc = { name: g.custom.name, subjects: g.custom.subjects && g.custom.subjects.length ? g.custom.subjects : null, facts: [], custom: true };
     var t = today || new Date().toISOString().slice(0, 10), gn = gradeNow(S, t), fy = fyOf(t), rw = real(S).weak;
     var date = gn >= 9 ? (fy + 1) + '-03-31' : (fy + 1) + '-04-01', dateName = gn >= 9 ? '中3の終わり' : gradeName(gn + 1) + 'になる日';
-    return { line: line, grade: gn, maxGrade: gn + 1, date: date, dateName: dateName, name: gradeName(gn + 1) + 'までの全単元で 理解度' + line + '以上', subjects: sc && sc.subjects ? sc.subjects : ALL5, school: sc, schoolKey: g.school || (sc ? 'custom' : ''), weak: rw };
+    var mg = S.mode === 'junior' ? gn + 1 : Math.min(gn, 9); // 小学生モードは今の学年まで（先取りは入れない）
+    return { line: line, grade: gn, maxGrade: mg, date: date, dateName: dateName, name: gradeName(mg) + 'までの全単元で 理解度' + line + '以上', subjects: sc && sc.subjects ? sc.subjects : ALL5, school: sc, schoolKey: g.school || (sc ? 'custom' : ''), weak: rw };
   }
   function current(goal) { return goal; }
   function reqFor(goal, id) { return goal && goal.line ? goal.line : 80; }
@@ -124,7 +128,7 @@
     }
     var top = r[0];
     for (var k = 0; k < 4; k++) {
-      var weakPre = (PRE[top.id] || []).filter(function (p) { var x = mastery(S, p, today); return x.m === null || x.m < 60; })[0];
+      var weakPre = (PRE[top.id] || []).filter(function (p) { if (LIM && !LIM(p)) return false; var x = mastery(S, p, today); return x.m === null || x.m < 60; })[0];
       if (!weakPre) break; top = { id: weakPre, root: true };
     }
     var x = mastery(S, top.id, today);
@@ -141,5 +145,5 @@
     }
     return ids.slice(0, n || 10);
   }
-  window.Brain = { record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, real: real, gradeNow: gradeNow, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
+  window.Brain = { setLimit: setLimit, record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, real: real, gradeNow: gradeNow, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
 })();

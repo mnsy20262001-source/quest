@@ -12,7 +12,7 @@
   }
   function listU(id, name, grade, hint, items) {
     D.addSkill(id, { name: name, grade: grade, subj: 'jp', type: 'choice', items: items, gen: function () {
-      var it = items[R(0, items.length - 1)]; return mk(it[0], it[1], shuffle(it[2]), it[3], hint, it[0]);
+      var it = items[R(0, items.length - 1)]; return mk(it[0], it[1], shuffle(it[2]), it[3], it[4] || hint, it[0]);
     } });
   }
   listU('jp_kosoado', '指示語（こそあど言葉）', '小3〜小4', '指示語は<b>前に出てきた言葉</b>をさすことが多い。指示語の所に、答えの言葉を入れて読んでみよう。', [
@@ -95,6 +95,12 @@
     ['「国・図・園」に共通する部首（囗）の位置の名前は？', 'かまえ', bw('かまえ'), '囗はまわりをかこむ＝<b>かまえ</b>。'],
     ['「道・近・週」に共通する部首（辶）の位置の名前は？', 'にょう', bw('にょう'), '辶は左から下＝<b>にょう</b>。']
   ]);
+  // 部首のヒント：答えの名前は書かず、位置を考えさせる（v62）
+  (function () { var POS = { '左': '「海」の左にある「氵」', '右': '「顔」の右にある「頁」', '上': '「花」の上にある「艹」', '下': '「思」の下にある「心」', '上から左下': '「店」の上から左下にある「广」', 'かこむ': '「国」をかこむ「囗」', '左から下': '「道」の左から下にある「辶」' };
+    D.G.jp_bushu.items.forEach(function (it) { var q = it[0].replace(/<[^>]+>/g, ''), m = /漢字の(上から左下|左から下|左|右|上|下)/.exec(q) || (/かこむ/.test(q) ? [0, 'かこむ'] : null), r = /部首（(.)）/.exec(q);
+      if (r) it[4] = 'まず「' + r[1] + '」が漢字の<b>どこ</b>にあるかを見よう（左・右・上・下・上から左下・かこむ・左から下）。位置がわかれば名前が決まる。';
+      else if (m) it[4] = POS[m[1]] + 'のような部首を思いうかべよう。その位置の部首の名前だよ。'; });
+  })();
   if (g) ['jp_bushu', 'jp_fact', 'jp_koji', 'jp_hiyu', 'jp_kosoado'].forEach(function (id) { if (g.ids.indexOf(id) < 0) { var at = g.ids.indexOf('jp_conj'); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, id); } });
   var L = window.Lessons && window.Lessons.L; if (L) {
     L.jp_bushu = { goal: '漢字の部首', slides: [{ t: 'talk', h: 'コツ', b: '部首の名前は<b>位置</b>で決まる。<b>左＝へん</b>、<b>右＝つくり</b>、<b>上＝かんむり</b>、<b>下＝あし</b>、<b>上から左下＝たれ</b>、<b>かこむ＝かまえ</b>、<b>左から下＝にょう</b>。部首がわかると、漢字の意味の見当がつく。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };

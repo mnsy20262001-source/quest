@@ -266,12 +266,16 @@
   // きょうの5問：勉強する日に「算数の5問」と「曜日で変わる1教科の5問」。
   // えらび方：今日の教材の単元 → ドリルでにがてだった種類（古い順）→ まだやっていない種類 → いちばん前にやった種類
   // その日の最初に決めたら、1日の中では変わらない（S.days[日].dq / dq2 に覚える）
+  // まだ習っていない学年（例：小6のときの中1）の単元は、小学生モードではどこにも出さない（アプリのルール。4月に学年が上がると自動で出る）
+  function gradeOk(id) { if (S.mode === 'junior' || !window.Brain) return true; return Brain.grade(id) <= Brain.gradeNow(S, todayStr()); }
+  function okIds(ids) { return ids.filter(gradeOk); }
+  if (window.Brain) Brain.setLimit(gradeOk);
   var DAY_SUBJ = { 0: 'en', 1: 'en', 2: 'jp', 3: 'sci', 4: 'en', 5: 'soc', 6: 'jp' }; // 英語は週2、国語は週2、理科・社会は週1
   function subjIds(subj) {
     var out = [];
     Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === subj) out = out.concat(g.ids); });
     if (subj === 'math') out = S.mode === 'junior' ? Drill.GROUPS[1].ids.concat(Drill.GROUPS[0].ids) : Drill.GROUPS[0].ids;
-    return out;
+    return okIds(out);
   }
   function pickSkills(t, bq, pool) {
     var pick = null, why = '', st = S.drill || {};
@@ -1052,7 +1056,7 @@
     h += '<section class="panel"><h2>教科ごとの力</h2><p class="small" style="margin:0 0 8px">★＝その種類の5問でとれた最高点。全部★5を目指そう</p>';
     var dst = S.drill || {};
     [['math', '算数'], ['jp', '国語'], ['en', '英語'], ['sci', '理科'], ['soc', '社会']].forEach(function (x) {
-      var ids = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === x[0] && (g.name !== '中1' || S.mode === 'junior')) ids = ids.concat(g.ids); });
+      var ids = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === x[0] && (g.name !== '中1' || S.mode === 'junior')) ids = ids.concat(okIds(g.ids)); });
       var stars = 0, max = ids.length * 5, done = 0; ids.forEach(function (id) { if (dst[id]) { stars += dst[id].best; done++; } });
       h += '<div class="subj-row" style="--sc:' + SUBJ_COLOR[x[1]] + '"><span class="sj">' + x[1] + '</span><span class="sbar"><i style="width:' + Math.round(stars / max * 100) + '%"></i></span><span class="small">★' + stars + '/' + max + '</span></div>';
     });
@@ -1108,7 +1112,7 @@
       Drill.GROUPS.forEach(function (g) {
         if (g.name === '中1' && S.mode !== 'junior') return;
         h += '<p class="small" style="margin:8px 0 4px">' + (g.subj === 'math' ? '算数' : g.name) + '</p><div class="chips">';
-        g.ids.forEach(function (id) { h += '<button class="chip' + (ms.wrong.indexOf(id) >= 0 ? ' on' : '') + '" data-act="ms-w" data-v="' + id + '">' + esc(Drill.name(id)) + '</button>'; });
+        okIds(g.ids).forEach(function (id) { h += '<button class="chip' + (ms.wrong.indexOf(id) >= 0 ? ' on' : '') + '" data-act="ms-w" data-v="' + id + '">' + esc(Drill.name(id)) + '</button>'; });
         h += '</div>';
       });
       h += '<button class="btn" data-act="ms-save">記録する</button><button class="btn sub" data-act="ms-cancel">やめる</button></div>';
@@ -1282,7 +1286,7 @@
     h += moshiHTML(true);
     h += '<section class="panel" id="pm-report"><h2>つまずきレポート</h2>';
     var lk = Object.keys(S.lookups || {}).sort(function (a, b) { return S.lookups[b].n - S.lookups[a].n; }).slice(0, 10);
-    if (lk.length) h += '<p class="small">よく調べたことば（ことばじてん）</p><p>' + lk.map(function (w) { return esc(w) + '<span class="small">×' + S.lookups[w].n + '</span>'; }).join('　') + '</p><p class="note">何度も調べていることばは、意味があいまいなまま使っているかも。いっしょに例を作ると定着しやすいです。</p>';
+    if (lk.length) h += '<p class="small">よく調べたことば（ことばじてん）</p><p>' + lk.map(function (w) { return esc(w) + '<span class="small">×' + S.lookups[w].n + '</span>'; }).join('　') + '</p><p class="note">何度も調べていることばは、意味があいまいなまま使っているかも。いっしょに例文を作ってみる方法があります。</p>';
     if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
       h += '<p class="small">いまのにがて</p>';
@@ -1293,7 +1297,7 @@
       var mx = whyCount[wk[0]];
       h += '<p class="small">この30日のつまずきの理由</p>';
       wk.forEach(function (k) { h += '<div class="why-bar"><span class="small">' + WHY[k].label + '</span><span class="meter"><i style="width:' + Math.round(whyCount[k] / mx * 100) + '%;background:var(--gold)"></i></span><span class="pix" style="font-size:10px">' + whyCount[k] + '</span></div>'; });
-      h += '<p class="note">パパへのヒント：いちばん多い「' + WHY[wk[0]].label + '」は、' + { imi: '読む力（問題文の理解）のつまずきかも。いっしょに問題文を読んで、何を聞かれているか言ってもらうと効果的です。', yarikata: 'とき方の理解のつまずき。例題をいっしょに1問やってから、似た問題を1人でやってもらうのがおすすめ。', miss: '理解はできているかも。最後の見直し1分を習慣にすると減りやすいです。', time: '量やペースの問題かも。時間を測って「前より速い」をほめると伸びやすいです。', focus: '環境や体調の問題かも。短く区切る、スマホを離すなどをためしてみてください。', unknown: '「わからない所がわからない」状態。1問ずついっしょに解いて、止まった所を見つけるのが近道です。' }[wk[0]] + '</p>';
+      h += '<p class="note">パパへのヒント（アプリからの提案です）：いちばん多い「' + WHY[wk[0]].label + '」は、' + { imi: '読む力（問題文の理解）のつまずきかも。いっしょに問題文を読んで、何を聞かれているか言ってもらう方法があります。', yarikata: 'とき方の理解のつまずき。例題をいっしょに1問やってから、似た問題を1人でやってもらう方法があります。', miss: '理解はできているかも。最後に1分見直す方法があります。', time: '量やペースの問題かも。時間を測って「前より速い」をほめる方法があります。', focus: '環境や体調の問題かも。短く区切る、スマホを離すなどをためしてみてください。', unknown: '「わからない所がわからない」状態。1問ずついっしょに解いて、止まった所を見つける方法があります。' }[wk[0]] + '</p>';
     }
     h += '</section>';
 
@@ -1576,12 +1580,12 @@
     area: '部屋やグラウンドの広さ。人工芝が何m²いるか', circle: 'センターサークルのまわりの長さや広さ', volume: '水そうやクーラーボックスにどれだけ入るか',
     speed: '試合会場まで何分かかるか。ダッシュの速さ', ratio: '味を変えずに量をふやす（スポドリの粉と水）。地図の縮尺',
     moji: 'わからない数を x にして式を作る。中学の「方程式」の入口', prop: '同じ速さなら時間と道のりは比例。人数がふえると1人の時間はへる（反比例）',
-    case_: 'PK戦のけるじゅんばんは何通り？ フォーメーションの組み方', seifu_add: '得失点差、気温のプラス・マイナス', seifu_mul: 'マイナスの計算のきまり（中学のすべての計算の土台）',
+    case_: 'PK戦のけるじゅんばんは何通り？ フォーメーションの組み方', seifu_add: '得失点差、気温のプラス・マイナス', seifu_mul: 'マイナスをかけたり、わったりするときのきまり',
     seifu_pow: '大きな数や面積の計算（中1）', moji_calc: '式をまとめて計算を楽にする（中1）', eq1: 'わからない数を式で求める（中1の方程式）', prop_jr: 'グラフで変化を読む（中1の比例）'
   };
   var CPU = ['サンダーFC', 'ブルーオーシャンズ', 'レッドファルコン', 'グリーンリーフSC', 'ゴールデンイーグルス', 'シルバーウルフ', 'ミッドナイトスターズ'];
   var DIVS = ['小学校リーグ', 'U-13リーグ', 'U-14リーグ', 'U-15リーグ', 'ナショナルリーグ'];
-  function mathPool() { var ids = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === 'math' && (g.name !== '中1' || S.mode === 'junior')) ids = ids.concat(g.ids); }); return ids; }
+  function mathPool() { var ids = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === 'math' && (g.name !== '中1' || S.mode === 'junior')) ids = ids.concat(okIds(g.ids)); }); return ids; }
   function warmIds(not) { // ウォームアップ：とくいな種類（最高4問以上）→ かんたんな種類
     var dst = S.drill || {}, good = mathPool().filter(function (id) { return not.indexOf(id) < 0 && dst[id] && dst[id].best >= 4; });
     var easy = ['area', 'volume', 'avg', 'speed', 'dec_mul', 'case_'].filter(function (id) { return not.indexOf(id) < 0; });
@@ -1702,7 +1706,7 @@
   function lgRank(subj) { var t = lgTable(subj); for (var i = 0; i < t.length; i++) if (t[i].me) return i + 1; return 8; }
   function lgPool(subj) { // 特訓でやったことがある種類だけが試合に出る
     var dst = S.drill || {}, mp = mathPool();
-    return Object.keys(dst).filter(function (id) { var sj = Drill.G[id] && (Drill.G[id].subj || 'math'); return sj && (subj === 'all' || sj === subj) && dst[id].n >= 1 && (sj !== 'math' || mp.indexOf(id) >= 0); });
+    return Object.keys(dst).filter(function (id) { var sj = Drill.G[id] && (Drill.G[id].subj || 'math'); return sj && gradeOk(id) && (subj === 'all' || sj === subj) && dst[id].n >= 1 && (sj !== 'math' || mp.indexOf(id) >= 0); });
   }
   function isWeekend() { var d = new Date().getDay(); return d === 0 || d === 6; }
   function cupPlayed() { return ((S.days[todayStr()] || {}).cup || 0) > 0; }
@@ -2285,7 +2289,7 @@
     return { o: out, a: out.indexOf(a) };
   }
   function prepCheck(id) {
-    if (!window.Brain) return null; var pre = (Brain.PRE[id] || []).filter(function (u) { if (!Drill.G[u]) return false; var x = Brain.mastery(S, u, todayStr()); return x.m === null || x.m < 60; });
+    if (!window.Brain) return null; var pre = (Brain.PRE[id] || []).filter(function (u) { if (!Drill.G[u] || !gradeOk(u)) return false; var x = Brain.mastery(S, u, todayStr()); return x.m === null || x.m < 60; });
     var qs = []; pre.slice(0, 3).forEach(function (u) { for (var k = 0; k < 10; k++) { var p = Drill.make(u), r = prepOpts(p); if (r) { qs.push({ u: u, p: p, o: r.o, a: r.a }); return; } } });
     return qs.length ? { qs: qs, i: 0, pick: null, res: [], done: false } : null;
   }
@@ -2492,7 +2496,7 @@
   var JT_NAME = { math: '算数', jp: '国語', en: '英語', sci: '理科', soc: '社会' };
   function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   function jtIds(subj) {
-    var g = {}; Drill.GROUPS.forEach(function (x) { if ((x.subj || 'math') === subj) g[x.name] = x.ids; });
+    var g = {}; Drill.GROUPS.forEach(function (x) { if ((x.subj || 'math') === subj) g[x.name] = okIds(x.ids); });
     if (subj === 'math') {
       var el = shuf(g['小学校']);
       return S.mode === 'junior' ? shuf(g['中1'].concat(el.slice(0, 4))) : el.slice(0, 10);
@@ -2610,10 +2614,12 @@
     }
     Drill.GROUPS.forEach(function (g) {
       if ((g.subj || 'math') !== drSubj) return;
+      var gids = okIds(g.ids); if (!gids.length) return;
       h += '<h2 class="sec-h">' + (drSubj === 'math' ? (g.name === '中1' ? '中1 数学（先取り）' : g.name === '小学校' ? '小学校の算数（小5・6）' : g.name) : g.name) + '</h2><div class="skill-grid">';
-      g.ids.forEach(function (id) { h += drillRow(id, false); });
+      gids.forEach(function (id) { h += drillRow(id, false); });
       h += '</div>';
     });
+    if (S.mode !== 'junior') h += '<p class="note">中学校の内容（先取り）は、小学生のあいだは出さないよ。パパ用の歯車で「中学生モード」にすると出るよ。</p>';
     h += '<p class="note">1回5問で +1 EXP。にがて・はじめての種類は +1、4問以上正解で +1（最大 +3）。</p>';
     return h;
   }
@@ -2712,14 +2718,14 @@
     weakItems().forEach(function (w) { Drill.skillsFor(w.title).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); }); });
     Object.keys(dst).forEach(function (id) { var x = dst[id]; if (Drill.G[id] && x.last && x.last.length && x.last[x.last.length - 1] <= 3 && weakIds.indexOf(id) < 0) weakIds.push(id); });
     Object.keys(testWeak()).forEach(function (id) { if (weakIds.indexOf(id) < 0) weakIds.push(id); });
-    return weakIds.filter(function (id) { return Drill.G[id]; });
+    return weakIds.filter(function (id) { return Drill.G[id] && gradeOk(id); });
   }
   function omakaseMath() { var keep = drSubj; drSubj = 'math'; var o = omakase().id; drSubj = keep; return o; }
   function omakase() { // にがて → はじめて（今の教科）→ いちばん前にやった種類
     var w = allWeak(), dst = S.drill || {};
     if (window.Brain) { var bn = Brain.next(S, goalNow(), todayStr(), drSubj); if (bn && Drill.G[bn.id]) return { id: bn.id, why: bn.why }; } // 学力エンジンが目標から決める
     if (w.length) return { id: w[0], why: 'にがてをつぶそう' };
-    var pool = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === drSubj && (g.name !== '中1' || S.mode === 'junior' || drSubj !== 'math')) pool = pool.concat(g.ids); });
+    var pool = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === drSubj && (g.name !== '中1' || S.mode === 'junior' || drSubj !== 'math')) pool = pool.concat(okIds(g.ids)); });
     var fresh = pool.filter(function (id) { return !dst[id]; });
     if (fresh.length) return { id: fresh[0], why: 'はじめての種類' };
     pool.sort(function (a, b) { return dst[a].date < dst[b].date ? -1 : 1; });

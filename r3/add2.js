@@ -131,12 +131,14 @@
   // -ing の形は app-check/engcheck.py で辞書データ JMdict の英語の意味に出てくる語か確かめた（まちがいの形は出てこないことも確かめた）。
   function listE(id, name, hint, items, say) {
     D.addSkill(id, { name: name, grade: '小5〜小6', subj: 'en', type: 'choice', items: items, gen: function () {
-      var it = items[R(0, items.length - 1)], o = mk(it[0], it[1], shuffle(it[2]), it[3], hint); if (o) { o.fact = it[0]; if (say) o.say = it[4] || ''; } return o;
+      var it = items[R(0, items.length - 1)], o = mk(it[0], it[1], shuffle(it[2]), it[3], it[5] || hint); if (o) { o.fact = it[0]; if (say) o.say = it[4] || ''; } return o;
     } });
   }
   var AB = 'abcdefghijklmnopqrstuvwxyz'.split(''), LOOK = { b: 'dpq', d: 'bpq', p: 'bdq', q: 'bdp', m: 'nwu', n: 'mhu', u: 'nvw', w: 'mvu', i: 'jlt', j: 'igl', l: 'ijt', h: 'nkb', g: 'qjy', y: 'gvj', a: 'oed', e: 'aoc', c: 'eoa', o: 'cae', f: 'tlj', t: 'fli', r: 'nvt', s: 'zca', z: 'sxv', v: 'uwy', k: 'hxy', x: 'kzy' }, ABC = [];
   AB.forEach(function (x) { ABC.push(['小文字 <span class="en">' + x + '</span> の大文字は？', x.toUpperCase(), LOOK[x].split('').map(function (y) { return y.toUpperCase(); }), '<span class="en">' + x + '</span> の大文字は <span class="en">' + x.toUpperCase() + '</span>。']); });
+  function abcHint(x, up) { var i = AB.indexOf(x), f = function (c) { return up ? c.toUpperCase() : c; }; return i === 0 ? 'ABC の<b>いちばん最初</b>の文字。' + (up ? '大文字' : '小文字') + 'を思いうかべよう。' : 'ABC の順で、<span class="en">' + f(AB[i - 1]) + '</span> の<b>次</b>の文字。' + (up ? '大文字' : '小文字') + 'で思いうかべよう。'; }
   AB.forEach(function (x) { ABC.push(['大文字 <span class="en">' + x.toUpperCase() + '</span> の小文字は？', x, LOOK[x].split(''), '<span class="en">' + x.toUpperCase() + '</span> の小文字は <span class="en">' + x + '</span>。']); });
+  ABC.forEach(function (it, k) { var x = AB[k % 26]; it[4] = ''; it[5] = abcHint(x, k < 26); });
   listE('en_abc', 'アルファベット（大文字・小文字）', '<b>b・d・p・q</b> はにているので、向きに気をつけよう。', ABC);
   listE('en_ing', '〜すること（動名詞 -ing）', '「〜することが好き」は <b>like + 動きの言葉 + ing</b>。', [
     ['<span class="en">I like ( ) soccer.</span>（サッカーをするのが好き）', 'playing', ['plays', 'played', 'play is'], '<span class="en">like playing</span>＝するのが好き。'],
