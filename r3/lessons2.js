@@ -809,6 +809,101 @@
     { t: 'ok' }
   ] };
 
+
+  // ===== 理科・社会の計算の単元も図の授業に（v59）。事実は前の授業（jr3.js・lessons.js）と同じものだけを使う =====
+  function lever(l, r) { // てこ：l/r = [目もり, ラベル, 色]
+    var cx = 150, u = 20, h = '<svg viewBox="0 0 300 140" class="lv-grid"><polygon points="150,52 138,80 162,80" fill="' + INK + '"/><rect x="25" y="44" width="250" height="8" fill="' + CRUST + '" stroke="' + INK + '" stroke-width="1.5"/>';
+    for (var i = -6; i <= 6; i++) h += '<line x1="' + (cx + i * u) + '" y1="44" x2="' + (cx + i * u) + '" y2="' + (i ? 36 : 30) + '" stroke="' + INK + '" stroke-width="1.5"/>' + (i ? '<text x="' + (cx + i * u) + '" y="30" text-anchor="middle" font-size="10" fill="' + INK + '">' + Math.abs(i) + '</text>' : '');
+    [[-l[0], l[1], l[2] || BLUE], [r[0], r[1], r[2] || RED]].forEach(function (w) { var x = cx + w[0] * u; h += '<line x1="' + x + '" y1="52" x2="' + x + '" y2="92" stroke="' + INK + '" stroke-width="1.5"/><rect x="' + (x - 18) + '" y="92" width="36" height="26" rx="4" fill="' + w[2] + '" stroke="' + INK + '" stroke-width="2"/><text x="' + x + '" y="110" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">' + w[1] + '</text>'; });
+    return h + '</svg>';
+  }
+  function springs(rows) { // ばね：rows = [[力, のび(cm)], …]、のびを横の長さで
+    var h = '<svg viewBox="0 0 300 ' + (rows.length * 40 + 10) + '" class="lv-grid">';
+    rows.forEach(function (r, i) { var y = 22 + i * 40, len = 60 + r[1] * 14, pts = '';
+      for (var k = 0; k <= 12; k++) pts += (20 + len * k / 12).toFixed(1) + ',' + (y + (k % 2 ? -8 : 8) * (k && k < 12 ? 1 : 0)) + ' ';
+      h += '<line x1="12" y1="' + (y - 14) + '" x2="12" y2="' + (y + 14) + '" stroke="' + INK + '" stroke-width="4"/><polyline points="' + pts + '" fill="none" stroke="' + BLUE + '" stroke-width="2.5"/><text x="' + (28 + len) + '" y="' + (y + 5) + '" font-size="13" font-weight="800" fill="' + RED + '">' + r[0] + 'N → のび ' + r[1] + 'cm</text>'; });
+    return h + '</svg>';
+  }
+  function echo(sec) { // こだま：行って帰る
+    return '<svg viewBox="0 0 300 110" class="lv-grid"><polygon points="230,95 265,20 300,95" fill="#9cc79a" stroke="' + INK + '" stroke-width="2"/><circle cx="25" cy="60" r="9" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="2"/><line x1="25" y1="69" x2="25" y2="95" stroke="' + INK + '" stroke-width="3"/>'
+      + '<path d="M40,50 L235,50" stroke="' + BLUE + '" stroke-width="3" marker-end="url(#ea)"/><path d="M235,72 L40,72" stroke="' + RED + '" stroke-width="3" marker-end="url(#eb)"/><defs><marker id="ea" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="' + BLUE + '"/></marker><marker id="eb" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="' + RED + '"/></marker></defs>'
+      + '<text x="135" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="' + BLUE + '">行き</text><text x="135" y="92" text-anchor="middle" font-size="13" font-weight="800" fill="' + RED + '">帰り</text><text x="135" y="107" text-anchor="middle" font-size="12" fill="' + INK + '">' + (sec || '') + '</text></svg>';
+  }
+  function lon(marks) { // 経度の数直線（西経180〜東経180）：marks = [[経度(東＋・西−), ラベル, 色]]
+    var X = function (d) { return 150 + d / 180 * 135; }, h = '<svg viewBox="0 0 300 80" class="lv-grid"><line x1="15" y1="40" x2="285" y2="40" stroke="' + INK + '" stroke-width="2"/>';
+    [-180, -90, 0, 90, 180].forEach(function (d) { h += '<line x1="' + X(d) + '" y1="34" x2="' + X(d) + '" y2="46" stroke="' + INK + '" stroke-width="1.5"/><text x="' + X(d) + '" y="60" text-anchor="middle" font-size="10" fill="' + INK + '">' + (d < 0 ? '西経' + (-d) : d > 0 ? '東経' + d : '0度') + '</text>'; });
+    marks.forEach(function (m) { h += '<circle cx="' + X(m[0]) + '" cy="40" r="6" fill="' + (m[2] || RED) + '"/><text x="' + X(m[0]) + '" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="' + (m[2] || RED) + '">' + m[1] + '</text>'; });
+    return h + '</svg>';
+  }
+  L.sci_lever = { goal: 'てこのつり合い', light: true, slides: [
+    { t: 'scene', h: 'シーソーがつり合うとき', steps: [
+      { fig: box(lever([4, '30g'], [3, '?g'])), say: '左：30g を支点から 4目もり。右の 3目もり に何g でつり合う？' },
+      { fig: box(col(['左：30 × 4 ＝ 120', '右：□ × 3 ＝ 120'], -1)), say: '<b>おもりの重さ × 支点からのきょり</b>が左右で同じならつり合う' },
+      { fig: box(lever([4, '30g'], [3, '40g'])), say: '□ ＝ 120 ÷ 3 ＝ <b>40g</b>' }
+    ], chk: ['30*4==120', '120//3==40', '30*4==40*3'] },
+    { t: 'sum', h: 'これだけ', items: ['左の（重さ × きょり）＝ 右の（重さ × きょり）', '支点から<b>遠い</b>ほど、軽いおもりでつり合う'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(lever([6, '20g'], [4, '?g'])), q: '左：20g を 6目もり。右の 4目もり に何g？', o: ['30g', '20g', '24g'], a: 0, why: '20 × 6 ＝ 120、120 ÷ 4 ＝ <b>30g</b>', chk: ['20*6==30*4'] },
+    { t: 'ok' }
+  ] };
+  L.sci_spring = { goal: 'ばねののびと力', light: true, slides: [
+    { t: 'scene', h: '力が2倍なら、のびも2倍', steps: [
+      { fig: box(springs([[1, 2]])), say: '1N の力で 2cm のびるばね' },
+      { fig: box(springs([[1, 2], [2, 4], [3, 6]])), say: '2N なら 4cm、3N なら 6cm。のびは力に<b>比例</b>する' }
+    ], chk: ['2*2==4', '2*3==6'] },
+    { t: 'sum', h: 'これだけ', items: ['<b>ばねののびは、加えた力の大きさに比例</b>（力の単位は N）', '力が何倍か → のびも同じだけ何倍', '比例するのは<b>のび</b>（今の長さ − もとの長さ）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '2N で 5cm のびるばねを 6N で引くと？', o: ['15cm', '9cm', '30cm'], a: 0, why: '力が 6 ÷ 2 ＝ 3倍 → のびも 5 × 3 ＝ <b>15cm</b>', chk: ['6//2==3', '5*3==15'] },
+    { t: 'ok' }
+  ] };
+  L.sci_sound = { goal: '音の速さ', light: true, slides: [
+    { t: 'scene', h: 'こだまは「行って帰る」', steps: [
+      { fig: box(echo('4秒後にこだま')), say: '山に向かって声を出すと、4秒後にこだまが聞こえた（音速 秒速340m）' },
+      { fig: box(col(['340 × 4 ＝ 1360m', '（行き ＋ 帰り）'], 0)), say: '<b>きょり ＝ 速さ × 時間</b>。でもこれは<b>往復</b>の長さ' },
+      { fig: box(col(['1360 ÷ 2 ＝ 680m'], 0)), say: '山までは半分 → <b>680m</b>' }
+    ], chk: ['340*4==1360', '1360//2==680'] },
+    { t: 'sum', h: 'これだけ', items: ['きょり ＝ 音の速さ × 時間', 'はね返る音（こだま・海の深さ）は<b>往復 → ÷ 2</b>', '花火やかみなりは片道（÷ 2 しない）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '花火が光って 3秒後に音が聞こえた（音速 秒速340m）。花火までは？', o: ['1020m', '510m', '113m'], a: 0, why: '片道なので 340 × 3 ＝ <b>1020m</b>（510 は ÷ 2 してしまった答え）', chk: ['340*3==1020', '1020//2==510'] },
+    { t: 'ok' }
+  ] };
+  L.sci_density = { goal: '物質の密度', light: true, slides: [
+    { t: 'scene', h: '1cm³ あたりの重さ', steps: [
+      { fig: box(grid(5, 2, function () { return BLUE; }), '体積 10cm³（1マス ＝ 1cm³）、質量 27g'), say: '10cm³ で 27g の物体' },
+      { fig: box(grid(5, 2, function (c, r) { return c === 0 && r === 0 ? RED : BLUE; }), '1cm³ あたり 27 ÷ 10 ＝ 2.7g'), say: '1cm³ あたりの質量 ＝ <b>密度</b> → 2.7g/cm³' }
+    ], chk: ["F(27,10)==F('2.7')"] },
+    { t: 'sum', h: 'これだけ', items: ['<b>密度 ＝ 質量 ÷ 体積</b>（g/cm³ の「/」は ÷）', '質量 ＝ 密度 × 体積', '体積 ＝ 質量 ÷ 密度'] },
+    { t: 'guess', h: '自分でやってみよう', q: '体積 4cm³、質量 4.8g の物体の密度は？', o: ['1.2g/cm³', '0.83g/cm³', '19.2g/cm³'], a: 0, why: '4.8 ÷ 4 ＝ <b>1.2g/cm³</b>（体積 ÷ 質量 にしない）', chk: ["F('4.8')/4==F('1.2')", "F('4.8')*4==F('19.2')"] },
+    { t: 'ok' }
+  ] };
+  L.sci_conc = { goal: '水溶液の濃度', light: true, slides: [
+    { t: 'scene', h: '全体は「水 ＋ とけている物」', steps: [
+      { fig: box(bar(10, [RED, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]), '食塩 10g ＋ 水 90g'), say: '水 90g に食塩 10g をとかす' },
+      { fig: box(bar(10, [RED, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]), '食塩水 100g'), say: '食塩水の質量は 90 ＋ 10 ＝ <b>100g</b>' },
+      { fig: box(col(['10 ÷ 100 × 100 ＝ 10%'], 0)), say: '<b>濃度 ＝ とけている物 ÷ 水溶液全体 × 100</b>' }
+    ], chk: ['90+10==100', '10*100//100==10'] },
+    { t: 'sum', h: 'これだけ', items: ['濃度(%) ＝ とけている物 ÷ <b>（水 ＋ とけている物）</b> × 100', 'とけている物 ＝ 水溶液 × 濃度', 'わる数は水だけではなく<b>全体</b>'] },
+    { t: 'guess', h: '自分でやってみよう', q: '水 160g に食塩 40g をとかすと何%？', o: ['20%', '25%', '40%'], a: 0, why: '全体 200g。40 ÷ 200 × 100 ＝ <b>20%</b>（25% は水だけでわった答え）', chk: ['160+40==200', '40*100//200==20', '40*100//160==25'] },
+    { t: 'ok' }
+  ] };
+  L.sci_quake = { goal: '地震の伝わり方', light: true, slides: [
+    { t: 'scene', h: '速い波とおそい波', steps: [
+      { fig: box(tape([[180, 'P波（速い）', BLUE]])), say: '初期微動を伝える <b>P波</b> は速い → 先にとどく' },
+      { fig: box(tape([[110, 'S波（おそい）', RED]])), say: '主要動を伝える <b>S波</b> はおそい → あとからとどく' },
+      { fig: box(col(['120km を 20秒', '120 ÷ 20 ＝ 秒速 6km'], 1)), say: '速さ ＝ <b>きょり ÷ 時間</b>' }
+    ], chk: ['120//20==6'] },
+    { t: 'sum', h: 'これだけ', items: ['初期微動 → <b>P波</b>（速い）、主要動 → <b>S波</b>（おそい）', '速さ ＝ きょり ÷ 時間、時間 ＝ きょり ÷ 速さ', '震源から遠いほど、初期微動の続く時間が長い'] },
+    { t: 'guess', h: '自分でやってみよう', q: 'S波が秒速 4km。震源から 100km の地点には何秒後？', o: ['25秒後', '400秒後', '96秒後'], a: 0, why: '時間 ＝ 100 ÷ 4 ＝ <b>25秒</b>', chk: ['100//4==25', '100*4==400'] },
+    { t: 'ok' }
+  ] };
+  L.soc_time = { goal: '時差', light: true, slides: [
+    { t: 'scene', h: '経度15度で1時間', steps: [
+      { fig: box(col(['地球は 24時間で 360度 回る', '360 ÷ 24 ＝ 15度'], 1)), say: '<b>経度15度で1時間</b>の時差' },
+      { fig: box(lon([[135, '東経135度'], [0, '0度', BLUE]])), say: '日本の標準時は<b>東経135度</b>が基準。0度との差は 135度 → 135 ÷ 15 ＝ <b>9時間</b>' },
+      { fig: box(lon([[135, '東経135'], [-75, '西経75', BLUE]])), say: '東経と西経は<b>0度をはさむ</b> → 135 ＋ 75 ＝ 210度 → 14時間' }
+    ], chk: ['360//24==15', '135//15==9', '135+75==210', '210//15==14'] },
+    { t: 'sum', h: 'これだけ', items: ['経度15度で1時間', '東経どうし・西経どうし → ひき算、東経と西経 → <b>たし算</b>', '東にある地点ほど時刻が進んでいる'] },
+    { t: 'guess', h: '自分でやってみよう', fig: box(lon([[135, '東経135'], [-120, '西経120', BLUE]])), q: '東経135度と西経120度の時差は？', o: ['17時間', '1時間', '255時間'], a: 0, why: '135 ＋ 120 ＝ 255度、255 ÷ 15 ＝ <b>17時間</b>', chk: ['135+120==255', '255//15==17', '(135-120)//15==1'] },
+    { t: 'ok' }
+  ] };
+
   // 四角形・平行・合同・正多角形：図が主役。性質は小学校学習指導要領（算数 第4学年・第5学年の図形）
   function qsv(body) { return '<svg viewBox="0 0 300 170" style="width:100%;max-width:340px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>'; }
   function qpl(pts, col) { return '<polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="' + (col || 'rgba(47,111,214,.12)') + '" stroke="#1d2b4f" stroke-width="3" stroke-linejoin="round"/>'; }
