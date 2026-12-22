@@ -125,9 +125,38 @@
   unit('en_word3', '英単語３（自然・家・物・服・乗り物・食べ物・動物・国）', W3, TAG3);
   unit('en_word5', '英単語５（家族・文ぼう具・スポーツ・動物・方角・時・ようす・動き）', W5, TAG5);
   unit('en_word4', '英単語４（動き・一日の生活・ようす・時・場所・〜番目・行事・町）', W4, TAG4);
-  var g = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  var g0 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+
+  // 大文字・小文字（指導要領 外国語 文字「活字体の大文字、小文字」）と、動名詞（〜ing。言語材料一覧「動名詞」）。
+  // -ing の形は app-check/engcheck.py で辞書データ JMdict の英語の意味に出てくる語か確かめた（まちがいの形は出てこないことも確かめた）。
+  function listE(id, name, hint, items, say) {
+    D.addSkill(id, { name: name, grade: '小5〜小6', subj: 'en', type: 'choice', items: items, gen: function () {
+      var it = items[R(0, items.length - 1)], o = mk(it[0], it[1], shuffle(it[2]), it[3], hint); if (o) { o.fact = it[0]; if (say) o.say = it[4] || ''; } return o;
+    } });
+  }
+  var AB = 'abcdefghijklmnopqrstuvwxyz'.split(''), LOOK = { b: 'dpq', d: 'bpq', p: 'bdq', q: 'bdp', m: 'nwu', n: 'mhu', u: 'nvw', w: 'mvu', i: 'jlt', j: 'igl', l: 'ijt', h: 'nkb', g: 'qjy', y: 'gvj', a: 'oed', e: 'aoc', c: 'eoa', o: 'cae', f: 'tlj', t: 'fli', r: 'nvt', s: 'zca', z: 'sxv', v: 'uwy', k: 'hxy', x: 'kzy' }, ABC = [];
+  AB.forEach(function (x) { ABC.push(['小文字 <span class="en">' + x + '</span> の大文字は？', x.toUpperCase(), LOOK[x].split('').map(function (y) { return y.toUpperCase(); }), '<span class="en">' + x + '</span> の大文字は <span class="en">' + x.toUpperCase() + '</span>。']); });
+  AB.forEach(function (x) { ABC.push(['大文字 <span class="en">' + x.toUpperCase() + '</span> の小文字は？', x, LOOK[x].split(''), '<span class="en">' + x.toUpperCase() + '</span> の小文字は <span class="en">' + x + '</span>。']); });
+  listE('en_abc', 'アルファベット（大文字・小文字）', '<b>b・d・p・q</b> はにているので、向きに気をつけよう。', ABC);
+  listE('en_ing', '〜すること（動名詞 -ing）', '「〜することが好き」は <b>like + 動きの言葉 + ing</b>。', [
+    ['<span class="en">I like ( ) soccer.</span>（サッカーをするのが好き）', 'playing', ['plays', 'played', 'play is'], '<span class="en">like playing</span>＝するのが好き。'],
+    ['<span class="en">I enjoy ( ) in the sea.</span>（海で泳ぐのを楽しむ）', 'swimming', ['swiming', 'swims', 'swam'], '<span class="en">swim</span> は m を重ねて <span class="en">swimming</span>。'],
+    ['<span class="en">I like ( ) pictures.</span>（絵をかくのが好き）', 'drawing', ['draws', 'drew', 'drawed'], '<span class="en">draw</span> ＋ ing ＝ <span class="en">drawing</span>。'],
+    ['<span class="en">I like ( ) rice balls.</span>（おにぎりを作るのが好き）', 'making', ['makeing', 'makes', 'made'], '<span class="en">make</span> は e をとって <span class="en">making</span>。'],
+    ['<span class="en">I enjoy ( ) with my friends.</span>（友だちとおどるのを楽しむ）', 'dancing', ['danceing', 'dances', 'danced'], '<span class="en">dance</span> は e をとって <span class="en">dancing</span>。'],
+    ['<span class="en">I like ( ) in the park.</span>（公園で走るのが好き）', 'running', ['runing', 'runs', 'ran'], '<span class="en">run</span> は n を重ねて <span class="en">running</span>。'],
+    ['<span class="en">I like ( ) books.</span>（本を読むのが好き）', 'reading', ['reads', 'readed', 'readding'], '<span class="en">read</span> ＋ ing ＝ <span class="en">reading</span>。'],
+    ['<span class="en">Do you like ( ) ?</span>（料理をするのは好き？）', 'cooking', ['cooks', 'cooked', 'cookking'], '<span class="en">cook</span> ＋ ing ＝ <span class="en">cooking</span>。'],
+    ['<span class="en">I enjoyed ( ) the game.</span>（試合を見るのを楽しんだ）', 'watching', ['watchs', 'watched', 'watchhing'], '<span class="en">watch</span> ＋ ing ＝ <span class="en">watching</span>。'],
+    ['<span class="en">I like ( ) .</span>（スケートをするのが好き）', 'skating', ['skateing', 'skates', 'skated'], '<span class="en">skate</span> は e をとって <span class="en">skating</span>。'],
+    ['「〜することが好き」と言うときの形は？', '<span class="en">like ＋ 〜ing</span>', ['<span class="en">like ＋ 〜ed</span>', '<span class="en">like ＋ 〜s</span>', '<span class="en">like</span> を2回言う'], '<span class="en">I like playing soccer.</span> のように <b>like ＋ 〜ing</b>。']
+  ], false);
+  if (g0) ['en_ing', 'en_abc'].forEach(function (id) { if (g0.ids.indexOf(id) < 0) g0.ids.splice(0, 0, id); });
+  var g = g0;
   if (g) ['en_word5', 'en_word4', 'en_word3'].forEach(function (id) { if (g.ids.indexOf(id) < 0) { var at = g.ids.indexOf('en_word2'); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, id); } });
   var L = window.Lessons && window.Lessons.L; if (L) {
+    L.en_abc = { goal: 'アルファベット（大文字・小文字）', slides: [{ t: 'talk', h: 'コツ', b: '<b>b・d・p・q</b> は向きだけちがう。まよったら、1文字ずつ見くらべよう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
+    L.en_ing = { goal: '〜すること（動名詞）', slides: [{ t: 'talk', h: 'コツ', b: '「〜するのが好き」は <span class="en">like + 〜ing</span>。<span class="en">swim → swimming、run → running</span>（重ねる）、<span class="en">make → making</span>（e をとる）。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
     L.en_word3 = { goal: '英単語３', slides: [{ t: 'talk', h: 'コツ', b: '単語は<b>なかまでまとめて</b>覚える（乗り物：car・bus・train）。🔊 で音を聞いて、まねして声に出そう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
     L.en_word5 = { goal: '英単語５', slides: [{ t: 'talk', h: 'コツ', b: '道案内の言葉（right・left・straight）は、<b>指で方向をさしながら</b>言うと覚えやすい。🔊 でまねしよう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };
     L.en_word4 = { goal: '英単語４', slides: [{ t: 'talk', h: 'コツ', b: '動きの言葉は<b>体を動かしながら</b>言うと覚えやすい（jump と言いながらジャンプ）。🔊 で音も聞こう。' }, { t: 'cards', h: '見て覚えよう', n: 6 }] };

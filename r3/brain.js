@@ -4,7 +4,7 @@
   var DAY = 86400000;
   // つまずきの根っこ（この単元の前にできていてほしい単元）
   var PRE = {
-    calc_order: ['big_calc'], calc_law: ['calc_order'], quad: ['angle'], oku_cho: ['big_calc'], mitsumori: ['round'], buai: ['percent'], line_graph: ['graph_pct'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem'], lcm_gcd: ['div_rem'],
+    calc_order: ['big_calc'], calc_law: ['calc_order'], quad: ['angle'], oku_cho: ['big_calc'], mitsumori: ['round'], buai: ['percent'], line_graph: ['graph_pct'], dosu: ['data_rep'], en_ing: ['en_3sg'], jp_fact: ['jp_read'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem'], lcm_gcd: ['div_rem'],
     frac_add: ['frac_basic', 'lcm_gcd'], frac_mul: ['frac_basic'], frac_div: ['frac_mul'], frac_dec: ['frac_basic', 'dec_add'],
     per_unit: ['dec_div'], percent: ['dec_mul'], graph_pct: ['percent'], speed: ['per_unit'], avg: ['dec_div'], data_rep: ['avg'],
     ratio: ['lcm_gcd'], ratio_use: ['ratio'], scale: ['ratio', 'unit_conv'], circle: ['dec_mul'], area_circle2: ['circle'], volume: ['area'],

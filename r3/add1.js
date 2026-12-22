@@ -108,8 +108,8 @@
     if (d.filter(function (x) { return x === mx; }).length > 1) return null;
     var k = d.indexOf(mx), v = pick([1, 2]), tb = ms.map(function (m, i) { return m + '週目 ' + ts[i] + 'cm'; }).join('、');
     if (v === 1) { var j = R(0, 3);
-      return { fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。' + ms[j] + '週目から' + ms[j + 1] + '週目で何cmのびた？', a: String(d[j]), unit: 'cm', hint: '2つの点の高さの<b>ちがい</b>（ひき算）。', steps: [ts[j + 1] + ' − ' + ts[j] + ' ＝ ' + d[j] + '（cm）'], p: { k: 'g1' } }; }
-    return { fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。のび方がいちばん大きいのは、何週目から次の週の間？ はじめの週を答えよう。', a: String(ms[k]), unit: '週目', hint: '折れ線グラフは、<b>線のかたむきが急なほど</b>変わり方が大きい。', steps: ['のびた長さ：' + d.map(function (x, i) { return ms[i] + '→' + ms[i + 1] + '週目 ' + x + 'cm'; }).join('、'), 'いちばん大きいのは ' + ms[k] + '週目から' + ms[k + 1] + '週目（' + mx + 'cm）'], p: { k: 'g2' } };
+      return { tall: true, fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。' + ms[j] + '週目から' + ms[j + 1] + '週目で何cmのびた？', a: String(d[j]), unit: 'cm', hint: '2つの点の高さの<b>ちがい</b>（ひき算）。', steps: [ts[j + 1] + ' − ' + ts[j] + ' ＝ ' + d[j] + '（cm）'], p: { k: 'g1' } }; }
+    return { tall: true, fig: lgFig(ms, ts), q: 'ヒマワリの高さの折れ線グラフ（' + tb + '）。のび方がいちばん大きいのは、何週目から次の週の間？ はじめの週を答えよう。', a: String(ms[k]), unit: '週目', hint: '折れ線グラフは、<b>線のかたむきが急なほど</b>変わり方が大きい。', steps: ['のびた長さ：' + d.map(function (x, i) { return ms[i] + '→' + ms[i + 1] + '週目 ' + x + 'cm'; }).join('、'), 'いちばん大きいのは ' + ms[k] + '週目から' + ms[k + 1] + '週目（' + mx + 'cm）'], p: { k: 'g2' } };
   });
   // 場合の数に、問題の形を足す（コイン・2人の組・カードの数）
   var oldCase = D.G.case_ && D.G.case_.gen;
@@ -121,8 +121,41 @@
     n = pick([3, 4]); var cnt = n === 3 ? 6 : 24;
     return { q: '1から' + n + 'までの数字のカードが1まいずつあります。' + (n === 3 ? '3まいならべて3けた' : '3まいを選んでならべて3けた') + 'の数をつくります。何通りできる？', a: String(cnt), unit: '通り', hint: '百の位 → 十の位 → 一の位の順に、使えるカードの数を考えよう。', steps: ['百の位 ' + n + '通り、十の位 ' + (n - 1) + '通り、一の位 ' + (n - 2) + '通り', n + ' × ' + (n - 1) + ' × ' + (n - 2) + ' ＝ ' + cnt + '（通り）'], p: { k: 'c6' } };
   };
+
+  // ものの位置の表し方（小4）・度数分布（小6）。答えは app-check/miscverify.py で照合
+  function posFig(pts) { // 方眼（1目もり＝1）。点の名前を書く
+    var b = '', u = 30, o = 30, i;
+    for (i = 0; i <= 8; i++) b += '<line x1="' + (o + i * u) + '" y1="' + (o) + '" x2="' + (o + i * u) + '" y2="' + (o + 5 * u) + '" stroke="#3A4A7A" stroke-width="1"/>';
+    for (i = 0; i <= 5; i++) b += '<line x1="' + o + '" y1="' + (o + i * u) + '" x2="' + (o + 8 * u) + '" y2="' + (o + i * u) + '" stroke="#3A4A7A" stroke-width="1"/>';
+    for (i = 0; i <= 8; i++) b += '<text x="' + (o + i * u) + '" y="' + (o + 5 * u + 18) + '" text-anchor="middle" fill="#F4EDD8" font-size="13">' + i + '</text>';
+    for (i = 0; i <= 5; i++) b += '<text x="' + (o - 12) + '" y="' + (o + (5 - i) * u + 5) + '" text-anchor="middle" fill="#F4EDD8" font-size="13">' + i + '</text>';
+    pts.forEach(function (p) { var x = o + p[1] * u, y = o + (5 - p[2]) * u; b += '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#FFD84D"/><text x="' + (x + 9) + '" y="' + (y - 7) + '" fill="#FFD84D" font-size="15" font-weight="700">' + p[0] + '</text>'; });
+    b += '<circle cx="' + o + '" cy="' + (o + 5 * u) + '" r="4" fill="#7FB2FF"/>';
+    return '<svg class="fig" viewBox="0 0 300 215" xmlns="http://www.w3.org/2000/svg">' + b + '</svg>';
+  }
+  add('position', 'ものの位置の表し方', '小4', 'num', function () {
+    var names = ['ア', 'イ', 'ウ'], pts = [], used = {};
+    while (pts.length < 3) { var x = R(1, 8), y = R(1, 5); if (used[x + ',' + y]) continue; used[x + ',' + y] = 1; pts.push([names[pts.length], x, y]); }
+    var k = R(0, 2), p = pts[k], v = pick([1, 2, 3]), fig = posFig(pts), base = '方眼の左下（青い点）をもとにして、位置を（横○、たて○）で表します。';
+    if (v === 1) return { tall: true, exact: true, fig: fig, q: base + '点' + p[0] + 'の位置は（横 □、たて ' + p[2] + '）。□は？', a: String(p[1]), unit: '', hint: 'もとの点から<b>横（右）へ何目もり</b>かを数えよう。', steps: ['点' + p[0] + 'は、もとの点から右へ ' + p[1] + '目もり、上へ ' + p[2] + '目もり', '（横 ' + p[1] + '、たて ' + p[2] + '）'], p: { k: 'p1' } };
+    if (v === 2) return { tall: true, exact: true, fig: fig, q: base + '点' + p[0] + 'の位置は（横 ' + p[1] + '、たて □）。□は？', a: String(p[2]), unit: '', hint: 'もとの点から<b>たて（上）へ何目もり</b>かを数えよう。', steps: ['点' + p[0] + 'は、もとの点から右へ ' + p[1] + '目もり、上へ ' + p[2] + '目もり', '（横 ' + p[1] + '、たて ' + p[2] + '）'], p: { k: 'p2' } };
+    var q = pts[(k + 1) % 3], dx = Math.abs(p[1] - q[1]);
+    if (dx === 0) return null;
+    return { tall: true, exact: true, fig: fig, q: base + '点' + p[0] + '（横 ' + p[1] + '、たて ' + p[2] + '）と点' + q[0] + '（横 ' + q[1] + '、たて ' + q[2] + '）は、横に何目もりはなれている？', a: String(dx), unit: '目もり', hint: '横の数どうしの<b>ちがい</b>（大きい方 − 小さい方）。', steps: ['横の数は ' + p[1] + ' と ' + q[1], Math.max(p[1], q[1]) + ' − ' + Math.min(p[1], q[1]) + ' ＝ ' + dx], p: { k: 'p3' } };
+  });
+  add('dosu', '度数分布の表', '小6', 'num', function () {
+    var n = pick([10, 12, 15]), arr = [], i; for (i = 0; i < n; i++) arr.push(R(1, 29));
+    var w = 5, lo = 0, v = pick([1, 2, 3]), c = Math.floor(R(0, 5)) * w, cnt = arr.filter(function (x) { return x >= c && x < c + w; }).length;
+    if (v === 1) return { q: n + '人のリフティングの回数：' + arr.join('、') + '。' + c + '回以上' + (c + w) + '回未満の人は何人？', a: String(cnt), unit: '人', hint: '<b>' + c + '回以上</b>は ' + c + ' をふくむ、<b>' + (c + w) + '回未満</b>は ' + (c + w) + ' をふくまない。', steps: ['あてはまる数：' + (arr.filter(function (x) { return x >= c && x < c + w; }).join('、') || 'なし'), '全部で ' + cnt + '人'], p: { k: 'd1' } };
+    if (v === 2) { var t = pick([10, 15, 20]), m = arr.filter(function (x) { return x >= t; }).length;
+      return { q: n + '人のリフティングの回数：' + arr.join('、') + '。' + t + '回以上の人は何人？', a: String(m), unit: '人', hint: t + ' と同じ数も「以上」にふくまれる。', steps: ['あてはまる数：' + (arr.filter(function (x) { return x >= t; }).join('、') || 'なし'), '全部で ' + m + '人'], p: { k: 'd2' } }; }
+    var cs = [0, 5, 10, 15, 20, 25].map(function (a) { return arr.filter(function (x) { return x >= a && x < a + 5; }).length; }), mx = Math.max.apply(null, cs);
+    if (cs.filter(function (x) { return x === mx; }).length > 1) return null;
+    var k = cs.indexOf(mx);
+    return { q: n + '人のリフティングの回数：' + arr.join('、') + '。0回以上5回未満、5回以上10回未満…と5回ずつの区間に分けると、人数がいちばん多いのは何回以上の区間？', a: String(k * 5), unit: '回以上', hint: '区間ごとに人数を数えて、表にしよう。', steps: ['区間ごとの人数：' + cs.map(function (x, i) { return (i * 5) + '〜' + (i * 5 + 5) + '回未満 ' + x + '人'; }).join('、'), 'いちばん多いのは ' + (k * 5) + '回以上' + (k * 5 + 5) + '回未満（' + mx + '人）'], p: { k: 'd3' } };
+  });
   var g = D.GROUPS.filter(function (x) { return x.subj === 'math'; })[0];
   if (g && g.ids.indexOf('calc_law') < 0) g.ids.splice(g.ids.indexOf('calc_order') + 1, 0, 'calc_law');
   if (g && g.ids.indexOf('quad') < 0) g.ids.splice(g.ids.indexOf('angle') + 1, 0, 'quad');
-  [['oku_cho', 'big_calc'], ['mitsumori', 'round'], ['line_graph', 'graph_pct'], ['even_odd', 'lcm_gcd'], ['buai', 'percent']].forEach(function (x) { if (g && g.ids.indexOf(x[0]) < 0) { var at = g.ids.indexOf(x[1]); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, x[0]); } });
+  [['oku_cho', 'big_calc'], ['mitsumori', 'round'], ['line_graph', 'graph_pct'], ['even_odd', 'lcm_gcd'], ['buai', 'percent'], ['position', 'line_graph'], ['dosu', 'data_rep']].forEach(function (x) { if (g && g.ids.indexOf(x[0]) < 0) { var at = g.ids.indexOf(x[1]); g.ids.splice(at < 0 ? g.ids.length : at + 1, 0, x[0]); } });
 })();
