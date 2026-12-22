@@ -17,23 +17,31 @@
   // 章番号→ピースの色（本ごとに book.pieces で決める）。ピースのない章は null
   const pieceOf = i => { const p = (book.pieces || []).find(x => x[0] === i); return p ? p[1] : null; };
   const LIB_H = '<ruby>相棒<rt>あいぼう</rt></ruby>の<ruby>図書室<rt>としょしつ</rt></ruby>';
+  const SERIES0 = '朔空とパパゴリラの<ruby>物語<rt>ものがたり</rt></ruby>';
 
   // 図書室：本の一覧
   function library() {
     book = null; app.innerHTML = '';
     const s = h('div', 'shelf');
     s.append(h('h1', '', LIB_H), h('p', 'sub', 'LIBRARY ― <ruby>読<rt>よ</rt></ruby>みたい<ruby>本<rt>ほん</rt></ruby>をえらんでね'));
+    const groups = [];
+    BOOKS.forEach(bk => { const g = bk.series || SERIES0; let gr = groups.find(x => x.g === g); if (!gr) groups.push(gr = { g, list: [] }); gr.list.push(bk); });
+    groups.forEach(({ g, list: bks }) => {
+    const gh = BOOKS.find(b => (b.series || SERIES0) === g);
+    if (groups.length > 1) s.append(h('h2', 'shelfh', gh.series ? (gh.seriesHtml || esc(g)) : SERIES0));
+    if (gh.seriesNote) s.append(h('p', 'shelfn', gh.seriesNoteHtml || esc(gh.seriesNote)));
     const list = h('div', 'books');
-    BOOKS.forEach(bk => {
+    bks.forEach(bk => {
       const r = rec(bk.id), n = (bk.pieces || []).length, got = (bk.pieces || []).filter(p => r.read.includes(p[0])).length;
       const b = h('button', 'spine');
       b.style.setProperty('--cv', bk.cover || '#5c3a1a');
       b.append(h('span', 'sl', bk.labelHtml || esc(bk.label || '')), h('span', 'st', esc(bk.title)),
-        h('span', 'sp', n ? 'ピース ' + got + ' / ' + n : ''), h('span', 'sm', bk.model ? 'もとにした<ruby>本<rt>ほん</rt></ruby>：' + (bk.modelHtml || esc(bk.model)) : ''));
+        h('span', 'sp', n ? 'ピース ' + got + ' / ' + n : ''), h('span', 'sm', bk.model ? (bk.series ? 'もとにした<ruby>資料<rt>しりょう</rt></ruby>：' : 'もとにした<ruby>本<rt>ほん</rt></ruby>：') + (bk.modelHtml || esc(bk.model)) : ''));
       b.onclick = () => { open(bk); save(); shelf(); };
       list.append(b);
     });
     s.append(list);
+    });
     s.append(h('p', 'note', '<ruby>読<rt>よ</rt></ruby>んだところは、このスマホの<ruby>中<rt>なか</rt></ruby>だけに<ruby>記録<rt>きろく</rt></ruby>されます。'));
     app.append(s); window.scrollTo(0, 0);
   }

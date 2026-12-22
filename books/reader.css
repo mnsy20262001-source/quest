@@ -125,3 +125,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .spine .sp { align-self: end; font-size: 12px; color: #f6d77a; white-space: nowrap; }
 .spine .sm { grid-column: 1 / -1; font-size: 11px; color: #e4d6b0; opacity: .85; }
 .spine rt { font-size: .5em; }
+.shelfh { margin: 26px 0 4px; font-size: 17px; color: #f6d77a; letter-spacing: 2px; border-bottom: 1px solid rgba(246,215,122,.4); padding-bottom: 4px; }
+.shelfh rt { font-size: .5em; }
+.shelfn { margin: 0 0 10px; font-size: 12px; color: #e4d6b0; opacity: .9; line-height: 1.8; }
+.shelfh { margin: 26px 0 4px; font-size: 17px; color: #f6d77a; letter-spacing: 2px; border-bottom: 1px solid rgba(246,215,122,.4); padding-bottom: 4px; }
+.shelfh rt { font-size: .5em; }
+.shelfn { margin: 0 0 10px; font-size: 12px; color: #e4d6b0; opacity: .9; line-height: 1.8; }
