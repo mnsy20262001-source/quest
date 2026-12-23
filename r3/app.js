@@ -2110,8 +2110,13 @@
   var ST_CAT = { mean: '問題の意味（ことば・記号）がわからない', first: '最初に何をすればいいかわからない', mid: 'とちゅうでわからなくなった' };
   function stOk(p) { return window.Stuck && p && Stuck.has(p.id) && !dr.league && dr.mode !== 'test' && p.p; }
   function stPt(p, k) { return Stuck.U[p.id].pts.filter(function (x) { return x.k === k; })[0]; }
+  // その問題の形（p.p.k）に合う止まり所だけ（ks がない所はどの形にも出す）
+  // 教えるときに使う数：問題ごとの数（p.p）に、問題文 _q と答え _a をそえる（決まった数しか持たない単元は、問題文から数を読む）
+  function stV(p) { var v = {}; for (var x in p.p) v[x] = p.p[x]; v._q = p.q; v._a = p.a; return v; }
+  function stPts(p) { var kk = p.p && p.p.k; return Stuck.U[p.id].pts.filter(function (x) { return !x.ks || x.ks.indexOf(kk) >= 0; }); }
+  function stProbe(p) { var ok = stPts(p).map(function (x) { return x.k; }); return Stuck.U[p.id].probe.filter(function (k) { return ok.indexOf(k) >= 0; }); }
   function stLog(p, k, res) { S.stuckLog = S.stuckLog || []; S.stuckLog.push({ d: todayStr(), u: p.id, k: k, r: res }); if (S.stuckLog.length > 300) S.stuckLog = S.stuckLog.slice(-300); save(); }
-  function stTest(p, pt) { var st = dr.st; if (!st.tq || st.tqk !== pt.k + ':' + st.pi) { st.tq = pt.test(p.p); st.tqk = pt.k + ':' + st.pi; st.ord = shuf(st.tq.o.map(function (_, j) { return j; })); st.ans = null; } return st.tq; }
+  function stTest(p, pt) { var st = dr.st; if (!st.tq || st.tqk !== pt.k + ':' + st.pi) { st.tq = pt.test(stV(p)); st.tqk = pt.k + ':' + st.pi; st.ord = shuf(st.tq.o.map(function (_, j) { return j; })); st.ans = null; } return st.tq; }
   function stTestHTML(p, pt, mode) {
     var st = dr.st, t = stTest(p, pt), h = (t.fig ? '<div class="lv-fig">' + t.fig + '</div>' : '') + '<div class="ls-exq">' + t.q + '</div><div class="ls-opts">';
     st.ord.forEach(function (j) { var R2 = st.ans != null && j === t.a, mine = st.ans === j; h += '<button class="ls-opt' + (R2 ? ' right' : mine ? ' wrong' : '') + '" data-act="st-pick" data-v="' + j + '"' + (st.ans != null ? ' disabled' : '') + '>' + (R2 ? '○ ' : mine ? '× ' : '') + t.o[j] + '</button>'; });
@@ -2124,15 +2129,16 @@
     if (st.v === 'pick') {
       h += '<p class="ls-h">どこで止まった？</p><p class="small" style="text-align:center">近いものをタップしてね。わからなくても大丈夫。</p>';
       ['mean', 'first', 'mid'].forEach(function (c) {
-        var ps = U.pts.filter(function (x) { return x.cat === c; }); if (!ps.length && c !== 'mid') return;
+        var ps = stPts(p).filter(function (x) { return x.cat === c; }); if (!ps.length && c !== 'mid') return;
         h += '<p class="st-cat">' + ST_CAT[c] + '</p>';
         ps.forEach(function (x) { h += '<button class="st-opt" data-act="st-pt" data-v="' + x.k + '">' + x.lab + '</button>'; });
         if (c === 'mid') h += '<button class="st-opt" data-act="st-guide">1行ずつ、いっしょにとく</button>';
       });
-      h += '<p class="st-cat">どこがわからないか、わからない</p><button class="st-opt st-probe" data-act="st-probe">小さな質問に答えて、いっしょに探す 🔍</button>';
+      if (stProbe(p).length) h += '<p class="st-cat">どこがわからないか、わからない</p><button class="st-opt st-probe" data-act="st-probe">小さな質問に答えて、いっしょに探す 🔍</button>';
       dock = '<button class="btn sub" data-act="st-close">' + (st.mk ? 'お手本にもどる' : '問題にもどる') + '</button>';
     } else if (st.v === 'teach' || st.v === 'alt') {
-      var steps = st.v === 'alt' ? U.alt(p.p) : stPt(p, st.k).teach(p.p), n = Math.min(st.i, steps.length - 1), sp = steps[n];
+      if (p.fig && st.v === 'teach' && st.k === 'now') h += '<div class="memo-fig st-pfig">' + p.fig + '</div>';
+      var steps = st.v === 'alt' ? U.alt(stV(p)) : stPt(p, st.k).teach(stV(p)), n = Math.min(st.i, steps.length - 1), sp = steps[n];
       h += '<p class="ls-h">' + (st.v === 'alt' ? '別の教え方で見てみよう' : stPt(p, st.k).lab) + '</p><p class="small" style="text-align:center">' + (n + 1) + ' / ' + steps.length + '</p>';
       h += '<div class="lv-fig" data-k="' + n + '">' + sp.fig + '</div><p class="lv-say">' + GL(sp.say) + '</p>';
       if (n + 1 < steps.length) dock = '<button class="btn big" data-act="st-step">つぎ ▼</button>';
@@ -2150,7 +2156,7 @@
       h += '<div class="lc-big"><div class="lc-icon">🤝</div><p class="lc-key">よくがんばった！ 今日はここで区切ろう</p><p class="lc-sub">わからない所が見つかったのは、前に進んだしるし。ここは<b>あした、もう一度いっしょに</b>やろう。パパにも「ここで止まっている」と伝えておくね。</p></div>';
       dock = '<button class="btn big" data-act="st-next">つぎの問題へ ▶</button><button class="btn sub st-wide" data-act="st-guide">答えまで1行ずつ見る</button>';
     } else if (st.v === 'probe') {
-      var ks = U.probe, k = ks[st.pi], pt2 = stPt(p, k), t2 = stTest(p, pt2);
+      var ks = stProbe(p), k = ks[st.pi], pt2 = stPt(p, k), t2 = stTest(p, pt2);
       h += '<p class="ls-h">いっしょに探そう（' + (st.pi + 1) + ' / ' + ks.length + '）</p>' + stTestHTML(p, pt2);
       if (st.ans == null) dock = '<button class="btn big" disabled>↑ 答えをえらんでね</button>';
       else if (st.ans === t2.a) dock = st.pi + 1 < ks.length ? '<button class="btn big" data-act="st-pnext">つぎの質問 ▶</button>' : '';
@@ -2189,7 +2195,7 @@
     else if (act === 'st-step') st.i++;
     else if (act === 'st-prev') st.i = Math.max(0, st.i - 1);
     else if (act === 'st-totest') { st.v = 'test'; st.tq = null; }
-    else if (act === 'st-pick') { if (st.ans != null) return; st.ans = Number(v); var t = st.tq; beep(st.ans === t.a ? [784, 1047] : [523, 494]); if (st.v === 'test') { stLog(p, st.k, st.ans === t.a ? 'ok' : 'ng'); if (st.ans !== t.a) st.tf = (st.tf || 0) + 1; else if (st.re && S.stuckDue) { delete S.stuckDue[p.id + ':' + st.k]; save(); } } else if (st.ans !== t.a) stLog(p, dr.st && Stuck.U[p.id].probe[st.pi], 'found'); }
+    else if (act === 'st-pick') { if (st.ans != null) return; st.ans = Number(v); var t = st.tq; beep(st.ans === t.a ? [784, 1047] : [523, 494]); if (st.v === 'test') { stLog(p, st.k, st.ans === t.a ? 'ok' : 'ng'); if (st.ans !== t.a) st.tf = (st.tf || 0) + 1; else if (st.re && S.stuckDue) { delete S.stuckDue[p.id + ':' + st.k]; save(); } } else if (st.ans !== t.a) stLog(p, dr.st && stProbe(p)[st.pi], 'found'); }
     else if (act === 'st-probe') { st.v = 'probe'; st.pi = 0; st.tq = null; }
     else if (act === 'st-pnext') { st.pi++; st.tq = null; }
     else if (act === 'st-back' && st.mk) dr.st = null; // お手本・いっしょに の途中から来たときは、その続きにもどる

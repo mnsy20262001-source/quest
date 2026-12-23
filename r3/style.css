@@ -901,3 +901,8 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .st-nudge .dr-act .btn { min-height: 44px; }
 .st-wide { display: block; width: 100%; margin-top: 8px; white-space: normal; }
 .st-nudge .dr-act .btn { flex: 1 1 0; }
+.st-eq.st-eq-s { font-size: 22px; }
+.st-eq.st-eq-xs { font-size: 17px; line-height: 1.7; }
+.st-eq.st-eq-s .fr b { font-size: 20px; } .st-eq.st-eq-xs .fr b { font-size: 16px; }
+.st-pfig { max-height: 180px; margin: 0 0 6px; }
+.st-pfig svg { max-height: 180px; width: 100%; }

@@ -23,7 +23,7 @@
     return h + '</svg>';
   }
   function fig(svg, cap) { return '<figure class="lv-in lv-row">' + svg + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>'; }
-  function eq(html) { return '<figure class="lv-in lv-row"><div class="st-eq">' + html + '</div></figure>'; }
+  function eq(html) { var n = String(html).replace(/<span class="fr"><b>(\d+)<\/b><b>(\d+)<\/b><\/span>/g, '$1').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').split('\n').reduce(function (m, l) { return Math.max(m, l.length); }, 0); return '<figure class="lv-in lv-row"><div class="st-eq' + (n > 24 ? ' st-eq-xs' : n > 14 ? ' st-eq-s' : '') + '">' + html + '</div></figure>'; }
   function alt2(i) { return i % 2 ? RED : BLUE; }
   var X = ' × ', D = ' ÷ ', E = ' ＝ ';
   var U = {};
