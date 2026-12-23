@@ -200,7 +200,7 @@
   var WORDS = T.map(function (t) { return t[0]; }).filter(function (w) { return w.length >= 2 && NOLINK.indexOf(w) < 0; }).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp('(' + WORDS.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'g');
   // HTML の文字の部分だけで、ことばをボタンにする（1つの文の中で同じことばは1回だけ）
-  function link(html, seen) {
+  function link(html, seen, ok) {
     if (!html) return html;
     seen = seen || {};
     var skip = 0; // ボタン・図(svg)・リンクの中はさわらない
@@ -213,7 +213,7 @@
         return part;
       }
       if (skip) return part;
-      return part.replace(RE, function (w) { if (seen[w]) return w; seen[w] = 1; return '<button class="gl" data-act="gl" data-v="' + w + '">' + w + '</button>'; });
+      return part.replace(RE, function (w) { if (seen[w] || (ok && !ok(w))) return w; seen[w] = 1; return '<button class="gl" data-act="gl" data-v="' + w + '">' + w + '</button>'; });
     }).join('');
   }
   window.Glossary = { T: T, BY: BY, link: link, get: function (w) { return BY[w]; } };

@@ -2130,7 +2130,7 @@
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' && !dr.diag ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
     if (dr.mode !== 'match') { dr.probs.forEach(function (x, j) { h += '<i class="' + (j < dr.ok.length ? (dr.mode === 'test' ? 'ans' : dr.ok[j] ? 'ok' : 'ng') : j === dr.i ? 'now' : '') + '"></i>'; });
     h += '</span></div>'; }
-    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p>' + (p.say ? sayBtns(p.say, true) : '') + '<div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? p.q : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + (p.say ? '' : sayBtns(enOf(p, dr.phase !== 'q'))) + (p.fig ? '<div class="figbox' + (p.tall ? ' tall' : '') + '">' + p.fig + (p.exact ? '' : '<span class="small figcap">※図の長さの比は正確ではありません</span>') + '</div>' : '');
+    h += '<section class="panel dr-q"><p class="pix" style="font-size:10px;color:var(--gold)">Q' + (dr.i + 1) + '</p>' + (p.say ? sayBtns(p.say, true) : '') + '<div class="dq' + (p.q.replace(/<[^>]+>/g, '').length > 18 ? ' long' : '') + '">' + (p.type === 'choice' && dr.phase === 'q' ? GLQ(p.q, p.a, p.choices) : p.qa && dr.phase === 'judge' ? p.qa : GL(p.q)) + '</div>' + (p.say ? '' : sayBtns(enOf(p, dr.phase !== 'q'))) + (p.fig ? '<div class="figbox' + (p.tall ? ' tall' : '') + '">' + p.fig + (p.exact ? '' : '<span class="small figcap">※図の長さの比は正確ではありません</span>') + '</div>' : '');
     if (dr.phase === 'q' && dr.tries) h += '<p class="dr-2nd">' + (dr.diag ? dr.diag : 'おしい！ ' + (p.type === 'choice' ? 'ほかの答えから、もう1回えらぼう' : 'ヒントを見て、もう1回やってみよう')) + '</p>';
     if (dr.phase === 'q' && dr.hint && !dr.league) h += '<div class="dr-steps hintbox"><p class="small" style="color:var(--gold)">ヒント1（考え方）</p>' + (p.hintQ ? '<p class="hintq">' + p.hintQ + '</p><p class="small" style="opacity:.8">' + p.hint + '</p>' : '<p>' + (p.type === 'choice' ? p.hint : GL(p.hint)) + '</p>') + (dr.hint2 && p.type !== 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2（最初の一歩）</p>' + GL(hint2(p)) : '') + (dr.hint2 && p.type === 'choice' ? '<p class="small" style="color:var(--gold);margin-top:8px">ヒント2：ちがう答えを2つ消したよ</p>' : '') + '</div>';
     if (p.type === 'choice') {
@@ -2185,6 +2185,19 @@
   }
   // ===== ことばじてん =====
   function GL(h) { return window.Glossary ? Glossary.link(h) : h; }
+  // 4択で答える前：意味や例に「答え・選択肢」が出てくる言葉と、「〜の意味」をたずねる問題の言葉は点線にしない（答えが見えてしまうため）
+  function GLQ(h, ans, choices) {
+    if (!window.Glossary) return h;
+    var pl = function (x) { return String(x == null ? '' : x).replace(/<[^>]+>/g, '').replace(/\s/g, ''); };
+    var cs = [ans].concat(choices || []).map(pl).filter(function (x) { return x.length >= 1; }), qt = pl(h);
+    return Glossary.link(h, null, function (w) {
+      var g = Glossary.get(w); if (!g) return false;
+      var i = qt.indexOf(w), after = i < 0 ? '' : qt.slice(i + w.length, i + w.length + 8);
+      if (/^[」）]?(の意味|とは|って|はどういう|はどんな|は何)/.test(after)) return false;
+      var txt = pl(g.m) + '|' + pl(g.ex) + '|' + pl(g.y);
+      return !cs.some(function (c) { return txt.indexOf(c) >= 0 || (c.length >= 2 && c.indexOf(w) >= 0); });
+    });
+  }
   function glShow(w) {
     var g = Glossary.get(w); if (!g) return;
     S.lookups = S.lookups || {}; var L0 = S.lookups[w] || { n: 0 }; L0.n++; L0.last = todayStr(); S.lookups[w] = L0; save();
@@ -2300,7 +2313,7 @@
       var q = pc.qs[pc.i], G0 = Drill.G[q.u];
       h += '<p class="ls-h">土台のかくにん ' + (pc.i + 1) + ' / ' + pc.qs.length + '　（' + esc(G0.name) + '・' + esc(G0.grade || '') + '）</p>';
       if (pc.i === 0 && pc.pick === null) h += '<p class="ls-b small">授業の前に、土台ができているか1問ずつ見るよ。わからなければ「わからない」でOK！</p>';
-      h += '<div class="ls-exq">' + q.p.q + '</div><div class="ls-opts">';
+      h += '<div class="ls-exq">' + (q.p.type === 'choice' && pc.pick === null ? GLQ(q.p.q, q.p.a, q.p.choices) : GL(q.p.q)) + '</div><div class="ls-opts">';
       q.o.concat(['?']).forEach(function (v, j) { var j2 = v === '?' ? -1 : j, R = pc.pick !== null && j2 === q.a, W = pc.pick === j2 && j2 !== q.a; h += '<button class="ls-opt' + (R ? ' right' : W ? ' wrong' : '') + '" data-act="ls-pc" data-v="' + j2 + '"' + (pc.pick !== null ? ' disabled' : '') + '>' + (R ? '○ ' : W ? '× ' : '') + prepOptHTML(q.p, v) + (q.p.unit && v !== '?' ? ' ' + esc(q.p.unit) : '') + '</button>'; });
       h += '</div>';
       if (pc.pick !== null) h += '<div class="lc-reveal"><b>' + (pc.pick === q.a ? 'OK！' : 'ここがポイント') + '</b><p>' + GL(q.p.steps[q.p.steps.length > 1 ? q.p.steps.length - 2 : 0] || '') + '</p></div>';
@@ -2328,7 +2341,7 @@
       h += '<div class="lc-chat">'; for (var ci2 = 0; ci2 < nL && ci2 < sl.lines.length; ci2++) { var ln = sl.lines[ci2]; h += '<div class="lc-line ' + (ln[0] === 'me' ? 'me' : 'coach') + (ci2 === nL - 1 ? ' new' : '') + '"><span class="lc-who">' + (ln[0] === 'me' ? 'きみ' : 'コーチ') + '</span><p>' + GL(ln[1]) + '</p></div>'; } h += '</div>';
       if (nL < sl.lines.length) { nextLab = 'つぎ ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'guess') { // 予想してからタップ → なっとくの説明
-      h += (sl.fig ? '<div class="lv-fig">' + sl.fig + '</div>' : '') + '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
+      h += (sl.fig ? '<div class="lv-fig">' + sl.fig + '</div>' : '') + '<div class="ls-exq">' + (ls.gp != null ? GL(sl.q) : GLQ(sl.q, sl.o[sl.a], sl.o)) + '</div><div class="ls-opts">';
       if (!ls.ord || ls.ordI !== ls.i) { ls.ord = sl.o.map(function (_, j) { return j; }); for (var gi = ls.ord.length - 1; gi > 0; gi--) { var gj = Math.floor(Math.random() * (gi + 1)), gt = ls.ord[gi]; ls.ord[gi] = ls.ord[gj]; ls.ord[gj] = gt; } ls.ordI = ls.i; } // 正解の場所を毎回かえる
       ls.ord.forEach(function (j) { var o = sl.o[j]; var mine = ls.gp === j, R2 = ls.gp != null && j === sl.a; h += '<button class="ls-opt' + (R2 ? ' right' : mine ? ' wrong' : '') + '" data-act="ls-gpick" data-v="' + j + '"' + (ls.gp != null ? ' disabled' : '') + '>' + (R2 ? '○ ' : mine ? '× ' : '') + o + '</button>'; });
       h += '</div>';
@@ -2350,18 +2363,18 @@
       else {
         if (!ls.cards) { ls.cards = []; var sn = {}; for (var c2 = 0; ls.cards.length < 3 && c2 < 60; c2++) { var pq2 = Drill.make(ls.id); if (!sn[pq2.q]) { sn[pq2.q] = 1; ls.cards.push(pq2); } } }
         var cd2 = ls.cards[ls.card];
-        h += '<p class="small" style="text-align:center">例 ' + (ls.card + 1) + ' / ' + ls.cards.length + '（考えてから答えを見よう）</p><div class="ls-flash"><div class="ls-exq">' + cd2.q + '</div>' + (ls.flip ? '<p class="ls-ans">' + (cd2.type === 'choice' ? esc(cd2.a) : ansHTML(cd2)) + (cd2.unit ? ' ' + cd2.unit : '') + '</p><ol class="ls-steps">' + cd2.steps.map(function (x) { return '<li>' + GL(x) + '</li>'; }).join('') + '</ol>' : '') + '</div>';
+        h += '<p class="small" style="text-align:center">例 ' + (ls.card + 1) + ' / ' + ls.cards.length + '（考えてから答えを見よう）</p><div class="ls-flash"><div class="ls-exq">' + (cd2.type === 'choice' && !ls.flip ? GLQ(cd2.q, cd2.a, cd2.choices) : GL(cd2.q)) + '</div>' + (ls.flip ? '<p class="ls-ans">' + (cd2.type === 'choice' ? esc(cd2.a) : ansHTML(cd2)) + (cd2.unit ? ' ' + cd2.unit : '') + '</p><ol class="ls-steps">' + cd2.steps.map(function (x) { return '<li>' + GL(x) + '</li>'; }).join('') + '</ol>' : '') + '</div>';
         if (!ls.flip) { nextLab = '答えと説明を見る'; nextAct = 'ls-flip'; } else if (ls.card + 1 < ls.cards.length) { nextLab = 'つぎの例 ▶'; nextAct = 'ls-card'; } else { nextLab = '練習スタート ▶'; nextAct = 'ls-end'; }
       }
     } else if (sl.t === 'talk') h += (sl.b ? '<p class="ls-b">' + GL(sl.b) + '</p>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'rule') h += (sl.b ? '<div class="ls-rule">' + GL(sl.b) + '</div>' : '') + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '');
     else if (sl.t === 'ex') {
-      h += '<div class="ls-exq">' + sl.q + '</div>' + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '') + '<ol class="ls-steps">';
+      h += '<div class="ls-exq">' + GL(sl.q) + '</div>' + (sl.fig ? '<div class="ls-fig">' + sl.fig + '</div>' : '') + '<ol class="ls-steps">';
       for (var k = 0; k < ls.rev && k < sl.s.length; k++) h += '<li class="' + (k === ls.rev - 1 ? 'new' : '') + '">' + GL(sl.s[k]) + '</li>';
       h += '</ol>';
       if (ls.rev < sl.s.length) { canNext = true; nextLab = ls.rev ? 'つぎの1行 ▼' : 'とき方を見る ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'q') {
-      h += '<div class="ls-exq">' + sl.q + '</div><div class="ls-opts">';
+      h += '<div class="ls-exq">' + (ls.ok ? GL(sl.q) : GLQ(sl.q, sl.o[sl.a], sl.o)) + '</div><div class="ls-opts">';
       if (!ls.ord || ls.ordI !== ls.i) { ls.ord = sl.o.map(function (_, j) { return j; }); for (var oi = ls.ord.length - 1; oi > 0; oi--) { var oj = Math.floor(Math.random() * (oi + 1)), ot = ls.ord[oi]; ls.ord[oi] = ls.ord[oj]; ls.ord[oj] = ot; } ls.ordI = ls.i; } // 正解がいつも同じ場所にならないように
       ls.ord.forEach(function (j) { var o = sl.o[j]; var wrong = ls.pick.indexOf(j) >= 0 && j !== sl.a, right = ls.ok && j === sl.a; h += '<button class="ls-opt' + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '" data-act="ls-pick" data-v="' + j + '"' + (ls.ok || wrong ? ' disabled' : '') + '>' + o + '</button>'; });
       h += '</div>';
@@ -2374,7 +2387,7 @@
     } else if (sl.t === 'cards') {
       if (!ls.cards) { ls.cards = []; var seen = {}; for (var c = 0; ls.cards.length < (sl.n || 5) && c < 60; c++) { var pq = Drill.make(ls.id); if (!seen[pq.q]) { seen[pq.q] = 1; ls.cards.push(pq); } } }
       var cd = ls.cards[ls.card];
-      h += '<p class="small" style="text-align:center">カード ' + (ls.card + 1) + ' / ' + ls.cards.length + '</p><div class="ls-flash"><div class="ls-exq">' + cd.q + '</div>' + sayBtns(enOf(cd, ls.flip));
+      h += '<p class="small" style="text-align:center">カード ' + (ls.card + 1) + ' / ' + ls.cards.length + '</p><div class="ls-flash"><div class="ls-exq">' + (cd.type === 'choice' && !ls.flip ? GLQ(cd.q, cd.a, cd.choices) : GL(cd.q)) + '</div>' + sayBtns(enOf(cd, ls.flip));
       if (cd.type === 'choice' && cd.choices) { h += '<div class="ls-opts ls-cardopts">'; cd.choices.forEach(function (c, ci) { var R = ls.flip && c === cd.a, W = ls.flip && c === ls.cpick && c !== cd.a; h += '<button class="ls-opt' + (R ? ' right' : W ? ' wrong' : '') + '" data-act="ls-cpick" data-v="' + ci + '"' + (ls.flip ? ' disabled' : '') + '>' + (R ? '○ ' : W ? '× ' : '') + c + '</button>'; }); h += '</div>'; if (ls.flip && ls.cpick != null) h += '<p class="ls-why' + (ls.cpick === cd.a ? '"><b>○ せいかい！</b>' : ' ng">おしい！ 答えは ○ のほう') + '</p>'; } // 4択はカードにも選択肢を出す（考えてから答えを見る）
       if (ls.flip) h += '<p class="ls-ans">' + (cd.type === 'choice' ? esc(cd.a) : ansHTML(cd)) + (cd.unit ? ' ' + cd.unit : '') + '</p><p class="ls-b small">' + (cd.steps[0] || '') + '</p>';
       h += '</div>';
