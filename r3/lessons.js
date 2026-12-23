@@ -261,5 +261,5 @@
   L.soc_history = memo('歴史の人物・できごと', '時代の順番を先に覚える：縄文→弥生→古墳→飛鳥→奈良→平安→鎌倉→室町→安土桃山→江戸→明治→大正→昭和→平成→令和。人物はその時代の箱に入れていく。');
   L.soc_cap = memo('都道府県庁所在地', '県名と市の名前が<b>ちがう所</b>だけ覚えればOK。地方ごとにまとめよう（東北：盛岡・仙台、関東：水戸・宇都宮・前橋…）。');
 
-  window.Lessons = { L: L, has: function (id) { return !!L[id]; } };
+  window.Lessons = { L: L, has: function (id) { return !!L[id] && !L[id].hold; } };
 })();

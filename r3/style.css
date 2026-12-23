@@ -914,3 +914,5 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .st-hl{color:#a50044}
 .st-qbox.st-sm{font-size:14px;line-height:1.5;max-height:none}
 .ls-help-btn{display:block;margin:10px auto 0}
+.nw{white-space:nowrap}
+.lv-ask{text-align:center;color:#a50044;margin:4px 0 0}

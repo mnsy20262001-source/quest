@@ -2538,6 +2538,7 @@
     } else if (sl.t === 'scene') { // 図が主役：タップで図が1つずつ動く。言葉は図のすぐ下に1行だけ
       var nS = Math.max(1, ls.rev || 1), stp = sl.steps[Math.min(nS, sl.steps.length) - 1];
       h += '<div class="lv-fig" data-k="' + nS + '">' + stp.fig + '</div><p class="lv-say">' + GL(stp.say) + '</p>';
+      if (nS < sl.steps.length && /？\s*$/.test(String(stp.say).replace(/<[^>]+>/g, ''))) h += '<p class="small lv-ask">🤔 考えてみよう。答えは「つぎ」で見せるよ</p>'; // 問いかけで止まらないように
       if (nS < sl.steps.length) { nextLab = 'つぎ ▼'; nextAct = 'ls-rev'; }
     } else if (sl.t === 'big') {
       h += '<div class="lc-big">' + (sl.icon ? '<div class="lc-icon">' + sl.icon + '</div>' : '') + '<p class="lc-key">' + GL(sl.b) + '</p>' + (sl.sub ? '<p class="lc-sub">' + GL(sl.sub) + '</p>' : '') + (sl.src ? '<p class="small lc-src">出典：' + esc(sl.src) + '</p>' : '') + '</div>';
