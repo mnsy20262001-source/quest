@@ -913,3 +913,4 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .st-chips span.on{border-color:#a50044;background:#ffe9f1}
 .st-hl{color:#a50044}
 .st-qbox.st-sm{font-size:14px;line-height:1.5;max-height:none}
+.ls-help-btn{display:block;margin:10px auto 0}
