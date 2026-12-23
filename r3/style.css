@@ -879,3 +879,25 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 #memo-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; height: 48dvh; z-index: 29; background: #050B1F; border-top: 3px solid #4A90E2; padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; gap: 6px; }
 #memo-sheet canvas { flex: 1; min-height: 0; width: 100%; display: block; background: #0E1530; border: 2px dashed #4A90E2; touch-action: none; }
 #memo-sheet .ms-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-right: 150px; }
+/* つまずき探し（stuck.js） */
+.st-open { display: block; width: 100%; margin: 10px 0 6px; min-height: 48px; font-size: 17px; font-weight: 800; background: #fff7d6; color: #1b1f2a; border: 3px dashed #EDBB00; border-radius: 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.st-open.st-alt { background: #EDBB00; border-style: solid; border-color: #000; }
+.st-panel .st-prob { margin: 0 0 6px; text-align: center; }
+.st-panel .st-prob span { font-size: 18px; font-weight: 800; color: #fff; }
+.st-cat { font-size: 15px; font-weight: 800; color: #004D98; margin: 14px 0 6px; border-left: 5px solid #A50044; padding-left: 8px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.st-opt { display: block; width: 100%; text-align: left; min-height: 52px; margin: 0 0 8px; padding: 10px 12px; font-size: 18px; font-weight: 700; background: #fff; color: #1b1f2a; border: 3px solid #1b1f2a; border-radius: 10px; box-shadow: 3px 3px 0 #1b1f2a; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.st-opt:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1b1f2a; }
+.st-opt.st-probe { background: #e8f0ff; }
+.st-note { text-align: center; font-size: 16px; font-weight: 800; color: #EDBB00; margin: 8px 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.st-note.ok { color: #6ee59a; }
+.st-eq { font-size: 30px; font-weight: 800; color: #1b1f2a; padding: 10px 4px; line-height: 1.6; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.st-eq .fr b { font-size: 26px; }
+.st-ar { color: #A50044; }
+.st-bx { display: inline-block; min-width: 70px; padding: 2px 8px; border: 3px solid #2f6fd6; border-radius: 6px; font-size: 18px; }
+.st-card .ls-opts .ls-opt { font-size: 22px; }
+.st-nudge { margin: 10px 0 6px; padding: 10px 12px; background: #fff7d6; color: #1b1f2a; border: 3px solid #EDBB00; border-radius: 12px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; animation: lvIn .45s ease-out; }
+.st-nudge p { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 1.5; }
+.st-nudge b { color: #A50044; }
+.st-nudge .dr-act .btn { min-height: 44px; }
+.st-wide { display: block; width: 100%; margin-top: 8px; white-space: normal; }
+.st-nudge .dr-act .btn { flex: 1 1 0; }

@@ -665,9 +665,10 @@
       sub = doneCount ? 'メニュー あと' + (list.length - doneCount) + 'つ' : (st.current >= 2 ? st.current + '日つづけてるよ！' : '');
     } else if (!tk) { msg = 'メニュー完了、ナイス！ 特訓でレベル上げしてから NIGHT GAME だ'; if (jtDue().length) sub = '今月の実力テスト（' + JT_NAME[jtDue()[0]] + '）がまだだよ。特訓のページから'; }
     else msg = '完ぺきな1日！ NIGHT GAME で遊ぼう';
-    var qnr = nextReward();
-    if (qnr && xpAt(qnr.level) - totalXP() <= 5) sub = 'ごほうびまで あと' + (xpAt(qnr.level) - totalXP()) + ' EXP！';
-    var go = next ? next.id : !list.length || !tk ? 'drill' : 'games';
+    var qnr = nextReward(), sdue = window.Stuck ? stDueToday() : null;
+    if (sdue) { msg = 'まずは、きのう止まった所を1問だけ確かめよう（' + esc(Drill.name(sdue.u)) + '）'; sub = esc(sdue.lab); }
+    else if (qnr && xpAt(qnr.level) - totalXP() <= 5) sub = 'ごほうびまで あと' + (xpAt(qnr.level) - totalXP()) + ' EXP！';
+    var go = sdue ? 'recheck' : next ? next.id : !list.length || !tk ? 'drill' : 'games';
     return '<button class="coach" data-act="coach" data-v="' + go + '"><div class="face coach-face" role="img" aria-label="相棒コーチ">' + faceHTML(COACH, COACH_PAL) + '</div><div class="bubble"><span class="pix">COACH</span><b>' + msg + '</b>' + (sub ? '<span class="bsub">' + esc(sub) + '</span>' : '') + '<span class="go">GO ▶</span></div></button>';
   }
 
@@ -1287,9 +1288,15 @@
     Object.keys(S.days).forEach(function (d) { if (d < since) return; var dn = S.days[d].done; Object.keys(dn).forEach(function (id) { var w = dn[id].why; if (w) whyCount[w] = (whyCount[w] || 0) + 1; }); });
     h += moshiHTML(true);
     h += '<section class="panel" id="pm-report"><h2>つまずきレポート</h2>';
+    var sdA = Object.keys(S.stuckDue || {}).map(function (x) { return S.stuckDue[x]; }).sort(function (a, b) { return (b.stop || '') < (a.stop || '') ? -1 : 1; });
+    if (sdA.length) {
+      h += '<p class="small" style="color:var(--gold)">ここで止まっています（自分で選んだ・質問で見つかった「わからない所」）</p>';
+      sdA.forEach(function (x) { h += '<div class="row"><span>' + esc(Drill.name(x.u)) + '：' + esc(x.lab) + '</span><span class="small">' + x.since.slice(5).replace('-', '/') + 'から・' + x.n + '回' + (x.stop ? '・<b style="color:#ff8a8a">区切った</b>' : '') + '</span></div>'; });
+      h += '<p class="note">アプリは翌日の最初に、この所を1問だけ確かめ直します。合格すると消えます。「区切った」は、説明と別の教え方でも今日はわからなかった所です。</p>';
+    }
     var lk = Object.keys(S.lookups || {}).sort(function (a, b) { return S.lookups[b].n - S.lookups[a].n; }).slice(0, 10);
     if (lk.length) h += '<p class="small">よく調べたことば（ことばじてん）</p><p>' + lk.map(function (w) { return esc(w) + '<span class="small">×' + S.lookups[w].n + '</span>'; }).join('　') + '</p><p class="note">何度も調べていることばは、意味があいまいなまま使っているかも。いっしょに例文を作ってみる方法があります。</p>';
-    if (!weakP.length && !Object.keys(whyCount).length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
+    if (!weakP.length && !Object.keys(whyCount).length && !sdA.length) h += '<p class="note">まだデータがありません。クリアのあとに「むずかしい」「できなかった」と答えると、ここにたまります。</p>';
     if (weakP.length) {
       h += '<p class="small">いまのにがて</p>';
       weakP.forEach(function (x) { h += '<div class="row"><span>' + esc(x.title) + '</span><span class="small">' + (x.check ? 'あと1回で卒業' : x.last.why && WHY[x.last.why] ? WHY[x.last.why].label : '理由は未回答') + '</span></div>'; });
@@ -1605,10 +1612,10 @@
     return rows;
   }
   function myRank() { var t = table(); for (var i = 0; i < t.length; i++) if (t[i].me) return i + 1; return 8; }
-  function startMatch(target, task, ext) {
+  function startMatch(target, task, ext, re) {
     var dst = S.drill || {}, st = dst[target], fresh = !st, weak = st && st.last && st.last.length && st.last[st.last.length - 1] <= 3;
     var w = warmIds([target]), kinds, ids;
-    if (ext) { kinds = ['solo', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
+    if (ext || re) { kinds = ['solo', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
     // 5問とも、えらんだ単元の問題（ほかの単元のウォームアップは出さない：父の指示 12-11）
     else if (fresh) { kinds = ['demo', 'guided', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
     else if (weak) { kinds = ['guided', 'solo', 'solo', 'solo', 'solo']; ids = [target, target, target, target, target]; }
@@ -1617,7 +1624,8 @@
     ids.forEach(function (id) { var q; for (var i = 0; i < 30; i++) { q = Drill.make(id); if (!seen[q.q]) break; } seen[q.q] = 1; probs.push(q); });
     var opp = '', oppAt = []; // 特訓（自主練）なので相手はいない
     dr = { mode: 'match', ids: [target], target: target, kinds: kinds, probs: probs, i: 0, input: '', fr: { w: '', n: '', d: '', f: 'n' }, strokes: [], ok: [], phase: 'pre', steps: 0, hint: false, msg: '', task: task || null, cur: null, retry: 0, last: false, my: '', rev: 0, revOk: 0, growth: 0, opp: opp, oppAt: oppAt, fresh: fresh, ext: !!ext };
-    if ((!lessonSeen(target) || reteach(target)) && !ext) { var again2 = lessonSeen(target); openLesson(target, true); if (again2 && dr.lesson) dr.lesson.again = true; }
+    if (re) dr.recheck = re;
+    if ((!lessonSeen(target) || reteach(target)) && !ext && !re) { var again2 = lessonSeen(target); openLesson(target, true); if (again2 && dr.lesson) dr.lesson.again = true; }
     goTab('drillplay');
   }
   function goals() { return dr.ok.filter(function (x) { return x === true; }).length; }
@@ -1626,6 +1634,7 @@
     var k = dr.kinds[i];
     if (k === 'demo' || k === 'guided') { dr.phase = 'judge'; dr.last = false; dr.my = ''; dr.guide = { k: 0, inp: '', miss: 0, done: [], demo: k === 'demo', assist: k === 'guided' }; }
     else dr.phase = 'q';
+    if (dr.recheck && i === 0 && window.Stuck) { var rp = dr.cur || dr.probs[0]; if (stOk(rp) && stPt(rp, dr.recheck.k)) dr.st = { v: 'test', k: dr.recheck.k, re: true, i: 0, pi: 0 }; else dr.stuckUsed = true; dr.recheck = null; }
   }
   function preHTML() {
     if (dr.league) return leaguePreHTML();
@@ -2097,6 +2106,105 @@
     if (type === 'expr') return d.concat(['x', '+', '−', '', '⌫']);
     return d.concat(['−', '.', '', '', '⌫']);
   }
+  // ===== つまずき探し（stuck.js）：どこで止まったかを選ぶ → そこだけ教える → 自分でとく → 似た問題でたしかめ =====
+  var ST_CAT = { mean: '問題の意味（ことば・記号）がわからない', first: '最初に何をすればいいかわからない', mid: 'とちゅうでわからなくなった' };
+  function stOk(p) { return window.Stuck && p && Stuck.has(p.id) && !dr.league && dr.mode !== 'test' && p.p; }
+  function stPt(p, k) { return Stuck.U[p.id].pts.filter(function (x) { return x.k === k; })[0]; }
+  function stLog(p, k, res) { S.stuckLog = S.stuckLog || []; S.stuckLog.push({ d: todayStr(), u: p.id, k: k, r: res }); if (S.stuckLog.length > 300) S.stuckLog = S.stuckLog.slice(-300); save(); }
+  function stTest(p, pt) { var st = dr.st; if (!st.tq || st.tqk !== pt.k + ':' + st.pi) { st.tq = pt.test(p.p); st.tqk = pt.k + ':' + st.pi; st.ord = shuf(st.tq.o.map(function (_, j) { return j; })); st.ans = null; } return st.tq; }
+  function stTestHTML(p, pt, mode) {
+    var st = dr.st, t = stTest(p, pt), h = (t.fig ? '<div class="lv-fig">' + t.fig + '</div>' : '') + '<div class="ls-exq">' + t.q + '</div><div class="ls-opts">';
+    st.ord.forEach(function (j) { var R2 = st.ans != null && j === t.a, mine = st.ans === j; h += '<button class="ls-opt' + (R2 ? ' right' : mine ? ' wrong' : '') + '" data-act="st-pick" data-v="' + j + '"' + (st.ans != null ? ' disabled' : '') + '>' + (R2 ? '○ ' : mine ? '× ' : '') + t.o[j] + '</button>'; });
+    h += '</div>';
+    if (st.ans != null) h += '<div class="lc-reveal"><b>' + (st.ans === t.a ? 'せいかい！' : st.v === 'probe' ? 'ここがつまずきポイントだね' : 'おしい！ もう一度、説明を見てみよう') + '</b><p>' + t.why + '</p></div>';
+    return h;
+  }
+  function stuckHTML(p) {
+    var st = dr.st, U = Stuck.U[p.id], h = '<section class="panel dr-q st-panel"><p class="small st-prob">この問題：<span>' + p.q + '</span></p><div class="ls-card lv st-card">', dock = '';
+    if (st.v === 'pick') {
+      h += '<p class="ls-h">どこで止まった？</p><p class="small" style="text-align:center">近いものをタップしてね。わからなくても大丈夫。</p>';
+      ['mean', 'first', 'mid'].forEach(function (c) {
+        var ps = U.pts.filter(function (x) { return x.cat === c; }); if (!ps.length && c !== 'mid') return;
+        h += '<p class="st-cat">' + ST_CAT[c] + '</p>';
+        ps.forEach(function (x) { h += '<button class="st-opt" data-act="st-pt" data-v="' + x.k + '">' + x.lab + '</button>'; });
+        if (c === 'mid') h += '<button class="st-opt" data-act="st-guide">1行ずつ、いっしょにとく</button>';
+      });
+      h += '<p class="st-cat">どこがわからないか、わからない</p><button class="st-opt st-probe" data-act="st-probe">小さな質問に答えて、いっしょに探す 🔍</button>';
+      dock = '<button class="btn sub" data-act="st-close">' + (st.mk ? 'お手本にもどる' : '問題にもどる') + '</button>';
+    } else if (st.v === 'teach' || st.v === 'alt') {
+      var steps = st.v === 'alt' ? U.alt(p.p) : stPt(p, st.k).teach(p.p), n = Math.min(st.i, steps.length - 1), sp = steps[n];
+      h += '<p class="ls-h">' + (st.v === 'alt' ? '別の教え方で見てみよう' : stPt(p, st.k).lab) + '</p><p class="small" style="text-align:center">' + (n + 1) + ' / ' + steps.length + '</p>';
+      h += '<div class="lv-fig" data-k="' + n + '">' + sp.fig + '</div><p class="lv-say">' + GL(sp.say) + '</p>';
+      if (n + 1 < steps.length) dock = '<button class="btn big" data-act="st-step">つぎ ▼</button>';
+      else if (st.v === 'alt') dock = '<button class="btn big" data-act="st-confirm">もう1問、自分でたしかめ ▶</button>';
+      else dock = '<button class="btn big" data-act="st-totest">わかったか、1問でたしかめ ▶</button>';
+      if (n > 0) dock += '<div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="st-prev">◀ もどる</button></div>';
+    } else if (st.v === 'test') {
+      var pt = stPt(p, st.k), t = stTest(p, pt);
+      h += (st.re ? '<p class="st-note" style="color:#004D98">きのう止まった所を、1問だけ確かめよう</p>' : '') + '<p class="ls-h">たしかめ：' + pt.lab + '</p>' + stTestHTML(p, pt);
+      if (st.ans == null) dock = '<button class="btn big" disabled>↑ 答えをえらんでね</button>';
+      else if (st.ans === t.a) dock = '<button class="btn big" data-act="st-back">' + (st.mk ? 'お手本のつづきにもどる ▶' : 'さっきの問題を、自分でとく ▶') + '</button>';
+      else if ((st.tf || 0) >= 2) { dock = '<button class="btn big" data-act="st-stop">今日はここで区切る</button>'; if (pt.back && Drill.G[pt.back]) dock += '<button class="btn sub st-wide" data-act="ls-open" data-v="' + pt.back + '">「' + esc(Drill.G[pt.back].name) + '」の授業にもどる</button>'; }
+      else { dock = '<button class="btn big" data-act="st-pt" data-v="' + pt.k + '">もう一度、説明を見る</button>'; if (pt.back && Drill.G[pt.back]) dock += '<button class="btn sub st-wide" data-act="ls-open" data-v="' + pt.back + '">「' + esc(Drill.G[pt.back].name) + '」（' + esc(Drill.G[pt.back].grade || '') + '）の授業にもどる</button>'; }
+    } else if (st.v === 'stop') {
+      h += '<div class="lc-big"><div class="lc-icon">🤝</div><p class="lc-key">よくがんばった！ 今日はここで区切ろう</p><p class="lc-sub">わからない所が見つかったのは、前に進んだしるし。ここは<b>あした、もう一度いっしょに</b>やろう。パパにも「ここで止まっている」と伝えておくね。</p></div>';
+      dock = '<button class="btn big" data-act="st-next">つぎの問題へ ▶</button><button class="btn sub st-wide" data-act="st-guide">答えまで1行ずつ見る</button>';
+    } else if (st.v === 'probe') {
+      var ks = U.probe, k = ks[st.pi], pt2 = stPt(p, k), t2 = stTest(p, pt2);
+      h += '<p class="ls-h">いっしょに探そう（' + (st.pi + 1) + ' / ' + ks.length + '）</p>' + stTestHTML(p, pt2);
+      if (st.ans == null) dock = '<button class="btn big" disabled>↑ 答えをえらんでね</button>';
+      else if (st.ans === t2.a) dock = st.pi + 1 < ks.length ? '<button class="btn big" data-act="st-pnext">つぎの質問 ▶</button>' : '';
+      else dock = '<button class="btn big" data-act="st-pt" data-v="' + k + '">見つけた！ 「' + pt2.lab.replace(/<[^>]+>/g, '') + '」を教えて ▶</button>';
+      if (st.ans === t2.a && st.pi + 1 >= ks.length) { h += '<div class="lc-big"><div class="lc-icon">⚽</div><p class="lc-key">きまりは、ぜんぶわかってる！</p><p class="lc-sub">止まったのは「とちゅう」かもしれない。1行ずつ、いっしょにとこう。</p></div>'; dock = '<button class="btn big" data-act="st-guide">1行ずつ、いっしょにとく ▶</button>'; }
+    }
+    return h + '</div></section><div class="dr-dock">' + dock + '</div>';
+  }
+  // 2問つづけてまちがえたら、次の問題のはじめに声をかける（「まだ考える」で消える）
+  function stRun() { var o = dr.ok, n = o.length; return !dr.waitRun && dr.i === n && n >= 2 && o[n - 1] === false && o[n - 2] === false; }
+  // 手が止まったら声をかける：最後にさわってから 60 秒（「まだ考える」を押したら次は 120 秒）。メモに書いている間はさわっている扱い
+  var ST_IDLE = 60000, ST_IDLE2 = 120000;
+  document.addEventListener('pointerdown', function () { if (dr) dr.lastAct = Date.now(); }, true);
+  setInterval(function () {
+    if (tab !== 'drillplay' || !dr || dr.lesson || dr.st || dr.phase !== 'q' || dr.nudge || dr.memo || dr.confirm || document.hidden) return;
+    var p = dr.cur || dr.probs[dr.i]; if (!stOk(p)) return;
+    var k = dr.i + ':' + (dr.retry || 0); if (dr.nudgeK !== k) { dr.nudgeK = k; dr.lastAct = Date.now(); dr.idleMs = ST_IDLE; return; }
+    if (Date.now() - (dr.lastAct || Date.now()) > (dr.idleMs || ST_IDLE)) { dr.nudge = true; render(); }
+  }, 5000);
+  // 翌日の最初に確かめ直す所（S.stuckDue）。教えた点は「あした確かめる」に入り、確かめで合格したら消える
+  function stDueAdd(p, k, stop) {
+    S.stuckDue = S.stuckDue || {}; var key = p.id + ':' + k, pt = Stuck.U[p.id] && stPt(p, k), it = S.stuckDue[key] || { u: p.id, k: k, since: todayStr(), n: 0 };
+    it.lab = pt ? pt.lab.replace(/<[^>]+>/g, '') : (k === 'confirm' ? '似た問題を自分でとく所' : k); it.n++; it.due = addDays(todayStr(), 1); if (stop) it.stop = todayStr(); S.stuckDue[key] = it; save();
+  }
+  function stDueToday() { var t = todayStr(), d = S.stuckDue || {}; return Object.keys(d).map(function (x) { return d[x]; }).filter(function (x) { return x.due <= t && Stuck.U[x.u] && Drill.G[x.u]; }).sort(function (a, b) { return a.since < b.since ? -1 : 1; })[0] || null; }
+  function startRecheck() { var it = stDueToday(); if (!it) return; dr = null; startMatch(it.u, null, true, it); }
+  function stAct(act, v) {
+    var p = dr.cur || dr.probs[dr.i], st = dr.st;
+    if (act === 'st-open') { if (!stOk(p)) return; dr.nudge = false; dr.waitRun = true; if (dr.phase === 'q') dr.hint = true; dr.st = { v: 'pick', i: 0, pi: 0, mk: dr.phase === 'judge' && dr.mode === 'match' && /demo|guided/.test(dr.kinds[dr.i]) && !dr.retry }; }
+    else if (act === 'st-confirm' || act === 'st-alt' || act === 'st-wait' || act === 'st-stop') { if (!stOk(p)) return; }
+    else if (!st) return;
+    if (act === 'st-close') dr.st = null;
+    else if (act === 'st-wait') { dr.nudge = false; dr.waitRun = true; dr.lastAct = Date.now(); dr.idleMs = ST_IDLE2; }
+    else if (act === 'st-stop') { dr.st = { v: 'stop' }; stDueAdd(p, st && st.k || 'confirm', true); stLog(p, st && st.k || 'confirm', 'stop'); }
+    else if (act === 'st-pt') { st.v = 'teach'; st.k = v; st.i = 0; st.tq = null; stLog(p, v, 'pick'); stDueAdd(p, v); }
+    else if (act === 'st-step') st.i++;
+    else if (act === 'st-prev') st.i = Math.max(0, st.i - 1);
+    else if (act === 'st-totest') { st.v = 'test'; st.tq = null; }
+    else if (act === 'st-pick') { if (st.ans != null) return; st.ans = Number(v); var t = st.tq; beep(st.ans === t.a ? [784, 1047] : [523, 494]); if (st.v === 'test') { stLog(p, st.k, st.ans === t.a ? 'ok' : 'ng'); if (st.ans !== t.a) st.tf = (st.tf || 0) + 1; else if (st.re && S.stuckDue) { delete S.stuckDue[p.id + ':' + st.k]; save(); } } else if (st.ans !== t.a) stLog(p, dr.st && Stuck.U[p.id].probe[st.pi], 'found'); }
+    else if (act === 'st-probe') { st.v = 'probe'; st.pi = 0; st.tq = null; }
+    else if (act === 'st-pnext') { st.pi++; st.tq = null; }
+    else if (act === 'st-back' && st.mk) dr.st = null; // お手本・いっしょに の途中から来たときは、その続きにもどる
+    else if (act === 'st-back') { // 教えたあと、さっきの問題を自分でとく
+      dr.st = null; dr.stuckUsed = true;
+      if (dr.phase === 'judge') { dr.retry++; dr.tries = 0; dr.guide = null; }
+      dr.phase = 'q'; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = '';
+    }
+    else if (act === 'st-confirm') { // たしかめ：似た問題をヒントなしで
+      dr.st = null; dr.cur = Drill.similar(p); dr.retry++; dr.confirm = (dr.confirm || 0) + 1; dr.tries = 0; dr.guide = null;
+      dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.phase = 'q';
+    }
+    else if (act === 'st-alt') dr.st = { v: 'alt', i: 0, pi: 0 };
+    screen.scrollTop = 0; render();
+  }
   function drillHTML() {
     if (!dr) return drillMenuHTML();
     if (dr.lesson) return lessonHTML();
@@ -2127,6 +2235,7 @@
         '<div class="memo-pad"><canvas id="scratch" aria-label="計算メモ"></canvas></div>' +
         '<div class="memo-bar"><button class="btn sub" data-act="sc-undo">1つもどす</button><button class="btn sub" data-act="sc-clear">ぜんぶ消す</button><button class="btn" data-act="memo">答えを入れる ▶</button></div></div>';
     }
+    if (dr.st && window.Stuck) return stuckHTML(p);
     h = '';
     if (dr.mode === 'match') h += scoreHTML(); else
     h += '<div class="row"><span class="small">' + esc(Drill.name(p.id)) + (dr.retry ? '　<b style="color:var(--gold)">リベンジ</b>' : dr.task ? '　ふくしゅう' : '') + '</span>' + (dr.mode === 'test' && !dr.diag ? '<span class="jt-tm pix">' + mmss(jtLeft()) + '</span>' : '') + '<span class="dr-dots">';
@@ -2146,6 +2255,10 @@
       });
       h += '</div>';
     }
+    if (dr.phase === 'q' && stOk(p) && !dr.confirm && (dr.nudge || stRun())) h += '<div class="st-nudge"><p>' + (dr.nudge ? '🤔 手が止まってるね。<b>どこがわからないか</b>、いっしょにさがそうか？' : 'むずかしい問題が続いたね。<b>どこでつまずいてるか</b>、いっしょに見てみよう') + '</p><div class="dr-act"><button class="btn" data-act="st-open">いっしょにさがす</button><button class="btn sub" data-act="st-wait">まだ考える</button></div></div>';
+    if (dr.phase === 'q' && dr.confirm) h += '<p class="st-note">たしかめ：<b>ヒントなし</b>で、自分でといてみよう</p>';
+    else if (dr.phase === 'q' && dr.stuckUsed) h += '<p class="st-note">わからなかった所はもう大丈夫。さっきの問題を自分でとこう</p>';
+    if (dr.phase === 'q' && stOk(p) && !dr.nudge && !stRun()) h += '<button class="st-open" data-act="st-open">' + (dr.tries ? '🤔 まちがえた所、いっしょにさがそう' : '🤔 どこがわからないか、さがす') + '</button>';
     if (dr.phase === 'q' && !dr.league && dr.mode !== 'test' && window.Lessons && Lessons.has(p.id)) h += '<button class="ls-mini" data-act="ls-open" data-v="' + p.id + '">📖 授業</button>';
     if (dr.phase === 'q' && p.type !== 'choice' && !dr.league) h += '<button class="memo-open" data-act="memo">✎ 計算メモ（大きな画面で書く）' + (dr.strokes.length ? '　書いたメモあり' : '') + '</button>';
     var jc = dr.phase === 'judge' ? (dr.last ? ' ok' : ' ng') : '';
@@ -2162,8 +2275,8 @@
     }
     if (p.type === 'expr' && dr.phase === 'q') h += '<p class="small">「3x−5」のように、xの項を先に入れてね</p>';
     if (dr.phase === 'q') {
-      if (dr.retry) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
-      var hb = dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.league ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint2 ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint ? '<button class="btn sub" data-act="dr-hint2">ヒント2</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
+      if (dr.retry && !dr.confirm && !dr.stuckUsed) h += '<p class="small" style="text-align:center">さっきのとき方と同じやり方で、自分でといてみよう</p>';
+      var hb = dr.confirm ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.mode === 'test' ? '<button class="btn sub" data-act="jt-skip">とばす</button>' : dr.league ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint2 ? '<button class="btn sub" data-act="dr-help">わからない</button>' : dr.hint ? '<button class="btn sub" data-act="dr-hint2">ヒント2</button>' : '<button class="btn sub" data-act="dr-hint">ヒント</button>';
       if (p.type === 'choice') h += hb;
       else {
         h += '<div class="dr-dock">' + (p.type === 'frac' ? frHTML : '') + (p.type !== 'frac' ? '<div class="dans dock-ans">' + (dr.input ? esc(dr.input) : '<span class="small">こたえ</span>') + (p.unit ? '<span class="small"> ' + p.unit + '</span>' : '') + '</div>' : '') + '<div class="dr-act">' + hb + '<button class="btn" data-act="dr-answer">こたえる</button></div>';
@@ -2177,9 +2290,14 @@
       h += '<p class="dr-judge ' + (okNow ? 'ok' : (mk === 'demo' || mk === 'guided') && !dr.retry ? 'coach' : 'ng') + (mk && okNow ? ' goal' : '') + '">' + (okNow ? (mk ? (dr.retry ? 'GOAL!! 成長ゴール！' : 'GOAL!') : dr.retry ? '○ リベンジ成功！' : dr.tries ? '○ 2回目でせいかい！' : '○ せいかい！') : mk === 'demo' ? 'コーチのお手本：見ててね' : mk === 'guided' && !dr.retry ? 'いっしょにとこう（？に数を入れてね）' : 'いっしょに 1つずつ といてみよう') + '</p>';
       if (dr.msg) h += '<p class="small" style="text-align:center">' + dr.msg + '</p>';
       if (!okNow) {
+        if (dr.confirm && stOk(p) && Stuck.U[p.id].alt && dr.confirm < 3) h += '<button class="st-open st-alt" data-act="st-alt">💡 別の教え方で見てみる</button>';
+        else if (dr.confirm >= 3 && stOk(p)) h += '<button class="st-open st-alt" data-act="st-stop">🤝 今日はここで区切る（あしたまたやろう）</button>';
+        else if (stOk(p)) h += '<button class="st-open" data-act="st-open">' + ((mk === 'demo' || mk === 'guided') && !dr.retry ? '🤔 ここがわからない・なぜ？' : '🔍 どこでつまずいたか、さがす') + '</button>';
         h += guideHTML(p);
       } else {
-        if (dr.retry) h += '<p class="small" style="text-align:center">とき方を使って、自分でとけたね！</p>';
+        if (dr.confirm) { h += '<p class="st-note ok">たしかめ合格！ <b>わからなかった所が、わかるようになった</b>ね</p>'; if (!dr.stDone) { dr.stDone = 1; stLog(p, 'confirm', 'ok'); if (S.stuckDue && S.stuckDue[p.id + ':confirm']) { delete S.stuckDue[p.id + ':confirm']; save(); } } }
+        else if (dr.retry) h += '<p class="small" style="text-align:center">とき方を使って、自分でとけたね！</p>';
+        if (dr.stuckUsed && !dr.confirm) h += '<div class="dr-dock"><button class="btn big" data-act="st-confirm">たしかめ：似た問題を1問 ▶</button><div class="dr-act" style="margin-top:8px"><button class="btn sub" data-act="dr-next">つぎへ</button></div></div>'; else
         h += '<div class="dr-dock"><button class="btn big" data-act="dr-next">' + (dr.i + 1 < dr.probs.length ? 'つぎの問題 ▶' : 'けっかを見る ▶') + '</button></div>';
       }
     }
@@ -2886,6 +3004,7 @@
     if (act === 'ms-new') { ms = { name: MS_NAMES[S.mode === 'junior' ? 1 : 0], date: todayStr(), sc: {}, dev: '', rank: '', of: '', wrong: [] }; return render(); }
     if (act === 'ms-rank') { S.showRank = !S.showRank; save(); return render(); }
     if (act === 'coach') {
+      if (v === 'recheck') return startRecheck();
       if (v === 'drill') { dr = null; return startDrill([omakase().id]); }
       if (v === 'games') return goTab(v);
       var qb = document.querySelector('.quest[data-id="' + v + '"]'); if (!qb) return;
@@ -2943,6 +3062,8 @@
     if (act === 'dr-hint' && dr) { dr.hint = true; render(); screen.scrollTop = 0; return; }
     if (act === 'dr-hint2' && dr) { var hp = dr.cur || dr.probs[dr.i]; dr.hint = true; dr.hint2 = true; if (hp.type === 'choice') dr.elim = shuf(hp.choices.filter(function (c) { return c !== hp.a && c !== dr.wrong1; })).slice(0, dr.wrong1 ? 1 : 2); render(); screen.scrollTop = 0; return; }
     if (act === 'memo' && dr) { dr.memo = !dr.memo; document.body.classList.toggle('memo-mode', dr.memo); screen.scrollTop = 0; return render(); }
+    if (act === 'st-next' && dr && dr.mode === 'match') { dr.st = null; act = 'dr-next'; }
+    if (/^st-/.test(act) && dr && !dr.lesson) { if (act !== 'st-guide') return stAct(act, v); dr.st = null; if (dr.phase !== 'q') { render(); screen.scrollTop = 0; return; } act = 'dr-help'; }
     if (act === 'dr-help' && dr && dr.league && dr.phase === 'q') return lgAnswer(false, dr.cur || dr.probs[dr.i]);
     if (act === 'dr-help' && dr && dr.phase === 'q' && dr.mode !== 'test') { // わからない → いっしょにとく
       if (!dr.retry) dr.ok.push(false); else dr.rev++;
@@ -2982,13 +3103,13 @@
     }
     if (act === 'dr-next' && dr && dr.mode === 'match') {
       if (dr.ok.length <= dr.i) dr.ok.push(dr.kinds[dr.i] === 'demo' ? 'demo' : dr.kinds[dr.i] === 'guided' ? true : false);
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.st = null; dr.stuckUsed = false; dr.confirm = 0; dr.stDone = 0; dr.nudge = false; dr.waitRun = false; dr.recheck = null; dr.memo = false; document.body.classList.remove('memo-mode');
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; matchDone(); beep([523, 659, 784, 1047, 1319]); if (dr.lvUp) { var mlv = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(mlv) + '<div class="win98"><div class="body"><span style="font-size:17px">試合でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 600); } }
       else matchBegin(dr.i);
       screen.scrollTop = 0; return render();
     }
     if (act === 'dr-next' && dr) {
-      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.memo = false; document.body.classList.remove('memo-mode');
+      dr.i++; dr.input = ''; dr.fr = { w: '', n: '', d: '', f: 'n' }; dr.strokes = []; dr.hint = false; dr.hint2 = false; dr.diag = ''; dr.elim = null; dr.msg = ''; dr.steps = 0; dr.cur = null; dr.retry = 0; dr.tries = 0; dr.guide = null; dr.st = null; dr.stuckUsed = false; dr.confirm = 0; dr.stDone = 0; dr.nudge = false; dr.waitRun = false; dr.recheck = null; dr.memo = false; document.body.classList.remove('memo-mode');
       if (dr.i >= dr.probs.length) { dr.phase = 'end'; drillDone(); if (dr.lvUp) { var lvu = dr.lvUp; dr.lvUp = 0; setTimeout(function () { openPop(lvBanner(lvu) + '<div class="win98"><div class="body"><span style="font-size:17px">特訓でレベルアップ！</span><span class="okbtn">[ OK ]</span></div></div>', [523, 659, 784, 1047, 1319, 1568]); }, 300); } } else dr.phase = 'q';
       screen.scrollTop = 0; return render();
     }
