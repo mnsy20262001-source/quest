@@ -2198,16 +2198,22 @@
       return !cs.some(function (c) { return txt.indexOf(c) >= 0 || (c.length >= 2 && c.indexOf(w) >= 0); });
     });
   }
-  function glShow(w) {
+  var glStack = []; // ことばじてんの中で、説明の言葉をたどったときの「前のことば」
+  function glShow(w, from) {
     var g = Glossary.get(w); if (!g) return;
+    if (from) glStack.push(from); else if (from === undefined) glStack = [];
     S.lookups = S.lookups || {}; var L0 = S.lookups[w] || { n: 0 }; L0.n++; L0.last = todayStr(); S.lookups[w] = L0; save();
+    var seenW = {}; seenW[w] = 1; var hasLink = function () { return Object.keys(seenW).length > 1; };
     var el = document.getElementById('gl-sheet');
     if (!el) { el = document.createElement('div'); el.id = 'gl-sheet'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="gl-bg" data-gl-close="1"></div><div class="gl-box"><p class="small" style="color:var(--gold)">📕 ことばじてん</p><p class="gl-w">' + esc(g.w) + ' <span class="small">（' + esc(g.y) + '）</span></p><p class="gl-m">' + g.m + '</p>' + (g.ex ? '<p class="gl-ex">例：' + g.ex + '</p>' : '') + '<button class="btn" data-gl-close="1">わかった</button></div>';
+    el.innerHTML = '<div class="gl-bg" data-gl-close="1"></div><div class="gl-box"><p class="small" style="color:var(--gold)">📕 ことばじてん</p><p class="gl-w" data-w="' + esc(g.w) + '">' + esc(g.w) + ' <span class="small">（' + esc(g.y) + '）</span></p><p class="gl-m">' + Glossary.link(g.m, seenW) + '</p>' + (g.ex ? '<p class="gl-ex">例：' + Glossary.link(g.ex, seenW) + '</p>' : '') + (hasLink() ? '<p class="small gl-tip">点線のことばをタップすると、その意味も見られるよ。</p>' : '') + (glStack.length ? '<button class="btn sub" data-gl-back="1">◀ 「' + esc(glStack[glStack.length - 1]) + '」にもどる</button>' : '') + '<button class="btn" data-gl-close="1">わかった</button></div>';
     el.hidden = false;
   }
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('[data-gl-close]')) { var el = document.getElementById('gl-sheet'); if (el) el.hidden = true; }
+    if (!e.target.closest) return;
+    var gb = e.target.closest('#gl-sheet [data-act="gl"]'); if (gb) { var cur = document.querySelector('#gl-sheet .gl-w'); glShow(gb.dataset.v, cur ? cur.dataset.w : null); return; }
+    if (e.target.closest('[data-gl-back]')) { var pw = glStack.pop(); if (pw) glShow(pw, null); return; }
+    if (e.target.closest('[data-gl-close]')) { var el = document.getElementById('gl-sheet'); if (el) el.hidden = true; glStack = []; }
   });
   var glQ = '';
   function dictListHTML() {
