@@ -871,3 +871,11 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lv-juku b:last-child { border-color: #A50044; color: #A50044; }
 .lv-juku small { display: block; font-size: 16px; font-weight: 800; margin-top: 6px; }
 .lv-juku span { display: block; font-size: 16px; color: #555; margin-top: 2px; }
+
+/* どこでも計算メモ（算数の画面の右下） */
+#memo-fab { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 96px); z-index: 30; font: inherit; font-size: 14px; min-height: 44px; padding: 6px 12px; background: #0E1530; color: #7FB8FF; border: 2px dashed #4A90E2; border-radius: 22px; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+#memo-fab.open { color: #F4EDD8; border-style: solid; bottom: calc(env(safe-area-inset-bottom) + 10px); }
+#memo-fab[hidden], #memo-sheet[hidden] { display: none; }
+#memo-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; height: 48dvh; z-index: 29; background: #050B1F; border-top: 3px solid #4A90E2; padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; gap: 6px; }
+#memo-sheet canvas { flex: 1; min-height: 0; width: 100%; display: block; background: #0E1530; border: 2px dashed #4A90E2; touch-action: none; }
+#memo-sheet .ms-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-right: 150px; }

@@ -555,7 +555,9 @@
     else if (tab === 'brain') screen.innerHTML = brainHTML();
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
     else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
+    if (tab !== 'drillplay') memoFab();
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
+    if (tab === 'drillplay') memoFab();
   }
 
   function hudHTML() {
@@ -2478,6 +2480,47 @@
     var n = Number(f.n), d = Number(f.d);
     if (f.w && n >= d) return 'x'; // 帯分数の分数部分は、分子が分母より小さい
     return (w * d + n) + '/' + d;
+  }
+  // どこでも計算メモ：算数の画面（準備チェック・授業・お手本・いっしょに・自分で）なら、右下の「✎ メモ」でいつでも指で書ける。
+  // 問題は上に見えたまま、下半分にメモが出る。問題や授業のページが変わると、メモは白紙にもどる。
+  var memoKey = '', memoS = [], memoOpen = false;
+  function memoCtx() {
+    if (tab !== 'drillplay' || !dr || dr.memo || dr.done) return '';
+    var id = dr.lesson ? dr.lesson.id : ((dr.cur || dr.probs[dr.i] || {}).u || dr.ids && dr.ids[0]);
+    if (dr.lesson && dr.lesson.pc && !dr.lesson.pc.done && !dr.lesson.pc.gone) { var q = dr.lesson.pc.qs[dr.lesson.pc.i]; id = q && q.u || id; }
+    var G = id && Drill.G[id]; if (!G || (G.subj || 'math') !== 'math') return '';
+    if (dr.i >= dr.probs.length && !dr.lesson) return '';
+    return dr.lesson ? 'L' + dr.lesson.id + ':' + dr.lesson.i + ':' + (dr.lesson.pc && !dr.lesson.pc.done ? dr.lesson.pc.i : '') + ':' + (dr.lesson.card || 0) : 'Q' + dr.i;
+  }
+  function memoFab() {
+    var k = memoCtx(), fab = document.getElementById('memo-fab'), sh = document.getElementById('memo-sheet');
+    if (!k) { if (fab) fab.hidden = true; if (sh) sh.hidden = true; memoOpen = false; return; }
+    if (k !== memoKey) { memoKey = k; memoS = []; }
+    if (!fab) { fab = document.createElement('button'); fab.id = 'memo-fab'; fab.type = 'button'; document.body.appendChild(fab); fab.addEventListener('click', function () { memoOpen = !memoOpen; memoFab(); }); }
+    fab.hidden = false; fab.textContent = memoOpen ? '✕ メモをとじる' : '✎ 計算メモ' + (memoS.length ? '＊' : '');
+    fab.classList.toggle('open', memoOpen);
+    var dk = screen.querySelector('.dr-dock'); fab.style.bottom = memoOpen ? '' : ((dk ? dk.offsetHeight : 0) + 10) + 'px';
+    if (!sh) {
+      sh = document.createElement('div'); sh.id = 'memo-sheet';
+      sh.innerHTML = '<canvas aria-label="計算メモ"></canvas><div class="ms-bar"><button class="btn sub" type="button" data-ms="undo">1つもどす</button><button class="btn sub" type="button" data-ms="clear">ぜんぶ消す</button></div>';
+      document.body.appendChild(sh);
+      sh.addEventListener('click', function (e) { var b = e.target.closest('[data-ms]'); if (!b) return; if (b.dataset.ms === 'undo') memoS.pop(); else memoS = []; memoDraw(); memoFab(); });
+      var cv = sh.querySelector('canvas'), cur = null;
+      var pt = function (e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+      cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [pt(e)]; memoS.push(cur); memoDraw(); });
+      cv.addEventListener('pointermove', function (e) { if (!cur) return; e.preventDefault(); cur.push(pt(e)); memoDraw(); });
+      ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { if (cur) { cur = null; fab.textContent = '✕ メモをとじる'; } }); });
+    }
+    sh.hidden = !memoOpen;
+    if (memoOpen) memoDraw();
+  }
+  function memoDraw() {
+    var sh = document.getElementById('memo-sheet'); if (!sh || sh.hidden) return;
+    var cv = sh.querySelector('canvas'), r = cv.getBoundingClientRect(), W = Math.round(r.width * 2), H = Math.round(r.height * 2);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var cx = cv.getContext('2d'); cx.clearRect(0, 0, W, H);
+    cx.lineWidth = 6; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#F4EDD8';
+    memoS.forEach(function (st) { cx.beginPath(); st.forEach(function (q, i) { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); if (st.length === 1) cx.lineTo(st[0][0] + 0.1, st[0][1]); cx.stroke(); });
   }
   // 計算メモ：指で書いた線をおぼえておき、画面をかきなおしても消えないようにする
   function mountScratch() {
