@@ -2116,7 +2116,7 @@
   // 長文の問題は、本文（.passage）をのぞいた問いだけ（本文は「文章を見る」で開く）
   function stPsg(q) { var m = /<div class="passage">[\s\S]*<\/div>/.exec(String(q)); if (!m) return ''; var d = document.createElement('div'); d.innerHTML = q; var ps = d.querySelector('.passage'); return ps ? ps.outerHTML : ''; }
   function stStrip(q) { if (String(q).indexOf('class="passage"') < 0) return q; var d = document.createElement('div'); d.innerHTML = q; var ps = d.querySelector('.passage'); if (ps) ps.remove(); var nt = d.querySelector('.psg-note'); if (nt) nt.remove(); return d.innerHTML; }
-  function stV(p) { var v = {}; for (var x in p.p) v[x] = p.p[x]; v._q = p.q; v._qs = stStrip(p.q); v._a = p.a; v._ch = p.choices; v._st = p.steps; v._hq = p.hintQ; return v; }
+  function stV(p) { var v = {}; for (var x in p.p) v[x] = p.p[x]; v._id = p.id; v._say = p.say; v._q = p.q; v._qs = stStrip(p.q); v._a = p.a; v._ch = p.choices; v._st = p.steps; v._hq = p.hintQ; return v; }
   function stPts(p) { var kk = p.p && p.p.k; var V = stV(p); return Stuck.U[p.id].pts.filter(function (x) { return (!x.ks || x.ks.indexOf(kk) >= 0) && (!x.when || x.when(V)); }); }
   function stProbe(p) { var ok = stPts(p).map(function (x) { return x.k; }); return Stuck.U[p.id].probe.filter(function (k) { return ok.indexOf(k) >= 0; }); }
   function stLog(p, k, res) { S.stuckLog = S.stuckLog || []; S.stuckLog.push({ d: todayStr(), u: p.id, k: k, r: res }); if (S.stuckLog.length > 300) S.stuckLog = S.stuckLog.slice(-300); save(); }

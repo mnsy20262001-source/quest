@@ -20,8 +20,19 @@
     return out.filter(function (g) { return !out.some(function (h) { return h !== g && h.w.length > g.w.length && h.w.indexOf(g.w) >= 0; }); }).slice(0, 3);
   }
   function idx(v) { return (v._ch || []).map(plain).indexOf(plain(v._a)); }
-  function make() {
-    return { choice: true, probe: ['word'], pts: [
+  // 単元ごとの止まり所（stuck_jp.js などが S.addChoice で足す）。make のときに、共通の3つの前に入れる
+  var EXTRA = {};
+  S.addChoice = function (id, fn) { EXTRA[id] = fn; };
+  // 同じ単元の、ほかの問題（出典を確かめずみの問題そのもの）
+  function other(v) { var D = window.Drill, p = null, i = 0; if (!D || !v._id) return null; do { try { p = D.make(v._id); } catch (e) { p = null; } } while (p && plain(p.q) === plain(v._q) && ++i < 30); if (!p || p.type !== 'choice' || String(p.q).indexOf('class="passage"') >= 0) return null; return { q: p.q, o: p.choices.slice(), a: p.choices.map(plain).indexOf(plain(p.a)), why: (p.steps || []).join('<br>'), chk: [] }; }
+  function same(v) { return { q: v._qs || v._q, o: v._ch.slice(), a: Math.max(0, idx(v)), why: (v._st || []).join('<br>'), chk: [] }; }
+  // 決まった4択（ことばじてんなどの確かめずみの文から作る）
+  function quiz(q, right, wrongs, why) { return { q: q, o: [right].concat(wrongs), a: 0, why: why, chk: [] }; }
+  S.ch = { plain: plain, other: other, same: same, quiz: quiz, eq: eq, shuf: shuf };
+  function make(id) {
+    var ex = EXTRA[id] ? EXTRA[id]() : { pts: [], probe: [] };
+    ex.pts.forEach(function (pt) { if (!pt.test) pt.test = function (v) { return other(v) || same(v); }; });
+    return { choice: true, probe: (ex.probe || []).concat(['word']), pts: ex.pts.concat([
       { k: 'word', cat: 'mean', lab: '問題の文に、意味がわからないことばがある', keep: true, when: function (v) { return words(v).length > 0; },
         teach: function (v) { return words(v).map(function (g) { return { fig: eq('<ruby>' + g.w + '<rt>' + g.y + '</rt></ruby>'), say: g.m + (g.ex ? '<br><span class="small">例：' + g.ex + '</span>' : ''), chk: g.chk ? [g.chk] : [] }; }); },
         test: function (v) {
@@ -46,12 +57,12 @@
           return s;
         },
         test: function (v) { return { q: v._qs || v._q, o: v._ch.slice(), a: Math.max(0, idx(v)), why: (v._st || []).join('<br>'), chk: [] }; } }
-    ] };
+    ]) };
   }
   var has0 = S.has;
   S.has = function (id, p) {
     if (has0(id)) return true;
-    if (p && p.type === 'choice' && p.choices && p.choices.length >= 2 && window.Drill && window.Drill.G && window.Drill.G[id]) { U[id] = make(); return true; }
+    if (p && p.type === 'choice' && p.choices && p.choices.length >= 2 && window.Drill && window.Drill.G && window.Drill.G[id]) { U[id] = make(id); return true; }
     return false;
   };
   S.words = words;
