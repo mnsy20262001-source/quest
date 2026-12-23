@@ -1106,4 +1106,10 @@
   ] };
 
   // 足りなかった算数の授業（数字は lessoncheck の chk で確かめる）
+
+  // v74：初めての子が見て混乱する授業は、直すまで出さない（練習はそのまま始められる）。
+  // 理由：練習の問題が、授業の図で見せていない考え方（まとめの1行だけ）を使う／1画面に考えが2つ以上ある など。
+  // 直したら、1画面ずつスマホの大きさで通して読み、わかると判断してから、ここから外す。
+  ['angle', 'area', 'area_circle2', 'big_calc', 'case_', 'circle', 'data_rep', 'div_rem', 'graph_pct', 'per_unit',
+   'mitsumori', 'quad', 'ratio', 'scale', 'solid', 'symmetry', 'time_calc', 'volume'].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
