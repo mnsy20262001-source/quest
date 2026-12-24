@@ -2407,7 +2407,11 @@
     if (newOnly) return [lr, { t: 'ok', b: '覚えた？ このあと練習で、今の内容から出るよ。' }];
     var out = base.slice(), at = out.map(function (x) { return x.t; }).indexOf('cards');
     if (at < 0) at = out.length && out[out.length - 1].t === 'ok' ? out.length - 1 : out.length;
-    out.splice(at, 0, lr); return out;
+    out.splice(at, 0, lr);
+    // v78：覚える単元は「先に1つずつ覚える → あとでまとめ・ためす」の順に（まとめの表やためし問題を、覚える前に出さない）
+    var pre = [], rest = []; out.forEach(function (x, i) { if (i < at && (x.t === 'rule' || x.t === 'q' || x.t === 'trap')) pre.push(x); else rest.push(x); });
+    if (pre.length) { var after = rest.map(function (x) { return x.t; }), k = after.indexOf('cards'); if (k < 0) k = after.indexOf('learn'); rest.splice.apply(rest, [k + 1, 0].concat(pre)); }
+    return rest;
   }
   function factOf(id, it) {
     if (it.length >= 4 && Array.isArray(it[2])) return { q: it[0], a: it[1], e: it[3] };
@@ -2415,10 +2419,16 @@
     if (it.length === 3) return { q: it[0], a: it[1], e: it[2] };
     return { q: it[0], a: it[1] };
   }
+  // v79：説明の中の出典（「…で確認」「学習指導要領解説…」など）は小さく・うすく。説明の本文を先に読めるように
+  var SRC_RE = /（[^（）]*(?:確認|指導要領|解説|出典|省(?=[」）・／ ]|$)|庁|地理院|答申|使い分け例|教育委員会|研究所|日本国憲法|アプリでえらんだ|地図記号|経度緯度|県「|教育センター|内閣府|国連の資料)[^（）]*）/g;
+  function srcDim(e) { var t = String(e), src = [], main = t.replace(SRC_RE, function (m) { src.push(m.slice(1, -1)); return ''; }).trim(); return GL(main) + (src.length ? '<span class="lf-src">出典：' + esc(src.join('／')) + '</span>' : ''); }
   function learnHTML(ls, sl) {
     var its = Drill.G[ls.id].items, idx = []; for (var k = sl.from; k < sl.to; k++) idx.push(k % its.length);
     var nS = Math.max(1, ls.rev || 1), h = '<div class="lf-list">';
-    idx.slice(0, nS).forEach(function (k, j) { var f = factOf(ls.id, its[k]); h += '<div class="lf' + (j === nS - 1 ? ' lv-in' : '') + '"><p class="lf-q' + (String(f.q).replace(/<[^>]+>/g, '').replace(/🔊/g, '').trim().length <= 6 ? ' lf-big' : '') + '">' + f.q + '</p><p class="lf-a">→ ' + f.a + '</p>' + (f.e ? '<p class="lf-e">' + GL(f.e) + '</p>' : '') + '</div>'; });
+    // v79：1画面に1つだけ大きく出す（前に覚えたものは上に小さく並べる。新しいカードが画面の下にかくれないように）
+    if (nS > 1) { h += '<p class="lf-done">覚えた：' + idx.slice(0, nS - 1).map(function (k) { return '<span>' + esc(String(its[k][1])) + '</span>'; }).join('') + '</p>'; }
+    var k1 = idx[nS - 1], f = factOf(ls.id, its[k1]);
+    h += '<div class="lf lv-in"><p class="lf-q' + (String(f.q).replace(/<[^>]+>/g, '').replace(/🔊/g, '').trim().length <= 6 ? ' lf-big' : '') + '">' + f.q + '</p><p class="lf-a">→ ' + f.a + '</p>' + (f.e ? '<p class="lf-e">' + srcDim(f.e) + '</p>' : '') + '</div>';
     h += '</div>';
     if (nS >= idx.length && !sl.wrap) { S.taught = S.taught || {}; if (taughtN(ls.id) < sl.to) { S.taught[ls.id] = sl.to; save(); } }
     return { h: h, more: nS < idx.length, n: nS, total: idx.length };
@@ -2519,7 +2529,7 @@
     var ls = dr.lesson, def = Lessons.L[ls.id], SL = lsSlides(ls), sl = SL[ls.i], n = SL.length, last = ls.i === n - 1;
     var h = (ls.auto && ls.i === 0 ? '<p class="small" style="color:var(--gold);margin:0 0 6px">' + (ls.newOnly ? '前回のつづき。新しい内容を覚えてから練習しよう！' : ls.again ? 'この単元の理解度が下がっているよ。もう一度、授業でしっかりかくにんしよう！' : 'はじめての単元は、まず授業から！') + '</p>' : '') + '<section class="ls"><div class="ls-top"><span class="pix ls-tag">MTG</span><span class="ls-ttl"><span class="small">授業</span><b>' + esc(def.goal) + '</b></span><span class="ls-dots">';
     for (var i = 0; i < n; i++) h += '<i class="' + (i < ls.i ? 'done' : i === ls.i ? 'now' : '') + '"></i>';
-    h += '</span></div><div class="ls-card ls-' + sl.t + (def.light ? ' lv' : '') + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? 'ためしに解いてみよう' : '考えてからめくろう') : sl.h || ({ learn: '覚えよう', scene: '見てみよう', chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
+    h += '</span></div><div class="ls-card ls-' + sl.t + (def.light ? ' lv' : '') + '"><p class="ls-h">' + esc(sl.t === 'cards' ? (Drill.G[ls.id] && Drill.G[ls.id].type === 'choice' ? '覚えたか、ためしてみよう' : '考えてからめくろう') : sl.h || ({ learn: '覚えよう', scene: '見てみよう', chat: 'ロッカールーム', guess: 'どう思う？', big: 'ここがポイント', sum: 'これだけ覚えればOK', ok: 'わかったかな？' })[sl.t] || '') + '</p>';
     var canNext = true, nextLab = last ? '練習スタート ▶' : 'つぎ ▶', nextAct = last ? 'ls-end' : 'ls-next';
     if (sl.t === 'chat') { // コーチとの会話：1行ずつ出す
       var nL = Math.max(1, ls.rev || 1);
