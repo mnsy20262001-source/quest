@@ -2139,14 +2139,16 @@
   function stuckHTML(p) {
     var st = dr.st, U = Stuck.U[p.id], h = '<section class="panel dr-q st-panel"><p class="small st-prob">この問題：<span>' + stStrip(p.q) + '</span></p>' + (stPsg(p.q) ? '<details class="st-psg"><summary>📖 文章を見る</summary>' + stPsg(p.q) + '</details>' : '') + '<div class="ls-card lv st-card">', dock = '';
     if (st.v === 'pick') {
-      h += '<p class="ls-h">どこで止まった？</p><p class="small" style="text-align:center">近いものをタップしてね。わからなくても大丈夫。</p>';
+      // v85：わからないことがわからない子のために、「いっしょに探す」をいちばん上に大きく出す（父「的外れな見出ししかなく何を見ればいいかわからない」）
+      var hasPb = stProbe(p).length > 0;
+      if (hasPb) h += '<p class="ls-h">どこがわからないか、いっしょに探そう</p><button class="st-opt st-probe st-probe-top" data-act="st-probe">🔍 小さな質問に答えて、いっしょに探す<span>どこがわからないか、わからなくても大丈夫</span></button><p class="st-cat" style="margin-top:14px">自分で わかる人は、ここから えらんでもいいよ</p>';
+      else h += '<p class="ls-h">どこで止まった？</p><p class="small" style="text-align:center">近いものをタップしてね。わからなくても大丈夫。</p>';
       ['mean', 'first', 'mid', 'know'].forEach(function (c) {
         var ps = stPts(p).filter(function (x) { return x.cat === c; }); if (!ps.length && (c !== 'mid' || U.choice)) return;
         h += '<p class="st-cat">' + ST_CAT[c] + '</p>';
         ps.forEach(function (x) { h += '<button class="st-opt" data-act="st-pt" data-v="' + x.k + '">' + x.lab + '</button>'; });
         if (c === 'mid') h += '<button class="st-opt" data-act="st-guide">1行ずつ、いっしょにとく</button>';
       });
-      if (stProbe(p).length) h += '<p class="st-cat">どこがわからないか、わからない</p><button class="st-opt st-probe" data-act="st-probe">小さな質問に答えて、いっしょに探す 🔍</button>';
       dock = '<button class="btn sub" data-act="st-close">' + (st.mk ? 'お手本にもどる' : '問題にもどる') + '</button>';
     } else if (st.v === 'teach' || st.v === 'alt') {
       if (p.fig && st.v === 'teach' && st.k === 'now') h += '<div class="memo-fig st-pfig">' + p.fig + '</div>';
@@ -2510,7 +2512,31 @@
   }
   function helpWordBtns(ws) { return ws.map(function (w) { return '<button class="st-opt" data-act="gl" data-v="' + esc(w) + '">「' + esc(w) + '」の意味</button>'; }).join(''); }
   function helpPre(id) { return window.Brain ? (Brain.PRE[id] || []).filter(function (u) { return Drill.G[u] && gradeOk(u); }).slice(0, 2) : []; }
+  // v85：授業の「ここがわからない」。その画面に help があれば、見出しをえらばせずに
+  // ①いまの話を言い直す → ②見ればわかる小さな質問を1つ → まちがえたら、もっとやさしい質問（easy）へ下がる → できたら元の質問 → 授業の同じ画面にもどる
+  function lsCurHelp(ls) { var SL = lsSlides(ls), sl = SL[ls.i]; if (!sl) return null; if (sl.t === 'scene') { var st = sl.steps[Math.min(Math.max(1, ls.rev || 1), sl.steps.length) - 1]; return st && st.help ? { h: st.help, fig: st.fig } : null; } return sl.help ? { h: sl.help, fig: sl.fig || '' } : null; }
+  function hShuf(q) { var ix = q.o.map(function (_, i) { return i; }); for (var i = ix.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ix[i]; ix[i] = ix[j]; ix[j] = t; } return { q: q.q, o: ix.map(function (i) { return q.o[i]; }), a: ix.indexOf(q.a), ok: q.ok, easy: q.easy }; }
+  function lsGuideHTML(ls, hp) {
+    var h = '<section class="ls"><div class="ls-top"><span class="pix ls-tag">HELP</span><span class="ls-ttl"><span class="small">いっしょに見よう</span><b>' + (hp.ph === 're' ? 'いまは、何の話？' : hp.ph === 'done' ? 'できたね！' : '1つだけ、答えてみよう') + '</b></span></div><div class="ls-card lv st-card">', dock = '';
+    if (hp.ph === 're') { h += '<div class="lv-fig">' + hp.fig + '</div><p class="lv-say">' + GL(hp.g.re) + '</p>'; dock = '<button class="btn big" data-act="ls-hgo">質問に 1つ 答えてみる ▶</button>'; }
+    else if (hp.ph === 'done') { h += '<div class="lv-fig">' + hp.fig + '</div><p class="lv-say">ここまで わかれば大丈夫。さっきの画面に もどって、つづきを見よう</p>'; dock = '<button class="btn big" data-act="ls-hclose">さっきの画面に もどる ▶</button>'; }
+    else {
+      var q = hp.stack[hp.stack.length - 1];
+      if (hp.stack.length > 1) h += '<p class="small st-ex">もっと かんたんな質問から いこう</p>';
+      h += '<div class="lv-fig">' + hp.fig + '</div><div class="ls-exq">' + q.q + '</div><div class="ls-opts">';
+      q.o.forEach(function (o, j) { var R = hp.pick != null && j === q.a && (hp.pick === q.a || !q.easy), W = hp.pick === j && j !== q.a; h += '<button class="ls-opt' + (R ? ' right' : W ? ' wrong' : '') + '" data-act="ls-hans" data-v="' + j + '"' + (hp.pick != null ? ' disabled' : '') + '>' + (R ? '○ ' : W ? '× ' : '') + o + '</button>'; });
+      h += '</div>';
+      if (hp.pick != null) {
+        if (hp.pick === q.a) { h += '<div class="lc-reveal"><b>○ そう！</b><p>' + GL(q.ok) + '</p></div>'; dock = '<button class="btn big" data-act="ls-hnext">' + (hp.stack.length > 1 ? 'さっきの質問に もどる ▶' : 'つぎへ ▶') + '</button>'; }
+        else if (q.easy) { h += '<div class="lc-reveal"><b>だいじょうぶ。</b><p>もっと手前から、いっしょに見よう</p></div>'; dock = '<button class="btn big" data-act="ls-heasy">やさしい質問へ ▶</button>'; }
+        else { h += '<div class="lc-reveal"><b>答えは ○ のほう</b><p>' + GL(q.ok) + '</p></div>'; dock = '<button class="btn big" data-act="ls-hnext">' + (hp.stack.length > 1 ? 'さっきの質問に もどる ▶' : 'つぎへ ▶') + '</button>'; }
+      } else dock = '<button class="btn big" disabled>↑ えらんでね</button>';
+    }
+    dock += '<div class="dr-act" style="margin-top:8px;grid-template-columns:1fr"><button class="btn sub" data-act="ls-hclose">授業の画面に もどる</button></div>';
+    return h + '</div></section><div class="dr-dock">' + dock + '</div>';
+  }
   function lsHelpOpen(ls) {
+    var ch = lsCurHelp(ls); if (ch) { ls.help = { v: 'guide', g: ch.h, fig: ch.fig, ph: 're', qi: 0, stack: [], pick: null }; S.lsHelp = S.lsHelp || []; S.lsHelp.push({ d: todayStr(), u: ls.id, k: 'g' + ls.i + ':' + (ls.rev || 1) }); if (S.lsHelp.length > 200) S.lsHelp = S.lsHelp.slice(-200); save(); return; }
     var SL = lsSlides(ls), sl = SL[ls.i], opts = (sl.t === 'guess' && ls.gp == null) || (sl.t === 'q' && !ls.ok) ? sl.o : null, txt = JSON.stringify(sl);
     var hp = { v: 'menu', rep: /^(scene|chat|ex|learn)$/.test(sl.t), words: helpWords(txt, opts), pts: [], p: null };
     try { for (var k = 0; k < 10 && !hp.p; k++) { var p = Drill.make(ls.id); if (stOk(p)) hp.p = p; } } catch (e) { hp.p = null; }
@@ -2518,6 +2544,7 @@
     ls.help = hp;
   }
   function lsHelpHTML(ls) {
+    if (ls.help && ls.help.v === 'guide') return lsGuideHTML(ls, ls.help);
     var hp = ls.help, def = Lessons.L[ls.id], h = '<section class="ls"><div class="ls-top"><span class="pix ls-tag">HELP</span><span class="ls-ttl"><span class="small">授業：' + esc(def.goal) + '</span><b>どこがわからない？</b></span></div><div class="ls-card lv st-card">', dock = '';
     if (hp.v === 'menu') {
       h += '<p class="small" style="text-align:center">近いものをタップしてね。わからなくても大丈夫。いっしょに見よう。</p>';
@@ -2625,6 +2652,10 @@
       else if (act === 'ls-hrep') { ls.help = null; ls.rev = (sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') ? 1 : 0; }
       else if (act === 'ls-hmenu') { hp.v = 'menu'; }
       else if (act === 'ls-hpt') { hp.v = 'pt'; hp.k = v; hp.i = 0; hp.steps = stPt(hp.p, v).teach(stV(hp.p)); S.lsHelp = S.lsHelp || []; S.lsHelp.push({ d: todayStr(), u: ls.id, k: v }); if (S.lsHelp.length > 200) S.lsHelp = S.lsHelp.slice(-200); save(); }
+      else if (act === 'ls-hgo') { hp.ph = 'q'; hp.qi = 0; hp.stack = [hShuf(hp.g.qs[0])]; hp.pick = null; }
+      else if (act === 'ls-hans') { if (hp.pick != null) return; hp.pick = Number(v); var cq = hp.stack[hp.stack.length - 1]; if (hp.pick === cq.a) beep([784, 1047]); else beep([523, 494]); render(); return; }
+      else if (act === 'ls-heasy') { var eq0 = hp.stack[hp.stack.length - 1]; hp.stack.push(hShuf(eq0.easy)); hp.pick = null; }
+      else if (act === 'ls-hnext') { hp.pick = null; if (hp.stack.length > 1) hp.stack.pop(); else { hp.qi++; if (hp.qi < hp.g.qs.length) hp.stack = [hShuf(hp.g.qs[hp.qi])]; else hp.ph = 'done'; } }
       else if (act === 'ls-hstep') hp.i++;
       else if (act === 'ls-hprev') hp.i = Math.max(0, hp.i - 1);
       beep([660]); render(); screen.scrollTop = 0; return;

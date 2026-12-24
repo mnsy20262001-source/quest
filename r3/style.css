@@ -925,3 +925,8 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 /* v80：数字キーの上に計算メモのボタンがあるので、その分だけ下に余白（まちがえたときの一言がかくれない） */
 #screen:has(.g-box)::after { content: ''; display: block; flex: none; min-height: 64px; }
 .st-ex { margin: 0 0 6px; font-size: 12px; color: #6a4a00; background: #fff3c4; border: 1px dashed #c9a200; padding: 3px 8px; text-align: center; }
+/* v85 授業の「もんだい」：答えが出るまで、どの画面にも上に出す */
+.lv-q { margin: 0 0 8px; padding: 8px 10px; background: #fff; border: 2px solid #A50044; border-radius: 6px; font-size: 15px; line-height: 1.6; color: #1b1f2a; text-align: left; }
+.lv-q b { display: inline-block; margin-right: 6px; padding: 0 6px; background: #A50044; color: #fff; font-size: 12px; border-radius: 3px; vertical-align: 2px; }
+.st-probe-top { font-size: 17px; padding: 14px 10px; border-width: 3px; }
+.st-probe-top span { display: block; margin-top: 4px; font-size: 12px; font-weight: normal; }
