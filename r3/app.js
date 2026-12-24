@@ -554,7 +554,7 @@
     else if (tab === 'dict') screen.innerHTML = dictHTML();
     else if (tab === 'brain') screen.innerHTML = brainHTML();
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
-    else if (tab === 'drillplay') { screen.innerHTML = srcSmall(drillHTML()); mountScratch(); }
+    else if (tab === 'drillplay') { screen.innerHTML = srcSmall(drillHTML()); mountScratch(); setTimeout(boxIntoView, 0); }
     if (tab !== 'drillplay') memoFab();
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
     if (tab === 'drillplay') memoFab();
@@ -2651,8 +2651,8 @@
     if (g.k < p.steps.length) {
       var bl2 = blankOf(p.steps[g.k]);
       if (bl2 && !g.done[g.k] && !g.demo) {
-        if (g.miss) h += '<p class="small" style="text-align:center">もう少し！ 計算しなおしてみよう（' + (g.miss >= 2 ? '答えは ' + esc(bl2.val) + '。入れてみよう' : 'ゆっくりでOK') + '）</p>';
-        else h += '<p class="small" style="text-align:center">？に入る数を入れよう</p>';
+        if (g.miss) h += '<p class="small g-miss" style="text-align:center">もう少し！ 計算しなおしてみよう（' + (g.miss >= 2 ? '答えは ' + esc(bl2.val) + '。入れてみよう' : 'ゆっくりでOK') + '）</p>';
+        else h += '<p class="small g-miss" style="text-align:center">？に入る数を入れよう</p>';
         h += '<div class="dr-dock"><div class="dkeys gkeys">';
         ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '.', '⌫', 'OK'].forEach(function (k) { h += '<button class="dk' + (k === 'OK' ? ' dk-ok' : '') + '" data-act="gk" data-v="' + k + '">' + k + '</button>'; });
         h += '</div></div>';
@@ -2694,6 +2694,13 @@
     var G = id && Drill.G[id]; if (!G || (G.subj || 'math') !== 'math') return '';
     if (dr.i >= dr.probs.length && !dr.lesson) return '';
     return dr.lesson ? 'L' + dr.lesson.id + ':' + dr.lesson.i + ':' + (dr.lesson.pc && !dr.lesson.pc.done ? dr.lesson.pc.i : '') + ':' + (dr.lesson.card || 0) : 'Q' + dr.i;
+  }
+  // v80：「いっしょにとこう」で数を入れる［？］が、下の数字キーや計算メモのボタンにかくれないように、見える所までずらす
+  function boxIntoView() {
+    var b = screen.querySelector('.g-box'), dk = screen.querySelector('.dr-dock'); if (!b) return;
+    var ms = screen.querySelector('.g-miss'); // まちがえたときの一言も、計算メモのボタンの上に見えるように
+    var r = (ms || b).getBoundingClientRect(), lim = window.innerHeight - (dk ? dk.offsetHeight : 0) - 66;
+    if (r.bottom > lim) screen.scrollTop += r.bottom - lim; else if (r.top < 60) screen.scrollTop -= 60 - r.top;
   }
   function memoFab() {
     var k = memoCtx(), fab = document.getElementById('memo-fab'), sh = document.getElementById('memo-sheet');

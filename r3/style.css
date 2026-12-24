@@ -922,3 +922,5 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .ls-card.lv .lf-done { color: #555; } .ls-card.lv .lf-done span { background: #f3f1e8; color: #1b1f2a; border-color: #bbb; }
 .lf-src { display: block; margin-top: 6px; font-size: 11px; line-height: 1.4; opacity: .65; }
 .src-s { font-size: 10.5px; opacity: .6; font-weight: 400; white-space: normal; }
+/* v80：数字キーの上に計算メモのボタンがあるので、その分だけ下に余白（まちがえたときの一言がかくれない） */
+#screen:has(.g-box)::after { content: ''; display: block; flex: none; min-height: 64px; }
