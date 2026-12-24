@@ -921,3 +921,4 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lf-done span { display: inline-block; margin: 0 4px 2px 0; padding: 0 6px; border: 1px solid #3a4a7a; background: #0d1530; color: #ffd54a; font-family: "Num", "Hiragino Sans", "Noto Sans JP", sans-serif; }
 .ls-card.lv .lf-done { color: #555; } .ls-card.lv .lf-done span { background: #f3f1e8; color: #1b1f2a; border-color: #bbb; }
 .lf-src { display: block; margin-top: 6px; font-size: 11px; line-height: 1.4; opacity: .65; }
+.src-s { font-size: 10.5px; opacity: .6; font-weight: 400; white-space: normal; }

@@ -554,7 +554,7 @@
     else if (tab === 'dict') screen.innerHTML = dictHTML();
     else if (tab === 'brain') screen.innerHTML = brainHTML();
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
-    else if (tab === 'drillplay') { screen.innerHTML = drillHTML(); mountScratch(); }
+    else if (tab === 'drillplay') { screen.innerHTML = srcSmall(drillHTML()); mountScratch(); }
     if (tab !== 'drillplay') memoFab();
     var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
     if (tab === 'drillplay') memoFab();
@@ -2149,7 +2149,7 @@
       else if (st.v === 'alt') dock = '<button class="btn big" data-act="st-confirm">もう1問、自分でたしかめ ▶</button>';
       else if (stPt(p, st.k).noTest) dock = '<button class="btn big" data-act="st-back">さっきの問題を、自分でえらぶ ▶</button>';
       else dock = '<button class="btn big" data-act="st-totest">わかったか、1問でたしかめ ▶</button>';
-      dock += '<div class="dr-act" style="margin-top:8px">' + (n > 0 ? '<button class="btn sub" data-act="st-prev">◀ もどる</button>' : '') + '<button class="btn sub" data-act="st-lost">🤔 この説明もわからない</button></div>';
+      dock += '<div class="dr-act" style="margin-top:8px' + (n > 0 ? '' : ';grid-template-columns:1fr') + '">' + (n > 0 ? '<button class="btn sub" data-act="st-prev">◀ もどる</button>' : '') + '<button class="btn sub" data-act="st-lost">🤔 この説明もわからない</button></div>';
     } else if (st.v === 'lost') {
       var ptL = st.k && stPt(p, st.k), wsL = helpWords(st.txt || '', p.type === 'choice' ? p.choices : null);
       h += '<p class="ls-h">だいじょうぶ。べつの道で行こう</p><p class="small" style="text-align:center">近いものをタップしてね。</p>';
@@ -2422,6 +2422,9 @@
   // v79：説明の中の出典（「…で確認」「学習指導要領解説…」など）は小さく・うすく。説明の本文を先に読めるように
   var SRC_RE = /（[^（）]*(?:確認|指導要領|解説|出典|省(?=[」）・／ ]|$)|庁|地理院|答申|使い分け例|教育委員会|研究所|日本国憲法|アプリでえらんだ|地図記号|経度緯度|県「|教育センター|内閣府|国連の資料)[^（）]*）/g;
   function srcDim(e) { var t = String(e), src = [], main = t.replace(SRC_RE, function (m) { src.push(m.slice(1, -1)); return ''; }).trim(); return GL(main) + (src.length ? '<span class="lf-src">出典：' + esc(src.join('／')) + '</span>' : ''); }
+  // v80：練習・ヒント・つまずき探しの画面でも、出典の（…）は小さく・うすく（中身は消さない。説明の本文を先に読めるように）
+  var SRC_RE2 = new RegExp(SRC_RE.source.replace(/\[\^（）\]/g, '[^（）<>]'), 'g');
+  function srcSmall(html) { return String(html).replace(SRC_RE2, function (m, off, all) { if (all.lastIndexOf('<', off) > all.lastIndexOf('>', off)) return m; return '<span class="src-s">' + m + '</span>'; }); }
   function learnHTML(ls, sl) {
     var its = Drill.G[ls.id].items, idx = []; for (var k = sl.from; k < sl.to; k++) idx.push(k % its.length);
     var nS = Math.max(1, ls.rev || 1), h = '<div class="lf-list">';

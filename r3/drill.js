@@ -355,7 +355,7 @@
       for (var i = 0; i < EN_HEAD.length; i++) if (w.indexOf(EN_HEAD[i][0]) === 0) return '最初の言葉は <b>' + EN_HEAD[i][0] + '</b>（＝' + EN_HEAD[i][1] + '）。そこに合うものをえらぼう。';
       return '最初の言葉は <b>' + w.split(' ')[0] + '</b>。🐢 ゆっくりでもう一度聞こう。';
     }
-    var a = String(p.a), ex = stripT(p.steps && p.steps[0]), m = ex;
+    var a = String(p.a), ex = stripT(p.steps && p.steps[0]).replace(/\s*→\s*文章の色と線の所が答えの根きょ。?/, ''), m = ex; // 色と線は答えたあとに出るので、ヒントでは言わない
     var vs = [a, a.replace(/[。．.!?！？]+$/, ''), a.replace(/^「|」$/g, '')].filter(function (v, i, A) { return v && A.indexOf(v) === i; }).sort(function (x, y) { return y.length - x.length; });
     if (!/^[\x20-\x7E]+$/.test(a) && a.length >= 4 && /[ぁ-ゖ]$/.test(a)) vs.push(a.slice(0, -1), a.slice(0, -2)); if (a.length >= 6) vs.push(a.slice(0, -3)); // おっしゃった → おっしゃ（る）もかくす
     if (['jp_doukun', 'jp_kaki', 'jp_kaki2'].indexOf(p.id) >= 0) a.split('').forEach(function (c) { if (/[一-龥]/.test(c) && vs.indexOf(c) < 0) vs.push(c); }); // 漢字1字ずつもかくす（時計・計算 の「計」）
