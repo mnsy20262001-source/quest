@@ -556,7 +556,7 @@
     else if (tab === 'match') screen.innerHTML = matchTabHTML();
     else if (tab === 'drillplay') { screen.innerHTML = srcSmall(drillHTML()); mountScratch(); setTimeout(boxIntoView, 0); }
     if (tab !== 'drillplay') memoFab();
-    var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16) + 'px' : '';
+    var dock = screen.querySelector('.dr-dock'); screen.style.paddingBottom = dock ? (dock.offsetHeight + 16 + (memoCtx() ? 58 : 0)) + 'px' : ''; // v86：計算メモのボタンの分も空けて、「ここがわからない」がかくれないように
     if (tab === 'drillplay') memoFab();
   }
 
