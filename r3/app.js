@@ -593,7 +593,7 @@
         h += '<button class="quest' + (isDone ? ' done' : '') + (k.review ? ' review' : '') + (k.test ? ' testq' : '') + '" data-act="toggle" data-id="' + k.id + '" style="--qc:' + (k.daily ? (SUBJ_COLOR[k.dqSubj] || c.color) : k.review ? '#FFFFFF' : k.cat === 'practice' ? '#FF4F8B' : c.color) + '"';
         h += ' aria-label="' + esc(k.title) + (isDone ? '（クリア済み）' : '（タップでクリア）') + '">';
         h += '<span class="tag' + (k.review || k.test ? ' rv' : '') + '" style="color:' + (isDone ? 'var(--muted)' : (k.review ? '#000' : k.daily ? (SUBJ_COLOR[k.dqSubj] || c.color) : k.test ? '#A50044' : (k.cat === 'practice' ? '#FF6FA5' : c.color))) + '">' + (k.review ? (k.check ? 'チェック' : 'ふくしゅう') : k.daily ? esc(k.dqSubj) : k.test ? 'テスト' : k.extra2 ? 'おかわり' : c.label) + '</span>';
-        h += '<span class="name">' + esc(k.daily ? k.title.replace(/^きょうの5問[：:]\s*/, '') : k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? (k.dqSubj === '算数' ? '算数の試合　' : k.dqSubj + 'の5問　') + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
+        h += '<span class="name">' + esc(k.daily ? k.title.replace(/^きょうの5問[：:]\s*/, '') : k.title) + '<span class="sub">' + (k.review ? (window.Drill && Drill.skillsFor(k.title).length ? 'アプリの問題5問でふくしゅう' + (k.check ? '（4問正解で卒業チェック合格）' : '') : k.check ? 'できたか1週間後のチェック！バッチリで卒業' : (probsText(k.probs) ? probsText(k.probs) + ' をもう一度' : 'まえにむずかしかった所をもう一度')) + (k.why && WHY[k.why] ? '（' + WHY[k.why].label + '）' : '') : k.daily ? (k.dqSubj === '算数' ? '算数の5問　' : k.dqSubj + 'の5問　') + ({ book: '今日の本と同じ単元', weak: 'まえにむずかしかった種類', 'new': 'はじめての種類', again: 'ひさしぶりの種類' })[k.dqWhy] + (k.done ? '' : '') : k.test ? esc(k.test) + 'まであと' + k.left + '日' + (k.weak ? '・にがてを先に' : k.fresh ? '・まだやっていない所' : '・はんいのふくしゅう') : k.book ? s.label + ' +1　' + (k.round > 1 ? k.round + '周目 ' : '') + k.unit + '/' + k.of : s.label + ' +1' + (k.mins ? '　' + k.mins + '分' : '')) + '</span></span>';
         h += '<span class="end' + (isDone ? ' on' : '') + '">' + (isDone ? '✓' : (k.daily || (k.review && window.Drill && Drill.skillsFor(k.title).length) ? '▶' : '')) + '</span></button>';
       });
       h += '</div>';
@@ -657,10 +657,10 @@
     list.forEach(function (k) { if (!next && done.indexOf(k.id) < 0) next = k; });
     if (!list.length) msg = '今日のメニューはないよ。特訓でレベル上げしよう！';
     else if (next) {
-      var nm = next.daily ? (next.dqSubj === '算数' ? '算数の試合' : 'きょうの5問（' + next.dqSubj + '）') : next.title;
+      var nm = next.daily ? (next.dqSubj === '算数' ? '算数の5問' : 'きょうの5問（' + next.dqSubj + '）') : next.title;
       if (!doneCount && st.comeback) msg = 'おかえり！ まずは「' + esc(nm) + '」から、また始めよう';
       else if (next.review) msg = 'まずは「' + esc(nm) + '」のふくしゅう！ にがてを今日つぶそう';
-      else if (next.daily) msg = (doneCount ? 'つぎは' : 'まずは') + esc(nm) + (next.dqSubj === '算数' ? '！ まちがえても点はとられないぞ' : '。5問だけ、いこう！');
+      else if (next.daily) msg = (doneCount ? 'つぎは' : 'まずは') + esc(nm) + (next.dqSubj === '算数' ? '。まちがえても大丈夫、いっしょにとこう！' : '。5問だけ、いこう！');
       else msg = (doneCount ? 'いいね！ つぎは' : 'まずは') + '「' + esc(nm) + '」。終わったらタップ！';
       sub = doneCount ? 'メニュー あと' + (list.length - doneCount) + 'つ' : (st.current >= 2 ? st.current + '日つづけてるよ！' : '');
     } else if (!tk) { msg = 'メニュー完了、ナイス！ 特訓でレベル上げしてから NIGHT GAME だ'; if (jtDue().length) sub = '今月の実力テスト（' + JT_NAME[jtDue()[0]] + '）がまだだよ。特訓のページから'; }
@@ -2039,7 +2039,7 @@
     var li = lvInfo(totalXP());
     var h = '<header class="pg-head"><h1>試合</h1><span class="lv-chip pix">LV ' + li.level + '</span></header>';
     h += rewardCardHTML(true);
-    h += '<p class="note" style="margin:6px 0 10px">特訓でやった種類から出る力だめし。コイントスでキックオフ、攻撃と守備。正解ならプレー成功、まちがいなら失敗（速さは関係なし）。上の大会ほど試合が長い（12〜30問）。勝つと +3 EXP、7試合で2位以内なら上の大会へ！</p>';
+    h += '<ul class="note" style="margin:6px 0 10px;padding-left:1.2em"><li>特訓でやった種類の問題が出る<b>力だめし</b></li><li>正解ならプレー成功、まちがいなら失敗（速さは関係なし）</li><li>勝つと +3 EXP。7試合で2位以内なら上の大会へ</li></ul>';
     // 週末の全教科カップ
     var allPool = lgPool('all');
     if (isWeekend()) h += '<section class="panel cup-card"><div class="row"><h2>ALL-STAR CUP</h2><span class="small">週末だけ</span></div><p class="small" style="margin:0 0 8px">全教科30問の長い試合。前半は算数・国語、後半は英語・理科・社会。勝つと +5 EXP！</p>' + (cupPlayed() ? '<p style="color:var(--green)">今日はもう出場したよ。また来週！</p>' : allPool.length ? '<button class="btn big" data-act="l-start" data-v="all">全教科カップに出る ▶</button>' : '<p>特訓を1回やると出られるよ</p>') + '</section>';
@@ -2884,7 +2884,7 @@
   function brainCardHTML() { // 特訓・きろくの上に出す小さなカード
     if (!window.Brain) return '';
     var g = goalNow(), t = todayStr(), cs = Brain.compare(S, g, t), core = cs.filter(function (c) { return c.core; }), avg = core.length ? Math.round(core.reduce(function (a, c) { return a + c.pct; }, 0) / core.length) : 0;
-    var h = '<button class="br-card" data-act="brain"><span class="pix br-tag">MAP</span><span class="br-mid"><b>学力マップ</b><span class="small">' + (g.school ? esc(g.school.name) + '・' : '') + 'ライン' + g.line + 'に届いた単元</span><span class="br-bar"><i style="width:' + avg + '%"></i></span></span><span class="br-pct pix">' + avg + '%</span></button>';
+    var h = '<button class="br-card" data-act="brain"><span class="pix br-tag">MAP</span><span class="br-mid"><b>学力マップ</b><span class="small">' + (g.school ? esc(g.school.name) + '・' : '') + '理解度 ' + g.line + ' に届いた単元</span><span class="br-bar"><i style="width:' + avg + '%"></i></span></span><span class="br-pct pix">' + avg + '%</span></button>';
     return h;
   }
   var brOpen = '', brGoalForm = false;
