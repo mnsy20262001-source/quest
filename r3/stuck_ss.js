@@ -65,7 +65,7 @@
     { k: 'rule', cat: 'mean', lab: 'てこが<b>つり合うきまり</b>がわからない',
       teach: function () { return [
         TT('重さ × 目もり（支点からのきょり）', 'てこを<b>かたむける働き</b>は「おもりの重さ × 支点からのきょり」', []),
-        { fig: eq('左の 重さ×目もり ＝ 右の 重さ×目もり') + box(SRC, 1), say: '左と右で<b>同じ</b>になると、水平につり合う', chk: [] },
+        { fig: eq('左の 重さ×目もり ＝ 右の 重さ×目もり'), say: '左と右で<b>同じ</b>になると、水平につり合う<br><span class="src-s">' + SRC + '</span>', chk: [] },
         TT('10 × 6 ＝ 60　　20 × 3 ＝ 60', '例：左 10g を目もり6、右 20g を目もり3 → どちらも 60 だから<b>つり合う</b>', ['10*6==60', '20*3==60'])]; },
       test: function () { var d1 = R(2, 6), w1 = 10 * R(1, 6), d2 = R(1, 6); while (d2 === d1) d2 = R(1, 6); var w2 = w1 * d1 / d2; var ok = Number.isInteger(w2); if (!ok) { w2 = w1; d2 = d1; }
         var tilt = R(0, 1); var W2 = tilt ? w2 + 10 : w2;

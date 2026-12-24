@@ -2128,6 +2128,14 @@
     if (st.ans != null) h += '<div class="lc-reveal"><b>' + (st.ans === t.a ? 'せいかい！' : st.v === 'probe' ? 'ここがつまずきポイントだね' : 'おしい！ もう一度、説明を見てみよう') + '</b><p>' + t.why + '</p></div>';
     return h;
   }
+  // v82：つまずき探しの説明が、問題とちがう数の「れい」を使っているときは、そう書く（同じ問題の話だと思って混乱しないように）
+  function stOtherNums(p, sp) {
+    var nums = function (t) { return (String(t || '').replace(/<[^>]+>/g, ' ').match(/\d+(?:\.\d+)?/g) || []); };
+    var have = {}; nums(p.q).concat(nums(p.a)).forEach(function (x) { have[x] = 1; });
+    var all = []; sp.forEach(function (x) { all = all.concat(nums(x.fig + ' ' + x.say)); }); // その説明のページ全部で見る
+    var big = all.filter(function (x) { return Number(x) >= 3; });
+    return big.length > 0 && !big.some(function (x) { return have[x]; }); // 問題の数が1つも出てこない＝別の数のれい
+  }
   function stuckHTML(p) {
     var st = dr.st, U = Stuck.U[p.id], h = '<section class="panel dr-q st-panel"><p class="small st-prob">この問題：<span>' + stStrip(p.q) + '</span></p>' + (stPsg(p.q) ? '<details class="st-psg"><summary>📖 文章を見る</summary>' + stPsg(p.q) + '</details>' : '') + '<div class="ls-card lv st-card">', dock = '';
     if (st.v === 'pick') {
@@ -2144,6 +2152,7 @@
       if (p.fig && st.v === 'teach' && st.k === 'now') h += '<div class="memo-fig st-pfig">' + p.fig + '</div>';
       var steps = st.v === 'alt' ? U.alt(stV(p)) : stPt(p, st.k).teach(stV(p)), n = Math.min(st.i, steps.length - 1), sp = steps[n];
       h += '<p class="ls-h">' + (st.v === 'alt' ? '別の教え方で見てみよう' : stPt(p, st.k).lab) + '</p><p class="small" style="text-align:center">' + (n + 1) + ' / ' + steps.length + '</p>';
+      if (st.k !== 'now' && p.type !== 'choice' && stOtherNums(p, steps)) h += '<p class="st-ex">※ ここは、問題とはちがう数の<b>れい</b>で説明するよ</p>';
       h += '<div class="lv-fig" data-k="' + n + '">' + sp.fig + '</div><p class="lv-say">' + GL(sp.say) + '</p>';
       if (n + 1 < steps.length) dock = '<button class="btn big" data-act="st-step">つぎ ▼</button>';
       else if (st.v === 'alt') dock = '<button class="btn big" data-act="st-confirm">もう1問、自分でたしかめ ▶</button>';
@@ -2634,6 +2643,8 @@
   window.__lesson = function () { return dr && dr.lesson ? { id: dr.lesson.id, i: dr.lesson.i, n: lsSlides(dr.lesson).length, t: lsSlides(dr.lesson)[dr.lesson.i].t, r: dr.lesson.rev } : null; }; // 確認用
 
   // まちがえたら「いっしょにとく」：とき方を1行ずつ出し、計算の行は答えの数を自分で入れる
+  // v82：「4割 = 40%、2分 = 2%」の「、」が小数点やコンマに見えないよう、式と式の間は改行する（表示だけ）
+  function gBrk(t) { return String(t).replace(/([0-9%²³）)])、\s*(?=[^<、]*[=＝→])/g, '$1<br>'); }
   function blankOf(st) {
     var m = /^([\s\S]*=\s*)(−?\d+(?:\.\d+)?)([^<=]*)$/.exec(st);
     if (!m || /[<\d×÷+−]/.test(m[3]) || !/\d/.test(m[1])) return null;
@@ -2644,8 +2655,8 @@
     p.steps.forEach(function (st, j) {
       if (j > g.k) return;
       var bl = blankOf(st), cur = j === g.k && g.k < p.steps.length;
-      if (cur && bl && !g.done[j] && !g.demo) h += '<p class="g-now"><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + bl.pre + '<b class="g-box">' + (g.inp ? esc(g.inp) : '？') + '</b>' + bl.post + '</p>';
-      else h += '<p' + (cur ? ' class="g-now"' : '') + '><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + GL(st) + (g.done[j] === 'ok' ? ' <b style="color:var(--green)">○</b>' : '') + '</p>';
+      if (cur && bl && !g.done[j] && !g.demo) h += '<p class="g-now"><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + gBrk(bl.pre) + '<b class="g-box">' + (g.inp ? esc(g.inp) : '？') + '</b>' + bl.post + '</p>';
+      else h += '<p' + (cur ? ' class="g-now"' : '') + '><span class="pix" style="font-size:8px">' + (j + 1) + '</span> ' + gBrk(GL(st)) + (g.done[j] === 'ok' ? ' <b style="color:var(--green)">○</b>' : '') + '</p>';
     });
     h += '</div>';
     if (g.k < p.steps.length) {

@@ -37,6 +37,20 @@
     for (var j = 1; j < n; j++) { var x = (x0 + w * j / n).toFixed(1); h += '<line x1="' + x + '" y1="6" x2="' + x + '" y2="42" stroke="' + LINE + '" stroke-width="2"' + (o.cut ? ' class="lv-cut"' : '') + '/>'; }
     return h + '</svg>';
   }
+  // v82：「いくつ分」を色の塗り分けではなく、はなれた入れ物（ボトル）で見せる。1つずつ数えられるように、下に「1本目」などと書く
+  function bottles(k, per, labs, amt) {
+    var W = 300, gap = 14, bw = (W - 12 - gap * (k - 1)) / k, top = 22, bh = 46, h = '<svg viewBox="0 0 300 112" class="lv-bar">';
+    for (var i = 0; i < k; i++) {
+      var x = 6 + i * (bw + gap), nx = x + bw / 2 - 10;
+      h += '<g class="lv-pop" style="animation-delay:' + (0.3 + i * 0.45) + 's">';
+      h += '<rect x="' + nx.toFixed(1) + '" y="6" width="20" height="' + (top - 4) + '" rx="3" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+      h += '<rect x="' + x.toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + bh + '" rx="8" fill="#fff" stroke="' + LINE + '" stroke-width="2.5"/>';
+      for (var j = 0; j < per; j++) { var cw = (bw - 8) / per; h += '<rect x="' + (x + 4 + j * cw + 1).toFixed(1) + '" y="' + (top + 4) + '" width="' + (cw - 2).toFixed(1) + '" height="' + (bh - 8) + '" fill="' + BLUE + '"/>'; }
+      h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 18) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">' + labs[i] + '</text>';
+      h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 36) + '" text-anchor="middle" font-size="14" fill="#A50044" font-weight="700">' + amt + '</text></g>';
+    }
+    return h + '</svg>';
+  }
   function row(svg, cap) { return '<figure class="lv-in lv-row">' + svg + '<figcaption>' + cap + '</figcaption></figure>'; }
   L.frac_add = { goal: '分数のたし算・ひき算', light: true, v2: true, slides: [
     { t: 'scene', h: '試合の時間で考えよう', steps: [
@@ -104,7 +118,7 @@
   L.frac_div = { goal: '分数 ÷ 分数', light: true, noStuck: true, slides: [
     { t: 'scene', h: 'わり算は「いくつ分か」', steps: [
       { fig: box(bar(6, fl(BLUE, 6)), '6 L'), say: 'スポドリが ' + N('6 L') + ' ある' },
-      { fig: box(bar(6, [BLUE, BLUE, RED, RED, BLUE, BLUE], { pop: [2, 3] }), '2 L ずつ ＝ 3本'), say: N('2 L ずつ') + ' ボトルに入れると、' + N('ボトルは 3本') },
+      { fig: box(bottles(3, 2, ['1本目', '2本目', '3本目'], '2 L'), '6 L ＝ 2 L ＋ 2 L ＋ 2 L'), say: N('6 L を 2 L ずつ') + ' ' + N('ボトルに入れると、') + N('ボトルは 3本') },
       { fig: box(C('6 ÷ 2 ＝ 3')), say: 'これが わり算。' + N('「6 の中に 2 が いくつ分？」') + ' の答えが 3' }
     ], chk: ['6/2==3'] },
     { t: 'scene', h: '分数でも、考え方は同じ', steps: [

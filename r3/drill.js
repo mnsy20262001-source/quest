@@ -170,10 +170,15 @@
   } };
   G.lcm_gcd = { name: '倍数と約数', grade: '小5', type: 'num', gen: function () {
     var a = R(4, 30), b = R(4, 30); if (a === b) return null;
-    if (Math.random() < 0.5) { var L = lcm(a, b); if (L > 120) return null; return { q: a + 'と' + b + 'の最小公倍数は？', a: String(L), steps: ['大きいほうの ' + Math.max(a, b) + ' の倍数を順に書いて、' + Math.min(a, b) + 'でわり切れる最初の数をさがす。', '→ ' + L], p: { k: 'lcm', a: a, b: b } }; }
+    if (Math.random() < 0.5) { var L = lcm(a, b); if (L > 120) return null; return { q: a + 'と' + b + 'の最小公倍数は？', a: String(L), steps: lcmSteps(a, b, L), p: { k: 'lcm', a: a, b: b } }; }
     var g = gcd(a, b); if (g === 1) return null;
-    return { q: a + 'と' + b + 'の最大公約数は？', a: String(g), steps: ['小さいほうの ' + Math.min(a, b) + ' の約数を大きい順にためして、' + Math.max(a, b) + 'もわり切れる数をさがす。', '→ ' + g], p: { k: 'gcd', a: a, b: b } };
+    return { q: a + 'と' + b + 'の最大公約数は？', a: String(g), steps: gcdSteps(a, b, g), p: { k: 'gcd', a: a, b: b } };
   } };
+  // v82：「→ 28」だけでなく、さがす様子を1行ずつ（いっしょにとくで数を入れられるように）
+  function lcmSteps(a, b, L) { var big = Math.max(a, b), sm = Math.min(a, b), ms = []; for (var k = big; k <= L; k += big) ms.push(k);
+    return ['大きいほうの ' + big + ' の倍数を順に書いて、' + sm + 'でわり切れる最初の数をさがす。', big + ' の倍数：' + ms.join('、') + (ms.length < 2 ? '、…' : ''), L + ' ÷ ' + sm + ' = ' + (L / sm) + '（わり切れる）', '最小公倍数 = ' + L]; }
+  function gcdSteps(a, b, g) { var big = Math.max(a, b), sm = Math.min(a, b);
+    return ['小さいほうの ' + sm + ' の約数を大きい順にためして、' + big + 'もわり切れる数をさがす。', big + ' ÷ ' + g + ' = ' + (big / g) + '（わり切れる）', sm + ' ÷ ' + g + ' = ' + (sm / g) + '（わり切れる）', '最大公約数 = ' + g]; }
   G.moji = { name: '文字と式（式の値）', grade: '小6', type: 'num', gen: function () {
     var a = R(2, 9), b = R(1, 20), x = R(2, 12), v = pick([1, 2]);
     if (v === 1) return { q: 'x = ' + x + ' のとき、' + a + ' × x + ' + b + ' の値は？', a: String(a * x + b), steps: ['x のところに ' + x + ' を入れる。', a + ' × ' + x + ' + ' + b + ' = ' + (a * x) + ' + ' + b + ' = ' + (a * x + b)], p: { k: 'm1', a: a, b: b, x: x } };

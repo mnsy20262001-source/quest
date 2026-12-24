@@ -65,7 +65,9 @@
     pts: [
       { k: 'what', cat: 'mean', lab: '「平均」ってなに？',
         teach: function (v) {
-          var arr = v.arr, s = arr.reduce(function (x, y) { return x + y; }, 0), m = s / arr.length;
+          // v82：問題の数で平らにすると答えが出てしまうので、別の数の「れい」で見せる
+          var s0 = v.arr.reduce(function (x, y) { return x + y; }, 0), m0 = s0 / v.arr.length;
+          var arr = m0 === 6 ? [3, 7, 2, 8] : [4, 8, 3, 9], s = arr.reduce(function (x, y) { return x + y; }, 0), m = s / arr.length;
           return [
             { fig: fig(bars(arr), arr.join('、')), say: 'でこぼこの数を…', chk: [] },
             { fig: fig(bars(arr, m), '平らにすると ' + m), say: '多い所から少ない所へ分けて、<b>みんな同じ</b>にした数が<b>平均</b> → ' + m, chk: [s + '==' + m + '*' + arr.length] }
