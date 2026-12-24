@@ -38,16 +38,21 @@
     return h + '</svg>';
   }
   // v82：「いくつ分」を色の塗り分けではなく、はなれた入れ物（ボトル）で見せる。1つずつ数えられるように、下に「1本目」などと書く
-  function bottles(k, per, labs, amt) {
-    var W = 300, gap = 14, bw = (W - 12 - gap * (k - 1)) / k, top = 22, bh = 46, h = '<svg viewBox="0 0 300 112" class="lv-bar">';
+  function bottles(k, per, labs, amt, o) {
+    o = o || {}; var cup = !!o.cup, still = !!o.still, fs = o.fs || 15, W = 300, gap = cup ? 8 : 14, bw = (W - 12 - gap * (k - 1)) / k, top = cup ? 8 : 22, bh = cup ? 40 : 46, h = '<svg viewBox="0 0 300 112" class="lv-bar">';
     for (var i = 0; i < k; i++) {
       var x = 6 + i * (bw + gap), nx = x + bw / 2 - 10;
-      h += '<g class="lv-pop" style="animation-delay:' + (0.3 + i * 0.45) + 's">';
-      h += '<rect x="' + nx.toFixed(1) + '" y="6" width="20" height="' + (top - 4) + '" rx="3" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
-      h += '<rect x="' + x.toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + bh + '" rx="8" fill="#fff" stroke="' + LINE + '" stroke-width="2.5"/>';
-      for (var j = 0; j < per; j++) { var cw = (bw - 8) / per; h += '<rect x="' + (x + 4 + j * cw + 1).toFixed(1) + '" y="' + (top + 4) + '" width="' + (cw - 2).toFixed(1) + '" height="' + (bh - 8) + '" fill="' + BLUE + '"/>'; }
-      h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 18) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">' + labs[i] + '</text>';
-      h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 36) + '" text-anchor="middle" font-size="14" fill="#A50044" font-weight="700">' + amt + '</text></g>';
+      h += '<g' + (still ? '' : ' class="lv-pop" style="animation-delay:' + (0.3 + i * (cup ? 0.3 : 0.45)) + 's"') + '>';
+      if (cup) h += '<path d="M' + x.toFixed(1) + ' ' + top + ' L' + (x + bw).toFixed(1) + ' ' + top + ' L' + (x + bw - 4).toFixed(1) + ' ' + (top + bh) + ' L' + (x + 4).toFixed(1) + ' ' + (top + bh) + ' Z" fill="#fff" stroke="' + LINE + '" stroke-width="2.5"/>' +
+        '<path d="M' + (x + 3).toFixed(1) + ' ' + (top + 12) + ' L' + (x + bw - 3).toFixed(1) + ' ' + (top + 12) + ' L' + (x + bw - 6).toFixed(1) + ' ' + (top + bh - 3) + ' L' + (x + 6).toFixed(1) + ' ' + (top + bh - 3) + ' Z" fill="' + BLUE + '"/>';
+      else {
+        h += '<rect x="' + nx.toFixed(1) + '" y="6" width="20" height="' + (top - 4) + '" rx="3" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+        h += '<rect x="' + x.toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + bh + '" rx="8" fill="#fff" stroke="' + LINE + '" stroke-width="2.5"/>';
+        for (var j = 0; j < per; j++) { var cw = (bw - 8) / per; h += '<rect x="' + (x + 4 + j * cw + 1).toFixed(1) + '" y="' + (top + 4) + '" width="' + (cw - 2).toFixed(1) + '" height="' + (bh - 8) + '" fill="' + BLUE + '"/>'; }
+      }
+      h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 18) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="' + LINE + '">' + labs[i] + '</text>';
+      if (amt) h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (top + bh + 36) + '" text-anchor="middle" font-size="' + (o.afs || 14) + '" fill="#A50044" font-weight="700">' + amt + '</text>';
+      h += '</g>';
     }
     return h + '</svg>';
   }
@@ -119,13 +124,13 @@
     { t: 'scene', h: 'わり算は「いくつ分か」', steps: [
       { fig: box(bar(6, fl(BLUE, 6)), '6 L'), say: 'スポドリが ' + N('6 L') + ' ある' },
       { fig: box(bottles(3, 2, ['1本目', '2本目', '3本目'], '2 L'), '6 L ＝ 2 L ＋ 2 L ＋ 2 L'), say: N('6 L を 2 L ずつ') + ' ' + N('ボトルに入れると、') + N('ボトルは 3本') },
-      { fig: box(C('6 ÷ 2 ＝ 3')), say: 'これが わり算。' + N('「6 の中に 2 が いくつ分？」') + ' の答えが 3' }
+      { fig: box(bottles(3, 2, ['1本目', '2本目', '3本目'], '2 L', { still: true })) + box(C('6 ÷ 2 ＝ 3')), say: 'これが わり算。' + N('「6 L の中に 2 L が いくつ分？」') + ' → ' + N('ボトルの数 3 が答え') }
     ], chk: ['6/2==3'] },
     { t: 'scene', h: '分数でも、考え方は同じ', steps: [
       { fig: box(bar(4, fl(BLUE, 3)), F(3, 4) + ' L'), say: 'こんどは ' + N(F(3, 4) + ' L') + '。' + N('1 L を 4つに分けた') + '、' + N('3つ分') },
       { fig: box(bar(4, fl(BLUE, 3)), F(3, 4) + ' L') + box(bar(8, fl(BLUE, 6), { cut: true }), F(6, 8) + ' L'), say: '1つずつを ' + N('半分に切る') + ' と、' + N('8つに分けた 6つ分') + '。' + N('量は同じ') },
-      { fig: box(bar(8, [BLUE, RED, BLUE, RED, BLUE, RED], { pop: [1, 3, 5] }), F(1, 8) + ' L が 6こ'), say: N(F(1, 8) + ' L ずつ') + ' コップに入れると、' + N('コップは 6こ') },
-      { fig: box(C(F(3, 4) + ' ÷ ' + F(1, 8) + ' ＝ 6')), say: N('「' + F(3, 4) + ' の中に ' + F(1, 8) + ' が いくつ分？」') + ' の答えが 6' }
+      { fig: box(bar(8, fl(BLUE, 6)), F(6, 8) + ' L') + box(bottles(6, 1, ['1こ目', '2こ目', '3こ目', '4こ目', '5こ目', '6こ目'], '1/8 L', { cup: true, fs: 12, afs: 12 }), '1マス ＝ ' + F(1, 8) + ' L'), say: N(F(1, 8) + ' L ずつ') + ' コップに入れると、' + N('コップは 6こ') },
+      { fig: box(bottles(6, 1, ['1こ目', '2こ目', '3こ目', '4こ目', '5こ目', '6こ目'], '1/8 L', { cup: true, still: true, fs: 12, afs: 12 })) + box(C(F(3, 4) + ' ÷ ' + F(1, 8) + ' ＝ 6')), say: N('「' + F(3, 4) + ' L の中に ' + F(1, 8) + ' L が いくつ分？」') + ' → ' + N('コップの数 6 が答え') }
     ], chk: ['F(3,4)==F(6,8)', 'F(6,8)/F(1,8)==6', 'F(3,4)/F(1,8)==6'] },
     { t: 'guess', h: '図で数えてみよう', fig: box(bar(6, fl(BLUE, 4)), F(2, 3) + ' L ＝ ' + F(4, 6) + ' L'), q: F(2, 3) + ' L を ' + F(1, 6) + ' L ずつ分けると、いくつ分？（' + F(2, 3) + ' ÷ ' + F(1, 6) + '）', o: ['4', F(1, 9), F(2, 18)], a: 0, why: '図の色のついた所は ' + F(1, 6) + ' が <b>4こ</b>。だから ' + F(2, 3) + ' ÷ ' + F(1, 6) + ' ＝ <b>4</b>', chk: ['F(2,3)==F(4,6)', 'F(2,3)/F(1,6)==4', 'F(1,9)!=4', 'F(2,18)!=4'] },
     { t: 'scene', h: '毎回 図をかかなくていい方法', steps: [

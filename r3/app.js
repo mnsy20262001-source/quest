@@ -535,7 +535,7 @@
     if (ps1) { var ev = ps1.querySelector('mark.ev'); if (ev) { var r1 = ps1.getBoundingClientRect(), r2 = ev.getBoundingClientRect(); ps1.scrollLeft += (r2.right - r1.right) + 44; } else if (psKey && ps1.querySelector('.psg-t') && ps1.querySelector('.psg-t').textContent === psKey) ps1.scrollLeft = psX; }
     if (BACK_TABS.indexOf(tab) >= 0 && !(tab === 'drillplay' && dr && (dr.memo || (dr.league && dr.phase === 'q')))) {
       var mid = tab === 'drillplay' && dr && dr.phase !== 'end' && (dr.ok.length || dr.i);
-      screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : 'もどる') + '</button>');
+      screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : (tab === 'drillplay' && dr && dr.lesson ? '授業をやめる' : 'もどる')) + '</button>');
     }
   }
   function renderInner() {
@@ -2603,7 +2603,8 @@
       else if (ls.card + 1 < ls.cards.length) { nextLab = 'つぎのカード ▶'; nextAct = 'ls-card'; }
     }
     h += '</div><button class="st-open ls-help-btn" data-act="ls-help">🤔 ここがわからない</button></section><div class="dr-dock">' + (nextLab ? '<button class="btn big" data-act="' + nextAct + '"' + (canNext ? '' : ' disabled') + '>' + nextLab + '</button>' : '');
-    h += '<div class="dr-act" style="margin-top:8px">' + (ls.i ? '<button class="btn sub" data-act="ls-back">もどる</button>' : '') + (ls.auto ? '' : '<button class="btn sub" data-act="ls-end">授業をとじる</button>') + '</div></div>';
+    var lsBk = ls.i || ((sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') && (ls.rev || 1) > 1);
+    h += '<div class="dr-act" style="margin-top:8px;grid-template-columns:' + (lsBk && !ls.auto ? '1fr 1fr' : '1fr') + '">' + (ls.i || ((sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') && (ls.rev || 1) > 1) ? '<button class="btn sub" data-act="ls-back">◀ 1つ前の説明</button>' : '') + (ls.auto ? '' : '<button class="btn sub" data-act="ls-end">授業をとじる</button>') + '</div></div>';
     return h;
   }
   function lessonAct(act, v) {
@@ -2630,7 +2631,8 @@
     }
     if (act === 'ls-rev') { ls.rev = (sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') ? Math.max(1, ls.rev || 1) + 1 : ls.rev + 1; beep([660]); }
     else if (act === 'ls-next') { ls.i++; ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; beep([523]); }
-    else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); ls.rev = 0; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }
+    else if (act === 'ls-back' && (sl.t === 'chat' || sl.t === 'scene' || sl.t === 'learn') && (ls.rev || 1) > 1) { ls.rev = (ls.rev || 1) - 1; ls.help = null; } // v83：同じページの中なら、1つ前の説明（1つ前の図）にもどる
+    else if (act === 'ls-back') { ls.i = Math.max(0, ls.i - 1); var pv = SL[ls.i] || {}; ls.rev = pv.t === 'scene' ? pv.steps.length : pv.t === 'chat' ? pv.lines.length : pv.t === 'learn' ? (pv.to - pv.from) : 0; ls.help = null; ls.gp = null; ls.more = false; ls.pick = []; ls.ok = false; ls.card = 0; ls.flip = false; ls.cpick = null; ls.cards = null; }
     else if (act === 'ls-pick') { var j = Number(v); if (ls.ok || ls.pick.indexOf(j) >= 0) return; ls.pick.push(j); if (j === sl.a) { ls.ok = true; beep([784, 1047]); } else beep([523, 494]); }
     else if (act === 'ls-flip') { ls.flip = true; beep([660]); }
     else if (act === 'ls-gpick') { if (ls.gp != null) return; ls.gp = Number(v); if (ls.gp === sl.a) beep([784, 1047]); else beep([523, 494]); }
