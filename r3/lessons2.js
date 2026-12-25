@@ -1679,5 +1679,50 @@
     { t: 'guess', h: '自分でやってみよう', q: '<span class="en">I like ( ) books.</span>（本を 読むのが 好き。読む＝read）', o: ['reading', 'readding', 'reads'], a: 0, why: '<span class="en">read</span> は そのまま ing ＝ <b class="en">reading</b>' },
     { t: 'ok' }
   ] };
+  // v98：雨水の行方と地面の様子（小4）。もんだい＝雨上がりのグラウンドの水たまり。中身は解説 理科編 小4 B(3)、奈良県Webページ掲載の指導資料、国土交通省サイト掲載の河川財団資料の本文だけ
+  function slope(st) { // st 0：地面だけ 1：流れの矢印 2：水たまり
+    var h = '<svg viewBox="0 0 300 120" class="lv-grid"><path d="M10,30 L190,92 L290,92 L290,112 L10,112 Z" fill="#c9a877" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<text x="22" y="22" font-size="13" font-weight="700" fill="' + LINE + '">高い</text><text x="250" y="70" font-size="13" font-weight="700" fill="' + LINE + '">低い</text>';
+    if (st >= 1) h += '<path d="M40,30 L150,68" stroke="' + BLUE + '" stroke-width="4"/><path d="M150,68 L138,70 L144,60 Z" fill="' + BLUE + '" stroke="' + BLUE + '" stroke-width="3"/>';
+    if (st >= 2) h += '<ellipse cx="240" cy="92" rx="44" ry="6" fill="' + BLUE + '" class="lv-pop"/>';
+    return h + '</svg>'; }
+  function soil(st) { // st 0：2つの土 1：水を入れる 2：結果
+    var h = '<svg viewBox="0 0 300 140" class="lv-grid">';
+    [[20, 'A 粒が大きい（5mm以上）', 13], [165, 'B 粒が小さい（1mm以下）', 4]].forEach(function (c, k) {
+      var x = c[0], r = c[2]; h += '<rect x="' + x + '" y="34" width="115" height="80" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+      for (var yy = 114 - r; yy > 60; yy -= r * 2) for (var xx = x + r + 2; xx < x + 115 - r; xx += r * 2 + (k ? 1 : 3)) h += '<circle cx="' + xx + '" cy="' + yy + '" r="' + (r - 0.5) + '" fill="#c9a877" stroke="#8a6d45" stroke-width="1"/>';
+      h += '<text x="' + (x + 57) + '" y="132" text-anchor="middle" font-size="11" font-weight="700" fill="' + LINE + '">' + c[1] + '</text>';
+      if (st === 1) h += '<rect x="' + (x + 2) + '" y="40" width="111" height="16" fill="' + BLUE + '" opacity=".7"/><text x="' + (x + 57) + '" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="' + BLUE + '">同じ量の 水</text>';
+      if (st === 2) h += k ? '<rect x="' + (x + 2) + '" y="40" width="111" height="16" fill="' + BLUE + '" opacity=".7"/><text x="' + (x + 57) + '" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">まだ 残る</text>' : '<text x="' + (x + 57) + '" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">よく しみ込む</text>';
+    });
+    return h + '</svg>'; }
+  var RAQ = '雨上がりの グラウンド。' + N('水たまりが できる 所と、') + N('できない 所が ある') + '。' + N('雨水は どこへ 行くの？');
+  var SRR4 = '<span class="lf-src">出典：学習指導要領解説 理科編・小4</span>';
+  var SRRN = '<span class="lf-src">出典：奈良県Webページ掲載の指導資料（小4理科 雨水の行方と地面の様子）</span>';
+  var SRRK = '<span class="lf-src">出典：国土交通省サイト掲載 河川財団『小学校4年理科 雨水の行方と地面の様子』</span>';
+  L.sci_rain = { goal: '雨水の行方と地面の様子', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(RAQ) + box(slope(1), '雨水の 流れ'), say: '雨水は ' + N('高い 場所から 低い 場所へ') + ' 流れる。流れる 向きは ' + N('地面の 傾き') + ' で 決まる' + SRR4,
+        help: { re: '雨水が 坂を 下るように 流れる 話', qs: [
+          hq('雨水は どちらへ 流れる？', ['高い 所 → 低い 所', '低い 所 → 高い 所'], 0, '高い 所から 低い 所へ')] } },
+      { fig: qban(RAQ) + box(slope(2), '低い 所に 集まる'), say: '流れた 水は ' + N('低い 場所に 集まる') + '。だから 低い 所に 水たまりが できる' + SRR4,
+        help: { re: '流れた 水が、いちばん 低い 所で 止まって たまる 話', qs: [
+          hq('図で、水が 集まったのは？', ['低い 所', '高い 所'], 0, '低い 所')] } },
+      { fig: qban(RAQ) + box(soil(0), '2つの 土'), say: 'もう1つ。水の ' + N('しみ込み方') + 'は ' + N('土の 粒の 大きさ') + ' で ちがう。粒の 大きい 土と 小さい 土で くらべる' + SRR4,
+        help: { re: '地面に しみ込む 水の 量が、土で ちがう という 話', qs: [
+          hq('しみ込み方の ちがいは、土の 何で 決まる？', ['粒の 大きさ', '色', 'におい'], 0, '粒の 大きさ')] } },
+      { fig: qban(RAQ) + box(soil(1), '実験'), say: '同じ 量の 水を 入れて、' + N('しみ込むまでの 時間') + ' を くらべる 実験' + SRR4,
+        help: { re: '2つの 土に、同じ 量の 水を 入れて くらべる 話', qs: [
+          hq('くらべるとき、水の 量は？', ['同じに する', 'ちがう 量に する'], 0, '同じに する。ちがうと くらべられない')] } },
+      { fig: qban(RAQ) + box(soil(2), '結果'), say: N('粒が 大きい 土の 方が よく しみ込む') + '。' + N('粒と 粒の すき間が 大きい') + ' から' + SRRN,
+        help: { re: 'すき間が 大きいと 水が 通りやすい 話', qs: [
+          hq('よく しみ込んだのは？', ['A 粒が 大きい 土', 'B 粒が 小さい 土'], 0, 'A。すき間が 大きいから')] } },
+      { fig: qban(RAQ) + box(slope(2), '答え'), say: '答え：雨水は 地面に しみ込む。' + N('しみ込みきらなかった 雨水') + ' は ' + N('高い 所から 低い 所へ') + ' 流れて 集まる。やがて 川へ 流れ込む' + SRRK + SRR4,
+        help: { re: '「しみ込む」と「流れて 集まる」の 2つを まとめた 話', qs: [
+          hq('しみ込みきらなかった 雨水は？', ['低い 所へ 流れて 集まる', 'その場で 消える'], 0, '低い 所へ 流れて 集まる')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['雨水は <b>高い場所 → 低い場所</b> へ流れて集まる（向きは地面の傾き）', '水のしみ込み方は <b>土の粒の大きさ</b> でちがう', '<b>粒が大きい</b>土の方がよくしみ込む（すき間が大きい）'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
