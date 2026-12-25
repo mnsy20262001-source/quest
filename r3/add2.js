@@ -151,6 +151,11 @@
     ['<span class="en">Do you like ( ) ?</span>（料理をするのは好き？）', 'cooking', ['cooks', 'cooked', 'cookking'], '<span class="en">cook</span> ＋ ing ＝ <span class="en">cooking</span>。'],
     ['<span class="en">I enjoyed ( ) the game.</span>（試合を見るのを楽しんだ）', 'watching', ['watchs', 'watched', 'watchhing'], '<span class="en">watch</span> ＋ ing ＝ <span class="en">watching</span>。'],
     ['<span class="en">I like ( ) .</span>（スケートをするのが好き）', 'skating', ['skateing', 'skates', 'skated'], '<span class="en">skate</span> は e をとって <span class="en">skating</span>。'],
+    ['<span class="en">I like ( ) songs.</span>（歌を歌うのが好き）', 'singing', ['singging', 'sings', 'sang'], '<span class="en">sing</span> ＋ ing ＝ <span class="en">singing</span>。'],
+    ['<span class="en">I like ( ) letters.</span>（手紙を書くのが好き）', 'writing', ['writeing', 'writes', 'wrote'], '<span class="en">write</span> は e をとって <span class="en">writing</span>。'],
+    ['<span class="en">I like ( ) English.</span>（英語を勉強するのが好き）', 'studying', ['studing', 'studies', 'studied'], '<span class="en">study</span> ＋ ing ＝ <span class="en">studying</span>（y はそのまま）。'],
+    ['<span class="en">make</span> に ing をつけると？', 'making', ['makeing', 'makking', 'makes'], '<span class="en">make</span> は e をとって ing ＝ <span class="en">making</span>。'],
+    ['<span class="en">run</span> に ing をつけると？', 'running', ['runing', 'runs', 'ran'], '<span class="en">run</span> は n を重ねて ing ＝ <span class="en">running</span>。'],
     ['「〜することが好き」と言うときの形は？', '<span class="en">like ＋ 〜ing</span>', ['<span class="en">like ＋ 〜ed</span>', '<span class="en">like ＋ 〜s</span>', '<span class="en">like</span> を2回言う'], '<span class="en">I like playing soccer.</span> のように <b>like ＋ 〜ing</b>。']
   ], false);
   if (g0) ['en_ing', 'en_abc'].forEach(function (id) { if (g0.ids.indexOf(id) < 0) g0.ids.splice(0, 0, id); });

@@ -1643,5 +1643,41 @@
     { t: 'sum', h: 'まとめ', items: ['<b>比喩</b>：あるものを 別のものに たとえる', '<b>直喩</b>＝「まるで〜のようだ」などの しるしが ある／<b>隠喩</b>＝しるしが ない', '<b>反復</b>：同じ（にた）言葉を くり返す。間を 置いても よい'] },
     { t: 'ok' }
   ] };
+  // v97：〜すること（動名詞 -ing）。もんだい＝「サッカーをするのが好き」を英語で。練習の11→16問の形（そのまま＋ing／e をとる／重ねる）を3つのもんだいで見せる
+  var EIQ = '「' + N('サッカーを するのが 好き') + '」を 英語で 言いたい。' + N('I like ( ) soccer.') + ' の ' + N('( ) に 入るのは？');
+  var EIQ2 = '「' + N('海で 泳ぐのが 好き') + '」。' + N('I like ( ) in the sea.') + ' の ' + N('( ) は？') + ' ' + N('（泳ぐ＝swim）');
+  var EIQ3 = '「' + N('おにぎりを 作るのが 好き') + '」。' + N('I like ( ) rice balls.') + ' の ' + N('( ) は？') + ' ' + N('（作る＝make）');
+  L.en_ing = { goal: '〜すること（動名詞）', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(EIQ) + box(sent([['I', 's', 'わたしは'], ['like', 'v', '好き'], ['( ? )', 'x', '〜すること'], ['soccer.', 'x', 'サッカー']])), say: 'like（好き）の あとに、' + N('「サッカーを する こと」') + ' を 入れたい。「する」は ' + N('play'),
+        help: { re: '「好き」の あとに「〜すること」を 入れる 話', qs: [
+          hq('「サッカーを する」の「する」は 英語で？', ['play', 'like', 'soccer'], 0, 'play')] } },
+      { fig: qban(EIQ) + box(chg([['play', 'playing', 'ing', '〜すること']])), say: N('play に ing') + ' を つけると ' + N('playing＝「すること」') + '。英語では 動きの 言葉に ing を つけて「〜すること」に する',
+        help: { re: 'play を「すること」の 形に かえる 話', qs: [
+          hq('「すること」の 形は？', ['playing', 'plays', 'played'], 0, 'playing（play ＋ ing）')] } },
+      { fig: qban(EIQ) + box(sent([['I', 's'], ['like', 'v'], ['playing', 'x', 'すること'], ['soccer.']])), say: '答え：' + N('I like playing soccer.') + '（サッカーを するのが 好き）',
+        help: { re: 'できた 文を たしかめる 話', qs: [
+          hq('I like playing soccer. の 意味は？', ['サッカーを するのが 好き', 'サッカーを した', 'サッカーが 好きではない'], 0, 'サッカーを するのが 好き')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2　重ねる 言葉', steps: [
+      { fig: qban(EIQ2, 2) + box(chg([['swim', 'swimming', 'ming', 'm を 重ねる']])), say: 'swim は ' + N('さいごの m を 重ねて') + ' ing → ' + N('swimming') + '。I like swimming in the sea.',
+        help: { re: 'swim に ing を つける とき、m が 2つに なる 話', qs: [
+          hq('swim ＋ ing の 正しい つづりは？', ['swimming', 'swiming', 'swimeing'], 0, 'swimming（m が 2つ）')] } },
+      { fig: qban(EIQ2, 2) + box(chg([['run', 'running', 'ning', 'n を 重ねる'], ['sit', 'sitting', 'ting', 't を 重ねる']])), say: '同じ 仲間：' + N('run → running') + '、' + N('sit → sitting') + '。さいごの 文字を 重ねる',
+        help: { re: 'swim と 同じように 重ねる 言葉の 話', qs: [
+          hq('run ＋ ing の 正しい つづりは？', ['running', 'runing', 'runeing'], 0, 'running（n が 2つ）')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3　e を とる 言葉', steps: [
+      { fig: qban(EIQ3, 3) + box(chg([['make', 'making', 'ing', 'e を とる']])), say: 'make は ' + N('さいごの e を とって') + ' ing → ' + N('making') + '。I like making rice balls.',
+        help: { re: 'make に ing を つける とき、e が 消える 話', qs: [
+          hq('make ＋ ing の 正しい つづりは？', ['making', 'makeing', 'makking'], 0, 'making（e を とる）')] } },
+      { fig: qban(EIQ3, 3) + box(chg([['dance', 'dancing', 'ing', 'e を とる'], ['write', 'writing', 'ing', 'e を とる']])), say: '同じ 仲間：' + N('dance → dancing') + '、' + N('write → writing') + '。さいごの e を とる',
+        help: { re: 'make と 同じように e を とる 言葉の 話', qs: [
+          hq('write ＋ ing の 正しい つづりは？', ['writing', 'writeing', 'writting'], 0, 'writing（e を とる）')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['「〜するのが 好き」＝ <span class="en">like ＋ 〜ing</span>', 'ふつうは そのまま ing：<span class="en">play → playing、read → reading</span>', '重ねる：<span class="en">swim → swimming、run → running</span>／e を とる：<span class="en">make → making</span>'] },
+    { t: 'guess', h: '自分でやってみよう', q: '<span class="en">I like ( ) books.</span>（本を 読むのが 好き。読む＝read）', o: ['reading', 'readding', 'reads'], a: 0, why: '<span class="en">read</span> は そのまま ing ＝ <b class="en">reading</b>' },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
