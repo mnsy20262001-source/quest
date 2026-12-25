@@ -1466,5 +1466,60 @@
   // v74：初めての子が見て混乱する授業は、直すまで出さない（練習はそのまま始められる）。
   // 理由：練習の問題が、授業の図で見せていない考え方（まとめの1行だけ）を使う／1画面に考えが2つ以上ある など。
   // 直したら、1画面ずつスマホの大きさで通して読み、わかると判断してから、ここから外す。
+  // v90：振り子の運動（小5）。もんだい1つ「1往復する時間は、何で変わる？」。結果は解説 理科編の本文（重さでは変わらない・長さで変わる）だけ。変わる向きは書かない
+  function pend(o) { var H = o.h || 150; return '<svg viewBox="0 0 300 ' + H + '" class="lv-bar">' + pendG(o) + '</svg>'; }
+  function pend2(A, B) { A.x = 85; B.x = 225; var H = Math.max(A.h || 150, B.h || 150); A.h = B.h = H; return box('<svg viewBox="0 0 300 ' + H + '" class="lv-bar">' + pendG(A) + pendG(B) + '</svg>'); }
+  function pendG(o) { // o: {len, r, amp, x, lab, stack, bracket}
+    var H = o.h || 150, h = '', cx = o.x || 150, py = 12, L2 = o.len || 100, r = o.r || 12, a = (o.amp || 30) * Math.PI / 180;
+    h += '<line x1="' + (cx - 34) + '" y1="' + py + '" x2="' + (cx + 34) + '" y2="' + py + '" stroke="' + LINE + '" stroke-width="4"/>';
+    var bx = cx + L2 * Math.sin(a), by = py + L2 * Math.cos(a), ax = cx - L2 * Math.sin(a);
+    if (o.amp) { h += '<line x1="' + cx + '" y1="' + py + '" x2="' + cx + '" y2="' + (py + L2) + '" stroke="#bbb" stroke-width="2" stroke-dasharray="4 4"/>';
+      h += '<line x1="' + cx + '" y1="' + py + '" x2="' + ax.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="#bbb" stroke-width="2"/><circle cx="' + ax.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + r + '" fill="#cfe0fb" stroke="#bbb" stroke-width="2"/>'; }
+    var ex = o.amp ? bx : cx, ey = o.amp ? by : py + L2;
+    h += '<line x1="' + cx + '" y1="' + py + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" stroke="' + LINE + '" stroke-width="2.5"/>';
+    h += '<circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="' + r + '" fill="' + BLUE + '" stroke="' + LINE + '" stroke-width="2"/>';
+    if (o.stack) h += '<line x1="' + ex.toFixed(1) + '" y1="' + (ey + r) + '" x2="' + ex.toFixed(1) + '" y2="' + (ey + r + 8) + '" stroke="' + LINE + '" stroke-width="2.5"/><circle cx="' + ex.toFixed(1) + '" cy="' + (ey + 2 * r + 8) + '" r="' + r + '" fill="' + BLUE + '" stroke="' + LINE + '" stroke-width="2"/>';
+    if (o.arc && o.amp) h += '<path d="M' + ax.toFixed(1) + ',' + (by + r + 8).toFixed(1) + ' Q' + cx + ',' + (py + L2 + r + 26) + ' ' + bx.toFixed(1) + ',' + (by + r + 8).toFixed(1) + '" fill="none" stroke="' + RED + '" stroke-width="3" marker-end="url(#pa)" marker-start="url(#pb)"/><defs><marker id="pa" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="' + RED + '"/></marker><marker id="pb" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 Z" fill="' + RED + '"/></marker></defs>';
+    if (o.bracket) { var gy = o.stack ? ey + r + 4 : ey; h += '<line x1="' + (cx - 30) + '" y1="' + py + '" x2="' + (cx - 30) + '" y2="' + gy + '" stroke="' + RED + '" stroke-width="3"/><line x1="' + (cx - 36) + '" y1="' + py + '" x2="' + (cx - 24) + '" y2="' + py + '" stroke="' + RED + '" stroke-width="3"/><line x1="' + (cx - 36) + '" y1="' + gy + '" x2="' + (cx + 14) + '" y2="' + gy + '" stroke="' + RED + '" stroke-width="2" stroke-dasharray="3 3"/><text x="' + (cx - 38) + '" y="' + ((py + gy) / 2) + '" text-anchor="end" font-size="13" font-weight="700" fill="' + RED + '">' + (o.blab || '長さ') + '</text>'; }
+    if (o.lab) h += '<text x="' + cx + '" y="' + (H - 4) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">' + o.lab + '</text>';
+    return h;
+  }
+  var PFQ = N('振り子が 1往復する 時間') + 'は、' + N('何によって 変わる？');
+  var SRC5 = '<span class="lf-src">出典：学習指導要領解説 理科編・小5</span>';
+  L.sci_furiko = { goal: '振り子の運動', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(PFQ) + box(pend({ len: 90, amp: 28, arc: true, h: 140 }), '行って もどるまでが 1往復'), say: '糸の先に おもりを つるして ゆらすのが ' + N('振り子') + '。はしから はしへ行って、' + N('もとの はしに もどるまでが 1往復'),
+        help: { re: '振り子が 1回 行って もどってくる 時間が、何で 変わるかを 調べる話', qs: [
+          hq('1往復って、どこまで？', ['はしから行って、もとの はしに もどるまで', 'はしから はんたいの はしまで', '1回 止まるまで'], 0, '行って もどるまで。行くだけでは 半分', hq('「往復」の意味は？', ['行って もどること', '行くだけ', '止まること'], 0, '行って もどること'))] } },
+      { fig: qban(PFQ) + box(C('① おもりの 重さ') + C('② 振り子の 長さ') + C('③ 振れ幅（ゆれる はば）')), say: '変えられそうな ' + N('条件は 3つ') + '。どれで 時間が 変わるか、' + N('1つずつ 調べる'),
+        help: { re: '時間を 変えるかもしれない 3つの 条件を ならべた話', qs: [
+          hq('ここで 出てきた 条件は いくつ？', ['3つ', '1つ', '2つ'], 0, '3つ。重さ・長さ・振れ幅')] } },
+      { fig: qban(PFQ) + pend2({ len: 80, r: 10, amp: 25, lab: '軽い', h: 130 }, { len: 80, r: 16, amp: 25, lab: '重い', h: 130 }), say: '重さを 調べるときは、' + N('重さだけ ちがう') + '2つを くらべる。' + N('長さと 振れ幅は 同じ') + 'にする。2つ いっしょに 変えると、' + N('どちらのせいか わからない'),
+        help: { re: '重さで 変わるかを 調べるために、重さ以外を 同じにした 話', qs: [
+          hq('左と右で、ちがうのは どれ？', ['おもりの重さ（大きさ）', '糸の長さ', '振れ幅'], 0, 'おもりだけ。長さと 振れ幅は 同じ'),
+          hq('重さと 長さを いっしょに 変えて 時間が 変わったら、どちらのせい？', ['わからない', '重さ', '長さ'], 0, 'わからない。だから 変えるのは 1つだけ')] } },
+      { fig: qban(PFQ) + pend2({ len: 80, r: 10, amp: 25, lab: '軽い', h: 130 }, { len: 80, r: 16, amp: 25, lab: '重い', h: 130 }) + box(C('時間は 変わらない')), say: '結果：' + N('おもりの重さを 変えても') + '、1往復の 時間は ' + N('変わらない') + SRC5,
+        help: { re: '重さだけ 変えた 実験の 結果を 見る話', qs: [
+          hq('重さを 変えたら、1往復の 時間は？', ['変わらない', '変わる'], 0, '変わらない。だから 重さは 答えではない')] } },
+      { fig: qban(PFQ) + pend2({ len: 60, r: 12, amp: 25, lab: '短い', h: 130 }, { len: 105, r: 12, amp: 25, lab: '長い', h: 130 }) + box(C('時間は 変わる')), say: 'こんどは ' + N('長さだけ') + ' 変える（重さと 振れ幅は 同じ）。結果：1往復の 時間は ' + N('変わる') + SRC5,
+        help: { re: '長さだけ 変えた 実験の 結果を 見る話', qs: [
+          hq('左と右で ちがうのは？', ['糸の長さ', 'おもりの重さ', '振れ幅'], 0, '長さだけ。そして 時間は 変わった'),
+          hq('長さを 変えたら、1往復の 時間は？', ['変わる', '変わらない'], 0, '変わる。だから 長さが 答え')] } },
+      { fig: qban(PFQ) + box(C('答え：振り子の 長さ')), say: N('もんだいの答え') + '：1往復する 時間は、' + N('おもりの重さなどでは 変わらない') + 'が、' + N('振り子の長さで 変わる') + SRC5 }
+    ] },
+    { t: 'scene', h: '正しく 調べるための 注意', steps: [
+      { fig: qban(PFQ) + box(pend({ len: 95, r: 14, bracket: true, h: 130 }), '長さ ＝ つるした所から、おもりの 重心まで'), say: N('振り子の長さ') + 'は、糸を ' + N('つるした所') + 'から ' + N('おもりの 重心') + '（重さの 真ん中）まで' + SRC5,
+        help: { re: '「振り子の長さ」を どこから どこまで はかるか の話', qs: [
+          hq('長さの 下の はしは、おもりの どこ？', ['重心（重さの 真ん中）', 'おもりの 下の はし', 'おもりの 上の はし'], 0, '重心。図の 赤い 点線の 所')] } },
+      { fig: qban(PFQ) + pend2({ len: 70, r: 11, bracket: true, h: 150, lab: '1こ' }, { len: 70, r: 11, bracket: true, stack: true, h: 150, lab: '下に つなげた' }), say: 'おもりを ' + N('下に つなげて') + ' ふやすと、重心が 下がって ' + N('長さも 変わってしまう') + '。それでは ' + N('重さだけを 変えたことに ならない') + SRC5,
+        help: { re: 'おもりを ふやす やり方で、長さまで 変わってしまう 話', qs: [
+          hq('下に つなげると、赤い 長さは？', ['長くなる', '同じ', '短くなる'], 0, '長くなる。重さと 長さの 2つが 変わってしまう', hq('右の図の 赤い線は、左より 長い？', ['長い', '同じ'], 0, '長い'))] } },
+      { fig: qban(PFQ) + box(C('振れ幅は 極端に 大きくしない') + C('糸は 伸びの 少ないもの')), say: '振れ幅は ' + N('極端に 大きくしない') + '。糸は ' + N('伸びの少ないもの') + '（伸びると 長さが 変わる）' + SRC5,
+        help: { re: '実験の 条件が くずれないための 注意の話', qs: [
+          hq('糸が 伸びると、何が 変わってしまう？', ['振り子の長さ', 'おもりの重さ', 'おもりの色'], 0, '長さ。長さが 変わると 時間も 変わるので、正しく くらべられない')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['1往復の時間は <b>おもりの重さ</b>などでは 変わらない', '<b>振り子の長さ</b>で 変わる', '調べるときは <b>変える条件を1つ</b>、ほかは 同じに'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
