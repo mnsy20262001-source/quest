@@ -930,3 +930,6 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lv-q b { display: inline-block; margin-right: 6px; padding: 0 6px; background: #A50044; color: #fff; font-size: 12px; border-radius: 3px; vertical-align: 2px; }
 .st-probe-top { font-size: 17px; padding: 14px 10px; border-width: 3px; }
 .st-probe-top span { display: block; margin-top: 4px; font-size: 12px; font-weight: normal; }
+/* v94 ことばの図（社会など）：大きすぎない太字の箱 */
+.lv-tb { margin: 6px 0; padding: 10px 12px; background: #fff; border: 2px solid #1b2a4a; border-radius: 8px; }
+.lv-tb p { margin: 4px 0; font-size: 18px; font-weight: 800; line-height: 1.5; color: #1b1f2a; text-align: center; }
