@@ -2508,7 +2508,7 @@
   function plainT(x) { return String(x == null ? '' : x).replace(/<[^>]+>/g, ''); }
   function helpWords(text, opts) { // 画面の文の中にある、ことばじてんの言葉（答える前の選択肢が意味に出る言葉はのぞく）
     if (!window.Glossary) return []; var t = plainT(text), o = (opts || []).map(plainT).filter(function (x) { return x.length >= 1; });
-    return Glossary.T.map(function (g) { return g[0]; }).filter(function (w) { if (w.length < 2 || t.indexOf(w) < 0) return false; var g = Glossary.get(w), m = plainT(g.m + ' ' + (g.ex || '')); return !o.some(function (x) { return x === w || m.indexOf(x) >= 0; }); }).slice(0, 6);
+    return Glossary.T.map(function (g) { return g[0]; }).filter(function (w) { if (w.length < 2 || t.indexOf(w) < 0 || (Glossary.NOLINK || []).indexOf(w) >= 0) return false; var g = Glossary.get(w), m = plainT(g.m + ' ' + (g.ex || '')); return !o.some(function (x) { return x === w || m.indexOf(x) >= 0; }); }).slice(0, 6);
   }
   function helpWordBtns(ws) { return ws.map(function (w) { return '<button class="st-opt" data-act="gl" data-v="' + esc(w) + '">「' + esc(w) + '」の意味</button>'; }).join(''); }
   function helpPre(id) { return window.Brain ? (Brain.PRE[id] || []).filter(function (u) { return Drill.G[u] && gradeOk(u); }).slice(0, 2) : []; }
@@ -2539,7 +2539,14 @@
     var ch = lsCurHelp(ls); if (ch) { ls.help = { v: 'guide', g: ch.h, fig: ch.fig, ph: 're', qi: 0, stack: [], pick: null }; S.lsHelp = S.lsHelp || []; S.lsHelp.push({ d: todayStr(), u: ls.id, k: 'g' + ls.i + ':' + (ls.rev || 1) }); if (S.lsHelp.length > 200) S.lsHelp = S.lsHelp.slice(-200); save(); return; }
     var SL = lsSlides(ls), sl = SL[ls.i], opts = (sl.t === 'guess' && ls.gp == null) || (sl.t === 'q' && !ls.ok) ? sl.o : null, txt = JSON.stringify(sl);
     var hp = { v: 'menu', rep: /^(scene|chat|ex|learn)$/.test(sl.t), words: helpWords(txt, opts), pts: [], p: null };
-    try { for (var k = 0; k < 10 && !hp.p; k++) { var p = Drill.make(ls.id); if (stOk(p)) hp.p = p; } } catch (e) { hp.p = null; }
+    // v92：4択の単元は「今の画面のカード・問題」を例にする（前は同じ単元のべつの問題をランダムに出していて、振り子のカードで電磁石の問題が出た）。合う問題がなければ、例の問題を使う項目は出さない
+    var isCh = Drill.G[ls.id] && Drill.G[ls.id].type === 'choice', want = null;
+    if (isCh) {
+      if (sl.t === 'cards' && ls.cards) hp.p = ls.cards[ls.card || 0] || null;
+      else if (sl.t === 'learn') { var its0 = Drill.G[ls.id].items, ix = []; for (var q0 = sl.from; q0 < sl.to; q0++) ix.push(q0 % its0.length); var it0 = its0[ix[Math.max(1, ls.rev || 1) - 1]]; if (it0) want = String(it0[0]); }
+      if (want) { var pl = function (x) { return String(x).replace(/<[^>]+>/g, '').replace(/\s+/g, ''); }; try { for (var k1 = 0; k1 < 300 && !hp.p; k1++) { var p1 = Drill.make(ls.id); if (p1 && pl(p1.q) === pl(want)) hp.p = p1; } } catch (e) { hp.p = null; } }
+      if (hp.p && !stOk(hp.p)) hp.p = null;
+    } else try { for (var k = 0; k < 10 && !hp.p; k++) { var p = Drill.make(ls.id); if (stOk(p)) hp.p = p; } } catch (e) { hp.p = null; }
     if (hp.p) hp.pts = stPts(hp.p).filter(function (x) { return /^(mean|first|mid)$/.test(x.cat) && !/^(now|how|know)$/.test(x.k); }).slice(0, 5).map(function (x) { return x.k; });
     ls.help = hp;
   }

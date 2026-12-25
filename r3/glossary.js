@@ -224,5 +224,5 @@
       return part.replace(RE, function (w) { if (seen[w] || (ok && !ok(w))) return w; seen[w] = 1; return '<button class="gl" data-act="gl" data-v="' + w + '">' + w + '</button>'; });
     }).join('');
   }
-  window.Glossary = { T: T, BY: BY, link: link, get: function (w) { return BY[w]; } };
+  window.Glossary = { T: T, BY: BY, link: link, NOLINK: NOLINK, get: function (w) { return BY[w]; } };
 })();

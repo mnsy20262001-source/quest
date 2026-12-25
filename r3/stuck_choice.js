@@ -11,7 +11,7 @@
     var GL = window.Glossary; if (!GL) return [];
     var qt = plain(v._q), cs = [v._a].concat(v._ch || []).map(plain).filter(function (x) { return x.length >= 1; }), out = [];
     GL.T.forEach(function (t) {
-      var w = t[0]; if (w.length < 2) return; var i = qt.indexOf(w); if (i < 0) return;
+      var w = t[0]; if (w.length < 2 || (GL.NOLINK || []).indexOf(w) >= 0) return; var i = qt.indexOf(w); if (i < 0) return;
       var after = qt.slice(i + w.length, i + w.length + 8); if (/^[」）]?(の意味|とは|って|はどういう|はどんな|は何)/.test(after)) return;
       var g = GL.get(w), txt = plain(g.m) + '|' + plain(g.ex) + '|' + plain(g.y);
       if (cs.some(function (c) { return txt.indexOf(c) >= 0 || (c.length >= 2 && c.indexOf(w) >= 0); })) return;
@@ -24,7 +24,12 @@
   var EXTRA = {};
   S.addChoice = function (id, fn) { EXTRA[id] = fn; };
   // 同じ単元の、ほかの問題（出典を確かめずみの問題そのもの）
-  function other(v) { var D = window.Drill, p = null, i = 0; if (!D || !v._id) return null; do { try { p = D.make(v._id); } catch (e) { p = null; } } while (p && plain(p.q) === plain(v._q) && ++i < 30); if (!p || p.type !== 'choice' || String(p.q).indexOf('class="passage"') >= 0) return null; return { q: p.q, o: p.choices.slice(), a: p.choices.map(plain).indexOf(plain(p.a)), why: (p.steps || []).join('<br>'), chk: [] }; }
+  // v92：理科・社会は1つの単元にいろいろな話（振り子と電磁石など）が入っているので、同じ話の問題（問題文の2字の言葉が2つ以上同じ）だけを使う。なければ null（→ 同じ問題でたしかめる）
+  function bi(t) { t = plain(t).replace(/[、。？！「」（）・\s0-9０-９]/g, ''); var o = {}; for (var i = 0; i + 1 < t.length; i++) { var w = t.substr(i, 2); if (!/^[ぁ-ん]+$/.test(w)) o[w] = 1; } return o; }
+  function near(v, p) { var a = bi(v._q), b = bi(p.q), n = 0; for (var w in a) if (b[w]) n++; return n; }
+  function other(v) { var D = window.Drill, p = null, i = 0; if (!D || !v._id) return null;
+    var G = D.G[v._id] || {}; if (/^(sci|soc)$/.test(G.subj || '')) { var best = null, bs = 1, seen = {}; for (var k = 0; k < 60; k++) { var c; try { c = D.make(v._id); } catch (e) { c = null; } if (!c || c.type !== 'choice' || plain(c.q) === plain(v._q) || seen[c.q]) continue; seen[c.q] = 1; var sc = near(v, c); if (sc > bs) { bs = sc; best = c; } } p = best; if (!p) return null; }
+    else do { try { p = D.make(v._id); } catch (e) { p = null; } } while (p && plain(p.q) === plain(v._q) && ++i < 30); if (!p || p.type !== 'choice' || String(p.q).indexOf('class="passage"') >= 0) return null; return { q: p.q, o: p.choices.slice(), a: p.choices.map(plain).indexOf(plain(p.a)), why: (p.steps || []).join('<br>'), chk: [] }; }
   function same(v) { return { q: v._qs || v._q, o: v._ch.slice(), a: Math.max(0, idx(v)), why: (v._st || []).join('<br>'), chk: [] }; }
   // 決まった4択（ことばじてんなどの確かめずみの文から作る）
   function quiz(q, right, wrongs, why) { return { q: q, o: [right].concat(wrongs), a: 0, why: why, chk: [] }; }
