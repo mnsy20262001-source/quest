@@ -2207,13 +2207,13 @@
   ] };
   // v113：風とゴムの力の働き（小3）。もんだい1＝風を 強くすると 車の 動く きょりは？ もんだい2＝ゴムを 長く 伸ばすと？ きょりの数は宮城県の授業資料の結果の例
   var SRC3k = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第3学年 6 風やゴムで動かそう」</span>';
-  function hdist(rows, hi) { // 横の 棒：動いた きょり（cm）
-    var mx = 0; rows.forEach(function (r) { if (r[1] > mx) mx = r[1]; });
+  function hdist(rows, hi, lw) { // 横の 棒：動いた きょり（cm）。lw＝ラベルの はば
+    lw = lw || 44; var mx = 0; rows.forEach(function (r) { if (r[1] > mx) mx = r[1]; });
     var h = '<svg viewBox="0 0 300 ' + (rows.length * 38 + 10) + '" class="lv-bar">';
     rows.forEach(function (r, i) { var y = 8 + i * 38, w = Math.round(r[1] / mx * 150);
-      h += '<text x="44" y="' + (y + 21) + '" text-anchor="end" font-size="14" font-weight="700" fill="' + LINE + '">' + r[0] + '</text>' +
-        '<rect x="50" y="' + (y + 4) + '" width="' + w + '" height="24" rx="4" fill="' + (i === hi ? RED : '#cfe0fb') + '" stroke="' + LINE + '" stroke-width="2"/>' +
-        '<text x="' + (56 + w) + '" y="' + (y + 21) + '" font-size="13" font-weight="700" fill="' + LINE + '">' + r[2] + '</text>'; });
+      h += '<text x="' + lw + '" y="' + (y + 21) + '" text-anchor="end" font-size="14" font-weight="700" fill="' + LINE + '">' + r[0] + '</text>' +
+        '<rect x="' + (lw + 6) + '" y="' + (y + 4) + '" width="' + w + '" height="24" rx="4" fill="' + (i === hi ? RED : '#cfe0fb') + '" stroke="' + LINE + '" stroke-width="2"/>' +
+        '<text x="' + (lw + 12 + w) + '" y="' + (y + 21) + '" font-size="13" font-weight="700" fill="' + LINE + '">' + r[2] + '</text>'; });
     return h + '</svg>'; }
   function car(k) { // 帆の 車＋送風機 / ゴムの 発射台
     var h = '<svg viewBox="0 0 300 90" class="lv-bar"><path d="M10,80 L290,80" stroke="' + LINE + '" stroke-width="2"/>';
@@ -2310,6 +2310,55 @@
           hq('はね返した 日光を 友だちの 顔に 当ててよい？', ['当てない', '当ててよい'], 0, '当てない。目を いためる')] } }
     ] },
     { t: 'sum', h: 'まとめ', items: ['日光は<b>直進</b>し、鏡で<b>反射</b>させたり、虫眼鏡で<b>集めたり</b>できる', 'はね返した日光を<b>重ねるほど</b>、明るく温かくなる', '音が出るとき物は<b>震えている</b>（大きな音ほど大きく震える）'] },
+    { t: 'ok' }
+  ] };
+  // v115：太陽と地面の様子（小3）。もんだい1＝かげの 向きは 時間が たつと どう 変わる？ もんだい2＝日なたと 日かげの 地面は 何が ちがう？（温度は宮城県の資料の結果の例）
+  var SRC3t = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第3学年 4 太陽とかげの動きを調べよう」</span>', SRC3t5 = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第3学年 5 太陽の光を調べよう」</span>';
+  function sunMap(at, trail) { // 上から見た図：まん中に ぼう。at＝太陽の 方位（E/S/W）。かげは 反対側
+    var P = { E: [262, 75], S: [150, 146], W: [38, 75] }, D = { E: [-1, 0], S: [0, -1], W: [1, 0] };
+    var h = '<svg viewBox="0 0 300 180" class="lv-bar"><rect x="60" y="22" width="180" height="106" rx="8" fill="#e8f3e2" stroke="' + LINE + '" stroke-width="1.5"/>' +
+      '<text x="150" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">北</text><text x="150" y="176" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">南</text><text x="288" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">東</text><text x="12" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">西</text>';
+    (trail || []).forEach(function (k) { var d = D[k]; h += '<path d="M150,75 L' + (150 + d[0] * 70) + ',' + (75 + d[1] * 46) + '" stroke="#9aa0ab" stroke-width="6" stroke-linecap="round"/>'; });
+    if (at) { var p = P[at], d = D[at]; h += '<path d="M150,75 L' + (150 + d[0] * 70) + ',' + (75 + d[1] * 46) + '" stroke="' + LINE + '" stroke-width="7" stroke-linecap="round"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="#ffd84d" stroke="' + LINE + '" stroke-width="2"/><text x="' + p[0] + '" y="' + (p[1] + 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + LINE + '">太陽</text>'; }
+    return h + '<circle cx="150" cy="75" r="5" fill="' + RED + '"/></svg>'; }
+  var TYQ = N('かげの 向きは、') + N('時間が たつと どう 変わる？');
+  var TYQ2 = N('日なたと 日かげの 地面は、') + N('何が ちがう？');
+  var GT = [['10時 日なた', 19, '19℃'], ['10時 日かげ', 14, '14℃'], ['正午 日なた', 26, '26℃'], ['正午 日かげ', 16, '16℃']];
+  L.sci_taiyo3 = { goal: '太陽と地面の様子', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(TYQ) + box(sunMap('E'), '上から 見た 図：赤い 点が ぼう、黒い 線が かげ'), say: 'かげは、物が ' + N('太陽の 光を さえぎると') + ' できる。かげは ' + N('太陽の 反対側') + 'に できる。朝、太陽は ' + N('東') + '。かげは ' + N('西') + 'に のびる' + SRC3 + SRC3t,
+        help: { re: 'かげが どちら側に できるかの 話', qs: [
+          hq('図で 太陽は どの 方位？', ['東', '西', '南'], 0, '東。右の 黄色い 丸'),
+          hq('かげは 太陽の どちら側？', ['反対側', '同じ側'], 0, '反対側。だから 東の 反対の 西')] } },
+      { fig: qban(TYQ) + box(sunMap('S', ['E']), '昼ごろ：太陽は 南（灰色は 朝の かげ）'), say: '昼ごろ、太陽は ' + N('南の 高い 所') + '。かげは 反対の ' + N('北') + 'に できる。' + N('かげの 向きが 変わった') + SRC3t,
+        help: { re: '時間が たって 太陽が 動いた 話', qs: [
+          hq('昼ごろの かげは、どの 方位に のびている？', ['北', '南', '西'], 0, '北。太陽（南）の 反対側'),
+          hq('灰色の 線は 何？', ['朝の かげ', '昼の かげ'], 0, '朝の かげ。くらべると 向きが 変わった')] } },
+      { fig: qban(TYQ) + box(sunMap('W', ['E', 'S']), '夕方：太陽は 西'), say: '夕方、太陽は ' + N('西') + 'に しずむ。かげは ' + N('東') + 'に のびる' + SRC3t,
+        help: { re: '夕方の 太陽と かげの 話', qs: [
+          hq('夕方の かげは、どの 方位？', ['東', '西', '北'], 0, '東。太陽（西）の 反対側')] } },
+      { fig: qban(TYQ) + TB('答え：太陽は', '東 → 南 → 西 と 動く', 'かげは いつも 太陽の 反対側', 'だから かげの 向きも 変わる'), say: N('もんだいの答え') + '：' + N('太陽が 動くので') + '、' + N('かげの 向きも 変わる') + '。太陽は ' + N('東から 南、西へ') + SRC3 + SRC3t,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('かげの 向きが 変わるのは なぜ？', ['太陽が 動くから', 'かげが 自分で 動くから'], 0, '太陽が 動くから')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(TYQ2, 2) + TB('日なた：温かい', '日かげ：冷たくて、湿った 感じ'), say: '地面を ' + N('さわって くらべる') + '。日なたは ' + N('温かい') + '。日かげは ' + N('冷たくて 湿った 感じ') + SRC3t,
+        help: { re: '地面を さわった 感じを くらべる 話', qs: [
+          hq('日かげの 地面は？', ['冷たくて 湿った 感じ', '温かくて かわいた 感じ'], 0, '冷たくて 湿った 感じ')] } },
+      { fig: qban(TYQ2, 2) + box(hdist(GT, 2, 92), '地面の 温度（資料の 例）'), say: '温度を 測ると、' + N('日なたの 方が 高い') + '。日なたは ' + N('10時 19℃ → 正午 26℃') + 'と 上がった' + SRC3t5,
+        help: { re: '温度の 数字を くらべる 話', qs: [
+          hq('正午、日なたと 日かげで 高いのは？', ['日なた（26℃）', '日かげ（16℃）'], 0, '日なた'),
+          hq('日なたの 地面は、10時と 正午で どちらが 高い？', ['正午（26℃）', '10時（19℃）'], 0, '正午。太陽の 光が 地面を 暖めた')] } },
+      { fig: qban(TYQ2, 2) + TB('答え：地面は 太陽で 暖められる', '日なたと 日かげでは、', '暖かさや 湿り気が ちがう'), say: N('もんだい 2の答え') + '：' + N('地面は 太陽によって 暖められ') + '、日なたと 日かげでは ' + N('暖かさや 湿り気に 違いが ある') + SRC3,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('地面を 暖めて いるのは？', ['太陽', '風'], 0, '太陽')] } }
+    ] },
+    { t: 'scene', h: '注意', steps: [
+      { fig: TB('太陽を 直接 見つめない', '観察には JIS規格の', '遮光板を 必ず 使う'), say: N('太陽を 直接 見つめては いけない') + '（大変 危険）。観察には ' + N('JIS規格の 遮光板') + SRC3 + SRC3t,
+        help: { re: '太陽を 観察する ときの 注意の 話', qs: [
+          hq('太陽を 観察する とき、必ず 使うのは？', ['JIS規格の 遮光板', '虫眼鏡'], 0, '遮光板')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['影は<b>太陽の反対側</b>にできる', '太陽は<b>東から南、西へ</b>動くので、影の向きも変わる', '地面は太陽で暖められる。<b>日なたは温かく</b>、日陰は冷たく湿っている'] },
     { t: 'ok' }
   ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
