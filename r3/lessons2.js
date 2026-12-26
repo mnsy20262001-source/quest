@@ -3981,5 +3981,40 @@
     { t: 'sum', h: 'まとめ', items: ['はじめて会ったら <b>Hello, my name is 〜. Nice to meet you.</b>／返事は <b>Nice to meet you, too.</b>', '<b>How are you?</b> に <b>I\'m fine, thank you.</b>　相づちは <b>Oh, I see.</b>、聞き直すときは <b>Sorry?</b>', 'お礼 <b>Thank you very much.</b>、ほめる <b>Good job.</b>、あやまる <b>I\'m sorry.</b>'] },
     { t: 'ok' }
   ] };
+  // v149：買物・食事（英語の場面）。もんだい1＝お店で値段をどうたずねる？ もんだい2＝ほしい物はどう伝える？ もんだい3＝食事でどう注文する？
+  var E2Q = N('お店で、値段を') + N('英語で どう たずねる？');
+  var E2Q2 = N('ほしい 物、いらない 物は') + N('どう 伝える？');
+  var E2Q3 = N('食事の 場面で、') + N('どう 注文する？');
+  L.en_kaimono = { goal: '買物・食事', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(E2Q) + box(duo([['A', 'How much is the bag?'], ['B', "It's nine hundred yen."]]), 'A＝お客さん　B＝店員'), say: N('How much is the bag?') + '＝その かばんは いくらですか？　店員は ' + N("It's nine hundred yen.") + '＝900円です' + SRCGE,
+        help: { re: '値段を たずねる 話', qs: [
+          hq('値段を たずねる ときに 使うのは？', ['How much', 'Where'], 0, 'How much')] } },
+      { fig: qban(E2Q) + box(elist([['nine hundred', '900'], ['two hundred', '200']]), '数の 言い方（解説の 例の 数）'), say: N('hundred') + 'は「百」。' + N('nine hundred') + '＝900、' + N('two hundred') + '＝200' + SRCGE,
+        help: { re: '数の 言い方の 話', qs: [
+          hq('「200円です」は？', ["It's two hundred yen.", "It's nine hundred yen."], 0, "It's two hundred yen.")] } },
+      { fig: qban(E2Q) + box(elist([['How much is 〜?', 'いくらですか？'], ["It's 〜 yen.", '〜円です']]), '答え'), say: N('もんだいの答え') + '：値段は ' + N('How much is 〜?') + 'で たずねる。答えは ' + N("It's 〜 yen.") + SRCGE,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('「それは いくらですか？」は？', ['How much is it?', 'What would you like?'], 0, 'How much is it?')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(E2Q2, 2) + box(duo([['B', 'What fruits do you want?'], ['A', 'I want apples', 'and bananas.']]), 'A＝お客さん　B＝店員'), say: '店員：' + N('What fruits do you want?') + '＝何の くだものが ほしいですか？　お客さん：' + N('I want apples and bananas.') + '＝りんごと バナナが ほしいです' + SRCGE,
+        help: { re: 'ほしい 物の 話', qs: [
+          hq('「〜が ほしい」は？', ['I want 〜.', 'I like 〜.'], 0, 'I want 〜.')] } },
+      { fig: qban(E2Q2, 2) + box(duo([['B', 'May I help you?'], ['A', 'No, thank you.']]), '申し出る・断る'), say: '店員の ' + N('May I help you?') + '＝お手伝いしましょうか？　いらない ときは ' + N('No, thank you.') + '＝いいえ、けっこうです' + SRCGE,
+        help: { re: '申し出と 断りの 話', qs: [
+          hq('ていねいに 断る ときは？', ['No, thank you.', 'Me, too.'], 0, 'No, thank you.')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(E2Q3, 3) + box(duo([['B', 'What would you like?'], ['A', "I'd like pizza."]]), 'A＝お客さん　B＝店の 人'), say: N('What would you like?') + '＝何に しますか？　答えは ' + N("I'd like pizza.") + '＝ピザを お願いします。' + N("I'd like spaghetti.") + 'も 同じ 形' + SRCGE,
+        help: { re: '注文の 話', qs: [
+          hq('「ピザを お願いします」は？', ["I'd like pizza.", 'I like pizza.'], 0, "I'd like pizza.")] } },
+      { fig: qban(E2Q3, 3) + box(elist([["I'd like 〜.", '〜を お願いします'], ['I like 〜.', '〜が 好き（ちがう 意味）']]), '答え'), say: N('もんだい 3の答え') + '：' + N("I'd like 〜.") + 'で 注文する。' + N('I like 〜.') + '（〜が 好き）とは ちがう ことに 注意' + SRCGE,
+        help: { re: 'もんだい3の 答えの 話', qs: [
+          hq('注文する ときの 形は？', ["I'd like 〜.", 'I like 〜.'], 0, "I'd like 〜.")] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['値段は <b>How much is 〜?</b>　答えは <b>It\'s 〜 yen.</b>', 'ほしい物は <b>I want 〜.</b>　断るときは <b>No, thank you.</b>', '注文は <b>What would you like?</b> に <b>I\'d like 〜.</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();

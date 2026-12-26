@@ -1088,6 +1088,23 @@
   ]);
   var gse1 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse1 && gse1.ids.indexOf('en_aisatsu') < 0) { var ate1 = gse1.ids.indexOf('en_phrase'); gse1.ids.splice(ate1 < 0 ? gse1.ids.length : ate1, 0, 'en_aisatsu'); }
+  // v149：英語の場面「買物・食事」を1つの単元に。英語の表現は学習指導要領解説 外国語編（外国語科）の表現例だけ。日本語はアプリの訳
+  listU('en_kaimono', '買物・食事（英語の場面）', '小5〜小6', 'en', 'お店の人とお客さん、どちらの言葉？ 何をたずねている？', [
+    ['お店で「そのかばんはいくらですか？」', 'How much is the bag?', ['Where is the bag?', 'What fruits do you want?', 'What would you like?'], EN('How much is the bag?') + '（そのかばんはいくらですか？）' + GE],
+    ['「How much is the bag?」に店員が「900円です」', "It's nine hundred yen.", ["It's two hundred yen.", "I'd like pizza.", 'I want apples and bananas.'], EN("It's nine hundred yen.") + '（900円です）。' + EN('nine hundred') + '＝900' + GE],
+    ['店員がお客さんに「何のくだものがほしいですか？」', 'What fruits do you want?', ['How much is the bag?', 'Where is the park?', 'Where do you want to go?'], EN('What fruits do you want?') + '（何のくだものがほしいですか？）' + GE],
+    ['「What fruits do you want?」に「りんごとバナナがほしいです」', 'I want apples and bananas.', ["I'd like pizza.", "It's nine hundred yen.", 'I want to go to Australia.'], EN('I want apples and bananas.') + '（りんごとバナナがほしいです）' + GE],
+    ['食事の場面で「何にしますか？」（ていねいに注文をたずねる）', 'What would you like?', ['How much is it?', 'What fruits do you want?', 'Where is the park?'], EN('What would you like?') + '（何にしますか？）' + GE],
+    ['「What would you like?」に「ピザをお願いします」', "I'd like pizza.", ['I like soccer.', "It's two hundred yen.", 'Me, too.'], EN("I'd like pizza.") + '（ピザをお願いします）。' + EN("I'd like 〜.") + 'で注文できる' + GE],
+    ['食事の場面で「それはいくらですか？」', 'How much is it?', ['What would you like?', 'Where is it?', 'How are you?'], EN('How much is it?') + '（それはいくらですか？）' + GE],
+    ['「How much is it?」に「200円です」', "It's two hundred yen.", ["It's nine hundred yen.", "I'd like pizza.", "I'm fine, thank you."], EN("It's two hundred yen.") + '（200円です）。' + EN('two hundred') + '＝200' + GE],
+    ['お店の人が「お手伝いしましょうか？」と申し出る', 'May I help you?', ['How much is it?', 'Excuse me.', 'Come here, please.'], EN('May I help you?') + '（お手伝いしましょうか？）は「申し出る」表現の例' + GE],
+    ['「May I help you?」に「いいえ、けっこうです」とていねいに断る', 'No, thank you.', ['Yes, let\'s.', 'Me, too.', 'Good job.'], EN('No, thank you.') + '（いいえ、けっこうです）は「断る」表現の例' + GE],
+    ['「スパゲッティをお願いします」と注文を頼む', "I'd like spaghetti.", ['I like spaghetti.', 'How much is spaghetti?', 'What would you like?'], EN("I'd like spaghetti.") + '（スパゲッティをお願いします）は「依頼する」表現の例' + GE],
+    ['値段をたずねるときの言い方は？', 'How much 〜?', ['How many 〜?', 'What time 〜?', 'Where 〜?'], EN('How much is the bag?') + '・' + EN('How much is it?') + 'のように、値段は ' + EN('How much') + 'でたずねる' + GE]
+  ]);
+  var gse2 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  if (gse2 && gse2.ids.indexOf('en_kaimono') < 0) { var ate2 = gse2.ids.indexOf('en_aisatsu'); gse2.ids.splice(ate2 < 0 ? gse2.ids.length : ate2 + 1, 0, 'en_kaimono'); }
   // v94：食料生産（小5）を1つの単元に。答えは学習指導要領解説 社会編 第5学年 内容(2) の本文だけ
   var K5 = '（指導要領解説 社会編・小5）';
   listU('soc_food', '日本の食料生産（農業・水産業）（小5）', '小5', 'soc', '食べ物が「つくられて → 運ばれて → 売られる」までを思いうかべよう。', [
