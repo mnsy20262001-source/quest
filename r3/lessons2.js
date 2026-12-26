@@ -2790,5 +2790,58 @@
     { t: 'sum', h: 'まとめ', items: ['溶けても<b>水と物を合わせた重さは変わらない</b>（物は水の中にある）', '溶ける量には<b>限度</b>がある。水の量・温度・溶かす物で変わる（食塩は温度でほとんど変わらない）', '溶けた物は<b>冷やす</b>か<b>水を蒸発させる</b>と取り出せる'] },
     { t: 'ok' }
   ] };
+  // v124：電流がつくる磁力（小5）。もんだい1＝電磁石は どんな 性質？ もんだい2＝電磁石を 強く するには？ 中身は解説 理科編 小5 A(3) と宮城県の授業資料「電流がうみ出す力」の結論
+  var SRC5d = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「10 電流がうみ出す力」</span>';
+  function emag(o) { o = o || {}; // on＝電流 あり、rev＝極が 反対、clips＝クリップの 数、turns＝巻きの 数、pole＝極を 出す
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">', on = o.on, n = o.turns || 8;
+    h += '<rect x="60" y="40" width="150" height="20" rx="3" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/><text x="135" y="34" text-anchor="middle" font-size="11" fill="#7a7f8c">鉄心</text>';
+    for (var i = 0; i < n; i++) { var x = 72 + i * (126 / (n - 1)); h += '<path d="M' + x + ',36 Q' + (x + 6) + ',50 ' + x + ',64" stroke="#c77a2a" stroke-width="3" fill="none"/>'; }
+    var bx = o.b2 ? [94, 148] : [118], bw = o.b2 ? 52 : 56, bl = bx[0], br = bx[bx.length - 1] + bw;
+    h += '<path d="M72,64 L72,118 L' + bl + ',118 M' + br + ',118 L198,118 L198,64" stroke="' + LINE + '" stroke-width="2.5" fill="none"/>';
+    bx.forEach(function (x) { h += '<rect x="' + x + '" y="106" width="' + bw + '" height="24" rx="4" fill="#cfe0fb" stroke="' + LINE + '" stroke-width="2"/><text x="' + (o.rev ? x + bw - 10 : x + 10) + '" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="' + RED + '">＋</text><text x="' + (o.rev ? x + 10 : x + bw - 10) + '" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="' + BLUE + '">－</text>'; });
+    if (o.pole) h += '<text x="44" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="' + (o.rev ? BLUE : RED) + '">' + (o.rev ? 'S' : 'N') + '</text><text x="226" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="' + (o.rev ? RED : BLUE) + '">' + (o.rev ? 'N' : 'S') + '</text>';
+    var c = on ? (o.clips || 3) : 0;
+    for (var j = 0; j < c; j++) h += '<rect x="' + (246 + (j % 2) * 12) + '" y="' + (40 + Math.floor(j / 2) * 18) + '" width="8" height="16" rx="3" fill="none" stroke="' + LINE + '" stroke-width="2"/>';
+    if (!o.pole) h += '<path d="M212,50 L240,50" stroke="' + (on ? RED : '#c0c4cc') + '" stroke-width="2" stroke-dasharray="3 3"/>';
+    if (!on) h += '<rect x="244" y="112" width="8" height="16" rx="3" fill="none" stroke="' + LINE + '" stroke-width="2"/><rect x="258" y="114" width="8" height="16" rx="3" fill="none" stroke="' + LINE + '" stroke-width="2"/>';
+    return h + '<text x="150" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="' + (on ? RED : '#7a7f8c') + '">' + (o.lab || (on ? '電流を 流している' : '電流を 止めた')) + '</text></svg>'; }
+  var DJQ = N('電磁石は、') + N('どんな 性質？');
+  var DJQ2 = N('電磁石を') + ' ' + N('強く するには？');
+  L.sci_denji5 = { goal: '電流がつくる磁力', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(DJQ) + box(emag({ on: 1 })), say: '導線を 巻いた ' + N('コイル') + 'に ' + N('鉄心') + 'を 入れ、' + N('電流を 流す') + 'と、クリップを 引き付ける。これが ' + N('電磁石') + SRC5d,
+        help: { re: '電磁石の しくみの 話', qs: [
+          hq('右の クリップは、どう なっている？', ['鉄心に 引き付けられている', '下に 落ちている'], 0, '引き付けられている（電流を 流している）')] } },
+      { fig: qban(DJQ) + box(emag({ on: 0 })), say: N('電流を 止める') + 'と、クリップは 落ちる。' + N('電流を 流している ときだけ、') + N('磁石と 同じ 働き') + 'を もつ' + SRC5d,
+        help: { re: '電流を 止めた ときの 話', qs: [
+          hq('電流を 止めると、クリップは？', ['落ちる', '引き付けられた まま'], 0, '落ちる', hq('図の 下の 字は？', ['電流を 止めた', '電流を 流している'], 0, '電流を 止めた'))] } },
+      { fig: qban(DJQ) + box(emag({ on: 1, pole: 1, lab: '電磁石にも N極と S極' }), 'N・S の 左右は 例'), say: N('電磁石にも') + ' ' + N('N極と S極が ある') + '。電流を 流した コイルに ' + N('方位磁針を 近付ける') + 'と 確かめられる' + SRC5 + SRC5d,
+        help: { re: '電磁石の 極の 話', qs: [
+          hq('電磁石の 両はしには？', ['N極と S極', '極は ない'], 0, 'N極と S極')] } },
+      { fig: qban(DJQ) + box(emag({ on: 1, pole: 1, rev: 1, lab: '乾電池の 向きを 反対に した' }), '前の 図と 左右が 入れかわった'), say: N('電流の 向きを') + ' ' + N('反対に すると、') + N('極が 反対に なる') + SRC5d,
+        help: { re: '電流の 向きを 変えた ときの 話', qs: [
+          hq('前の 図と くらべて、左の はしは？', ['N極 → S極に 変わった', '同じ N極'], 0, 'S極に 変わった。電流の 向きを 反対に したから')] } },
+      { fig: qban(DJQ) + TB('答え：電流を 流している ときだけ', '磁石と 同じ 働き（N極・S極）', '電流の 向きを 反対 → 極も 反対'), say: N('もんだいの答え') + '：' + N('電流が 流れている ときだけ') + ' 磁石に なる。' + N('電流の 向きで 極が 変わる') + SRC5 + SRC5d,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('電磁石が 磁石と 同じ 働きを もつのは？', ['電流を 流している ときだけ', 'いつでも'], 0, '電流を 流している ときだけ')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(DJQ2, 2) + TB('電磁石の 強さを 変えるもの', '① 電流の 大きさ', '② 導線の 巻数'), say: N('電磁石の 強さは、') + N('電流の 大きさや') + ' ' + N('導線の 巻数で 変わる') + SRC5,
+        help: { re: '電磁石の 強さを 変える 2つの 条件の 話', qs: [
+          hq('電磁石の 強さを 変えるのは？', ['電流の 大きさと 巻数', '導線の 色'], 0, '電流の 大きさと 巻数')] } },
+      { fig: qban(DJQ2, 2) + box(emag({ on: 1, clips: 6, b2: 1, lab: '乾電池 2こを 直列に して 電流を 強く した' })), say: N('電流を 強く する') + 'と、' + N('電磁石の 働きは 大きく なる') + '。このとき ' + N('巻数は 同じに') + 'して くらべる' + SRC5d + SRC5,
+        help: { re: '電流を 強く した ときの 話', qs: [
+          hq('電流を 強く すると、クリップは？', ['たくさん つく', '少なく なる'], 0, 'たくさん つく。働きが 大きく なった'),
+          hq('電流の 大きさを 変えて くらべる とき、巻数は？', ['同じに する', '一緒に 変える'], 0, '同じに する。変える 条件は 1つ')] } },
+      { fig: qban(DJQ2, 2) + box(emag({ on: 1, clips: 6, turns: 16, lab: '導線の 巻数を ふやした' })), say: N('導線の 巻き数を 増やす') + 'と、' + N('電磁石の 働きは 大きく なる') + SRC5d,
+        help: { re: '巻数を ふやした ときの 話', qs: [
+          hq('前の 図より、導線の 巻きは？', ['多い', '少ない'], 0, '多い。茶色の 線の 数を 見よう')] } },
+      { fig: qban(DJQ2, 2) + TB('答え：電流を 強く する', 'または 導線の 巻数を ふやす'), say: N('もんだい 2の答え') + '：' + N('電流を 強く する') + 'か、' + N('巻数を ふやす') + SRC5d,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('電磁石を 強く する 方法は？', ['巻数を ふやす', '巻数を へらす'], 0, '巻数を ふやす')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['電磁石は<b>電流を流しているときだけ</b>磁石と同じ働き。N極とS極がある', '<b>電流の向きを反対</b>にすると、<b>極も反対</b>になる', '<b>電流を強く</b>する・<b>導線の巻数を増やす</b>と、電磁石の働きは大きくなる'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
