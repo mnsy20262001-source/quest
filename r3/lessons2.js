@@ -2606,5 +2606,57 @@
     { t: 'sum', h: 'まとめ', items: ['体の<b>かたい所が骨</b>、<b>やわらかい所が筋肉</b>。曲がる所を<b>関節</b>という', '筋肉が<b>縮んだりゆるんだり</b>して体が動く（縮むとかたく、ゆるむとやわらかく）', '骨は<b>体を支え</b>、<b>内臓を守る</b>'] },
     { t: 'ok' }
   ] };
+  // v121：天気の様子（小4）。もんだい1＝天気で 1日の 気温の 変わり方は ちがう？ もんだい2＝水は どこへ 行く？ 中身は解説 理科編 小4 B(4)
+  function tgraph(k) { // sun（晴れ）/ both（晴れ＋曇り・雨）。形だけ（数は 出さない）
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar"><path d="M40,14 L40,120 L284,120" stroke="' + LINE + '" stroke-width="2" fill="none"/>';
+    h += '<text x="34" y="22" text-anchor="end" font-size="11" fill="' + LINE + '">高い</text><text x="34" y="118" text-anchor="end" font-size="11" fill="' + LINE + '">低い</text><text x="18" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">気温</text>';
+    h += '<text x="60" y="138" text-anchor="middle" font-size="12" fill="' + LINE + '">朝</text><text x="162" y="138" text-anchor="middle" font-size="12" fill="' + LINE + '">昼（日中）</text><text x="264" y="138" text-anchor="middle" font-size="12" fill="' + LINE + '">夕方</text>';
+    h += '<path d="M60,98 Q162,-10 264,82" stroke="' + RED + '" stroke-width="3.5" fill="none"/><text x="214" y="34" font-size="12" font-weight="700" fill="' + RED + '">晴れ</text>';
+    if (k === 'both') h += '<path d="M60,92 Q162,70 264,90" stroke="' + BLUE + '" stroke-width="3.5" fill="none"/><text x="162" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="' + BLUE + '">曇り・雨</text>';
+    return h + '</svg>'; }
+  function cover() { // 覆いを した 容器の 内側に 水滴
+    var h = '<svg viewBox="0 0 300 140" class="lv-bar"><path d="M100,30 L100,124 L200,124 L200,30" fill="none" stroke="' + LINE + '" stroke-width="2.5"/><rect x="92" y="22" width="116" height="8" fill="#9aa0ab" stroke="' + LINE + '" stroke-width="1.5"/>';
+    h += '<rect x="102" y="84" width="96" height="38" fill="#cfe0fb"/>';
+    [[112, 42], [130, 38], [152, 44], [174, 39], [190, 46], [108, 60], [192, 64]].forEach(function (d) { h += '<ellipse cx="' + d[0] + '" cy="' + d[1] + '" rx="3" ry="4" fill="' + BLUE + '"/>'; });
+    return h + '<text x="214" y="22" font-size="12" fill="' + LINE + '">覆い</text><text x="214" y="50" font-size="12" font-weight="700" fill="' + BLUE + '">内側に 水滴</text><text x="214" y="108" font-size="12" fill="' + LINE + '">水</text></svg>'; }
+  function cold() { // 冷えた 物の 表面に 水滴
+    var h = '<svg viewBox="0 0 300 140" class="lv-bar"><path d="M116,24 L124,124 L176,124 L184,24 Z" fill="#e8f1ff" stroke="' + LINE + '" stroke-width="2.5"/>';
+    h += '<text x="150" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">冷えた 物</text>';
+    [[110, 40], [112, 64], [116, 92], [190, 44], [188, 70], [184, 98]].forEach(function (d) { h += '<ellipse cx="' + d[0] + '" cy="' + d[1] + '" rx="3" ry="4" fill="' + BLUE + '"/>'; });
+    return h + '<text x="214" y="58" font-size="12" font-weight="700" fill="' + BLUE + '">表面に 水滴</text><text x="20" y="30" font-size="12" fill="' + LINE + '">まわりは</text><text x="20" y="46" font-size="12" fill="' + LINE + '">常温の 空気</text></svg>'; }
+  var TKQ = N('天気に よって、') + N('1日の 気温の 変わり方は') + ' ' + N('ちがう？');
+  var TKQ2 = N('地面や 水面の 水は、') + N('どこへ 行く？');
+  L.sci_tenki4 = { goal: '天気の様子', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(TKQ) + TB('気温は 場所を 決めて', '同じ 所で 測る（定点）', '例：百葉箱の 中の 温度計'), say: 'くらべる ために、' + N('場所を 決めて') + ' ' + N('同じ 所で 測る') + '。たとえば ' + N('百葉箱の 中の 温度計') + SRC4,
+        help: { re: '気温の 測り方の 話', qs: [
+          hq('気温を くらべる とき、測る 場所は？', ['いつも 同じ 所', '毎回 ちがう 所'], 0, 'いつも 同じ 所（定点）')] } },
+      { fig: qban(TKQ) + box(tgraph('sun'), '1日の 気温の 変わり方（形だけ）'), say: N('晴れた 穏やかな 日') + 'は、' + N('日中に 気温が 上がる') + ' ' + N('山型の グラフ') + 'に なる' + SRC4,
+        help: { re: '晴れの 日の グラフの 形の 話', qs: [
+          hq('赤い 線（晴れ）は、どこで いちばん 高い？', ['昼（日中）', '朝', '夕方'], 0, '昼（日中）。山の てっぺん', hq('赤い 線の 形は？', ['山の 形', 'まっすぐ'], 0, '山の 形'))] } },
+      { fig: qban(TKQ) + box(tgraph('both')), say: N('曇りや 雨の 日') + 'は、太陽が 雲などで さえぎられ、' + N('高低差の 小さい') + ' グラフに なる' + SRC4,
+        help: { re: '曇り・雨の 日の グラフの 形の 話', qs: [
+          hq('青い 線（曇り・雨）は、赤い 線と くらべて？', ['上がり下がりが 小さい', '上がり下がりが 大きい'], 0, '小さい。ほとんど 平ら')] } },
+      { fig: qban(TKQ) + TB('答え：ちがう', '晴れ → 山型（日中に 上がる）', '曇り・雨 → 高低差が 小さい'), say: N('もんだいの答え') + '：' + N('天気に よって') + ' ' + N('1日の 気温の 変わり方は') + ' ' + N('ちがう') + SRC4,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('山型の グラフに なるのは？', ['晴れた 日', '雨の 日'], 0, '晴れた 日')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(TKQ2, 2) + box(cover()), say: N('水を 入れた 容器に 覆い') + 'を しておくと、やがて ' + N('内側に 水滴が 付いて') + ' 曇る。水面から ' + N('水が 蒸発している') + SRC4,
+        help: { re: '覆いの 内側に 水滴が 付く 話', qs: [
+          hq('水滴が 付いたのは、覆いの どちら側？', ['内側', '外側'], 0, '内側。中の 水から 出たから')] } },
+      { fig: qban(TKQ2, 2) + TB('水面や 地面の 水', '→ 蒸発して 水蒸気に なる', '→ 空気中に 含まれていく'), say: '水は ' + N('水面や 地面などから') + ' ' + N('蒸発し、水蒸気に なって') + ' ' + N('空気中に 含まれていく') + SRC4,
+        help: { re: '水が 空気中へ 出ていく 話', qs: [
+          hq('水が 水蒸気に なる ことを 何という？', ['蒸発', '結露'], 0, '蒸発')] } },
+      { fig: qban(TKQ2, 2) + box(cold()), say: N('冷えた 物を') + ' ' + N('常温の 空気中に 置くと') + '、' + N('表面に 水滴が 付く') + '。' + N('空気中の 水蒸気') + 'が 冷やされて ' + N('水に もどった') + SRC4,
+        help: { re: '冷えた 物の 表面に 水滴が 付く 話', qs: [
+          hq('水滴の 水は、どこから 来た？', ['まわりの 空気中の 水蒸気', '冷えた 物の 中'], 0, '空気中の 水蒸気')] } },
+      { fig: qban(TKQ2, 2) + TB('答え：蒸発して 水蒸気に なり', '空気中に 含まれていく', '冷やされると 結露して 水に'), say: N('もんだい 2の答え') + '：' + N('蒸発して 空気中へ') + '。' + N('冷やされると 結露して') + ' ' + N('再び 水に なる') + '（窓ガラスの 内側の 曇りなど）' + SRC4,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('水蒸気が 冷やされて 水に なる ことを 何という？', ['結露', '蒸発'], 0, '結露')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['気温は<b>場所を決めて同じ所</b>で測る（百葉箱の中の温度計など）', '晴れた日は<b>山型</b>、曇りや雨の日は<b>高低差が小さい</b>グラフ＝天気で1日の気温の変わり方がちがう', '水は<b>蒸発</b>して水蒸気になり空気中へ。冷やされると<b>結露</b>して再び水に'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
