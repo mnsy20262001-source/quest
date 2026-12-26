@@ -3916,5 +3916,70 @@
     { t: 'sum', h: 'まとめ', items: ['我が国では様々な工業生産が行われ、工業の盛んな地域は<b>海岸沿い</b>や<b>全国各地</b>に広がっている', '工業生産に関わる人々は<b>消費者の需要や社会の変化</b>に対応し、優れた製品を生産する工夫や努力をしている', '<b>貿易や運輸</b>は、原材料の確保や製品の販売などで工業生産を支えている'] },
     { t: 'ok' }
   ] };
+  // v148：あいさつ・自己紹介・気持ち（英語の場面）。もんだい1＝初めて会った人にどう自己紹介する？ もんだい2＝毎日のあいさつは？ もんだい3＝話を続けることばは？ もんだい4＝気持ちを伝えることばは？
+  var SRCGE = '<span class="lf-src">出典：学習指導要領解説 外国語編の表現例（日本語はアプリの訳）</span>';
+  function duo(rows) { // 会話の ふきだし（A は左、B は右）。rows＝[[A か B, 英語の 行, …]]
+    var y = 8, h = '';
+    rows.forEach(function (r) { var right = r[0] === 'B', lines = r.slice(1), w = 0;
+      lines.forEach(function (l) { w = Math.max(w, l.length * 8.2 + 22); }); w = Math.min(w, 250);
+      var bh = lines.length * 21 + 12, x = right ? 284 - w : 32;
+      h += '<circle cx="' + (right ? 300 : 14) + '" cy="' + (y + 15) + '" r="12" fill="' + (right ? '#a50044' : '#004d98') + '"/><text x="' + (right ? 300 : 14) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">' + r[0] + '</text>';
+      h += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + bh + '" rx="10" fill="#fff" stroke="' + LINE + '" stroke-width="1.5"/>';
+      lines.forEach(function (l, i) { h += '<text x="' + (x + 11) + '" y="' + (y + 25 + i * 21) + '" font-size="15" font-weight="700" fill="' + INK + '" font-family="Helvetica, Arial, sans-serif">' + l + '</text>'; });
+      y += bh + 10; });
+    return '<svg viewBox="-4 0 320 ' + (y + 2) + '" class="lv-bar">' + h + '</svg>'; }
+  function elist(rows) { // 英語と 日本語の 表（左：英語、右：意味）
+    var h = '';
+    rows.forEach(function (r, i) { var y = 6 + i * 40;
+      h += '<rect x="2" y="' + y + '" width="312" height="34" rx="7" fill="#fff" stroke="' + LINE + '" stroke-width="1.3"/>';
+      h += '<text x="12" y="' + (y + 23) + '" font-size="15" font-weight="700" fill="' + INK + '" font-family="Helvetica, Arial, sans-serif">' + r[0] + '</text>';
+      h += '<text x="306" y="' + (y + 22) + '" text-anchor="end" font-size="12" fill="' + RED + '">' + r[1] + '</text>'; });
+    return '<svg viewBox="0 0 316 ' + (rows.length * 40 + 8) + '" class="lv-bar">' + h + '</svg>'; }
+  var E1Q = N('はじめて 会った 人に、') + N('どう 自己紹介する？');
+  var E1Q2 = N('毎日の あいさつは') + N('どう 言う？');
+  var E1Q3 = N('話を 続ける ときの') + N('ことばは？');
+  var E1Q4 = N('気持ちを 伝える') + N('ことばは？');
+  L.en_aisatsu = { goal: 'あいさつ・自己紹介・気持ち', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(E1Q) + box(duo([['A', 'Hello, my name is Ken.', 'Nice to meet you.']]), 'A の 自己紹介（名前は 例）'), say: N('my name is ケン') + '＝ぼくの 名前は ケンです。' + N('Nice to meet you.') + '＝はじめまして' + SRCGE,
+        help: { re: '名前を 言う 話', qs: [
+          hq('「はじめまして」は？', ['Nice to meet you.', 'Good night.'], 0, 'Nice to meet you.')] } },
+      { fig: qban(E1Q) + box(duo([['A', 'Hello, my name is Ken.', 'Nice to meet you.'], ['B', 'Hello, my name is Mia.', 'Nice to meet you, too.']]), 'B の 返事（名前は 例）'), say: '返事は ' + N('Nice to meet you, too.') + '＝こちらこそ、はじめまして。' + N('too') + 'は「〜も」' + SRCGE,
+        help: { re: '返事の 話', qs: [
+          hq('「こちらこそ、はじめまして」は？', ['Nice to meet you, too.', 'Good morning.'], 0, 'Nice to meet you, too.')] } },
+      { fig: qban(E1Q) + box(duo([['A', "Hi, I'm Ken.", "I'm from Brazil.", 'I like soccer.']]), 'つけ足す（名前は 例）'), say: N("I'm from Brazil.") + '＝ブラジル出身です。' + N('I like soccer.') + '＝サッカーが 好きです。こう つけ足すと、自分の ことが 伝わる' + SRCGE,
+        help: { re: 'つけ足す 話', qs: [
+          hq('「サッカーが好きです」は？', ['I like soccer.', "I'm from soccer."], 0, 'I like soccer.')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(E1Q2, 2) + box(elist([['Good morning.', '朝の あいさつ'], ['Good afternoon.', '午後の あいさつ']]), '時間で 変わる あいさつ'), say: '朝は ' + N('Good morning.') + '、午後は ' + N('Good afternoon.') + '。みんなに 言う ときは ' + N('Good morning, everyone.') + SRCGE,
+        help: { re: '時間の あいさつの 話', qs: [
+          hq('朝の あいさつは？', ['Good morning.', 'Good afternoon.'], 0, 'Good morning.')] } },
+      { fig: qban(E1Q2, 2) + box(duo([['A', 'Hello, Ken. How are you?'], ['B', "I'm fine, thank you.", 'How are you?']]), '元気？と 聞く（名前は 例）'), say: N('How are you?') + '＝元気？。答えは ' + N("I'm fine, thank you.") + '＝元気です、ありがとう。そして 相手にも How are you? と 聞き返す' + SRCGE,
+        help: { re: '元気？の 話', qs: [
+          hq('「元気です、ありがとう」は？', ["I'm fine, thank you.", "I'm from Brazil."], 0, "I'm fine, thank you.")] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(E1Q3, 3) + box(duo([['A', 'I want to be a vet.'], ['B', 'Oh, I see.']]), '相づちを 打つ'), say: N('Oh, I see.') + '＝ああ、なるほど。相手の 話を 聞いて いる ことが 伝わる' + SRCGE,
+        help: { re: '相づちの 話', qs: [
+          hq('「ああ、なるほど」は？', ['Oh, I see.', 'Good job.'], 0, 'Oh, I see.')] } },
+      { fig: qban(E1Q3, 3) + box(duo([['A', 'I have a dog.'], ['B', 'Oh, a dog.']]), '繰り返す'), say: '相手の 言葉を くり返す：' + N('Oh, a dog.') + '＝へえ、犬ね' + SRCGE,
+        help: { re: 'くり返す 話', qs: [
+          hq('「I have a dog.」を くり返すと？', ['Oh, a dog.', 'I have a cat.'], 0, 'Oh, a dog.')] } },
+      { fig: qban(E1Q3, 3) + box(elist([['Sorry?', '聞き直す（上げ調子）'], ['Excuse me.', '呼び掛ける']]), '聞き直す・呼び掛ける'), say: '聞き取れない ときは ' + N('Sorry?') + 'と 上げ調子で 聞き直す。人に 呼び掛ける ときは ' + N('Excuse me.') + '＝すみません' + SRCGE,
+        help: { re: '聞き直す 話', qs: [
+          hq('聞き直す ときは？', ['Sorry?', 'Great.'], 0, 'Sorry?')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 4', steps: [
+      { fig: qban(E1Q4, 4) + box(elist([['Thank you very much.', 'お礼'], ['Good job. / Great.', 'ほめる'], ["I'm sorry.", 'あやまる']]), '気持ちを 伝える'), say: 'お礼は ' + N('Thank you very much.') + '、ほめる ときは ' + N('Good job.') + 'や Great.、あやまる ときは ' + N("I'm sorry.") + SRCGE,
+        help: { re: '気持ちの 話', qs: [
+          hq('「ごめんなさい」は？', ["I'm sorry.", 'Good job.'], 0, "I'm sorry.")] } },
+      { fig: qban(E1Q4, 4) + box(duo([['A', 'I want to play basketball.'], ['B', 'Me, too.']]), '「ぼくも」と 答える'), say: '同じ 気持ちの ときは ' + N('Me, too.') + '＝ぼくも／わたしも' + SRCGE,
+        help: { re: '「ぼくも」の 話', qs: [
+          hq('「ぼくも」は？', ['Me, too.', 'No, thank you.'], 0, 'Me, too.')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['はじめて会ったら <b>Hello, my name is 〜. Nice to meet you.</b>／返事は <b>Nice to meet you, too.</b>', '<b>How are you?</b> に <b>I\'m fine, thank you.</b>　相づちは <b>Oh, I see.</b>、聞き直すときは <b>Sorry?</b>', 'お礼 <b>Thank you very much.</b>、ほめる <b>Good job.</b>、あやまる <b>I\'m sorry.</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();

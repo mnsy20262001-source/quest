@@ -1065,6 +1065,29 @@
   ]);
   var gsg5 = D.GROUPS.filter(function (x) { return x.subj === 'soc'; })[0];
   if (gsg5 && gsg5.ids.indexOf('soc_kogyo5') < 0) { var atg5 = gsg5.ids.indexOf('soc_ind'); gsg5.ids.splice(atg5 < 0 ? gsg5.ids.length : atg5 + 1, 0, 'soc_kogyo5'); }
+  // v148：英語の場面「あいさつ・自己紹介・気持ちを伝える」を1つの単元に。英語の表現は学習指導要領解説 外国語活動・外国語編（外国語科）の表現例だけ。日本語はアプリの訳
+  var GE = '（表現は指導要領解説 外国語編の例。日本語はアプリの訳）';
+  var EN = function (s) { return '<span class="en">' + s + '</span>'; };
+  listU('en_aisatsu', 'あいさつ・自己紹介・気持ち（英語の場面）', '小5〜小6', 'en', '場面を思いうかべよう。だれに、何を伝えたい？', [
+    ['朝、クラスのみんなに「おはようございます、みなさん」', 'Good morning, everyone.', ['Good night, everyone.', 'Goodbye, everyone.', 'Good afternoon, everyone.'], EN('Good morning, everyone.') + '（おはようございます、みなさん）' + GE],
+    ['「How are you?」と聞かれて「元気です、ありがとう。あなたは？」', "I'm fine, thank you. How are you?", ["I'm from Brazil.", 'Nice to meet you, too.', 'Go straight.'], EN("I'm fine, thank you. How are you?") + '（元気です、ありがとう。あなたは？）' + GE],
+    ['初めて会った人に「こんにちは、ぼくの名前は（ケン）です。はじめまして」', 'Hello, my name is Ken. Nice to meet you.', ['Hello, Ken. How are you?', 'Goodbye, Ken.', 'Good night, Ken.'], EN('Hello, my name is （　）. Nice to meet you.') + '（こんにちは、わたしの名前は（　）です。はじめまして）' + GE],
+    ['「Nice to meet you.」と言われたときの返事「こちらこそ、はじめまして」', 'Nice to meet you, too.', ['Good morning, everyone.', "I'm sorry.", 'Me, too.'], EN('Nice to meet you, too.') + '（こちらこそ、はじめまして）' + GE],
+    ['自己紹介で「ブラジル出身です」', "I'm from Brazil.", ['I want to go to Brazil.', 'Brazil is a nice country.', 'I like Brazil.'], EN("I'm from Brazil.") + '（ブラジル出身です）' + GE],
+    ['自己紹介で「サッカーが好きです」', 'I like soccer.', ['I play soccer very well.', 'Let\'s play soccer.', 'You can play soccer.'], EN('I like soccer.') + '（サッカーが好きです）' + GE],
+    ['相手に「サッカーがとても上手にできるんだね」', 'You can play soccer very well.', ['I like soccer.', 'Let\'s play soccer.', 'What sport do you like?'], EN('Oh, you can play soccer very well.') + '（わあ、サッカーがとても上手にできるんだね）' + GE],
+    ['午後に会ったときのあいさつ', 'Good afternoon.', ['Good morning.', 'Good night.', 'Goodbye.'], EN('Good afternoon.') + '（こんにちは。午後のあいさつ）' + GE],
+    ['人に呼び掛けるとき「すみません」', 'Excuse me.', ['Thank you very much.', 'Good job.', 'Me, too.'], EN('Excuse me.') + '（すみません）は「呼び掛ける」表現の例' + GE],
+    ['話を聞いて相づち「ああ、なるほど」', 'Oh, I see.', ['Sorry?', 'No, thank you.', "I'm sorry."], EN('Oh, I see.') + '（ああ、なるほど）は「相づちを打つ」表現の例' + GE],
+    ['相手の言ったことを聞き直すとき「え、何て？」', 'Sorry?', ['Oh, I see.', 'Right.', 'Great.'], EN('Sorry?') + '（え、何て言ったの？）は「聞き直す」表現の例。上げ調子で言う' + GE],
+    ['「I have a dog.」と言われて、くり返して「へえ、犬ね」', 'Oh, a dog.', ['I have a cat.', 'Good job.', 'Thank you very much.'], EN('Oh, a dog.') + '（へえ、犬ね）は「繰り返す」表現の例' + GE],
+    ['お礼を言う「どうもありがとうございます」', 'Thank you very much.', ['Excuse me.', "I'm sorry.", 'Good morning.'], EN('Thank you very much.') + '（どうもありがとうございます）は「礼を言う」表現の例' + GE],
+    ['ほめる「よくできたね」', 'Good job.', ['Sorry.', 'Excuse me.', 'No, thank you.'], EN('Good job.') + '（よくできたね）は「褒める」表現の例。' + EN('Great.') + 'も' + GE],
+    ['あやまる「ごめんなさい」', "I'm sorry.", ['Thank you.', 'Great.', 'Oh, I see.'], EN("I'm sorry.") + '（ごめんなさい）は「謝る」表現の例' + GE],
+    ['「I want to play basketball.」に「ぼくも」と答える', 'Me, too.', ['No, thank you.', 'Excuse me.', 'Sorry?'], EN('Me, too.') + '（ぼくも／わたしも）は「承諾する」表現の例' + GE]
+  ]);
+  var gse1 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  if (gse1 && gse1.ids.indexOf('en_aisatsu') < 0) { var ate1 = gse1.ids.indexOf('en_phrase'); gse1.ids.splice(ate1 < 0 ? gse1.ids.length : ate1, 0, 'en_aisatsu'); }
   // v94：食料生産（小5）を1つの単元に。答えは学習指導要領解説 社会編 第5学年 内容(2) の本文だけ
   var K5 = '（指導要領解説 社会編・小5）';
   listU('soc_food', '日本の食料生産（農業・水産業）（小5）', '小5', 'soc', '食べ物が「つくられて → 運ばれて → 売られる」までを思いうかべよう。', [
