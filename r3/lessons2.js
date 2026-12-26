@@ -2416,5 +2416,40 @@
     { t: 'sum', h: 'まとめ', items: ['こん虫：<b>卵→幼虫→蛹→成虫</b>（蛹にならないものもいる）', 'こん虫の体：<b>頭・胸・腹</b>、胸に<b>6本のあし</b>', '植物：<b>種子→発芽→葉→花→果実</b>、体は<b>根・茎・葉</b>'] },
     { t: 'ok' }
   ] };
+  // v117：空気と水の性質（小4）。もんだい＝とじこめた 空気と 水を 圧すと どう なる？ 中身は解説 理科編 小4 A(1) と宮城県の授業資料のまとめ
+  var SRC4k = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「空気と水の性質」</span>';
+  function syr(kind, pushed) { // 注射器：kind＝air / water、pushed＝圧した後
+    var top = pushed && kind === 'air' ? 70 : 30, h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    h += '<rect x="120" y="20" width="60" height="110" fill="#fff" stroke="' + LINE + '" stroke-width="2.5"/>';
+    h += '<rect x="122" y="' + (top + 8) + '" width="56" height="' + (128 - top - 8) + '" fill="' + (kind === 'air' ? '#eef4ff' : '#9cc4ff') + '"/>';
+    if (kind === 'air') for (var i = 0; i < 6; i++) h += '<circle cx="' + (134 + (i % 3) * 16) + '" cy="' + (top + 24 + Math.floor(i / 3) * (pushed ? 14 : 34)) + '" r="3" fill="' + BLUE + '"/>';
+    h += '<rect x="124" y="' + top + '" width="52" height="8" fill="' + LINE + '"/><rect x="146" y="' + (top - 26) + '" width="8" height="26" fill="' + LINE + '"/><rect x="132" y="' + (top - 32) + '" width="36" height="6" fill="' + LINE + '"/>';
+    h += '<rect x="110" y="130" width="80" height="8" fill="#9aa0ab"/>';
+    if (pushed) h += '<path d="M220,40 L220,80" stroke="' + RED + '" stroke-width="3"/><path d="M214,80 L220,90 L226,80 Z" fill="' + RED + '"/><text x="250" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">圧す</text>';
+    h += '<text x="60" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">' + (kind === 'air' ? '空気' : '水') + '</text>';
+    return h + '<text x="60" y="104" text-anchor="middle" font-size="12" fill="' + LINE + '">' + (pushed ? (kind === 'air' ? 'かさが へった' : 'かさは 同じ') : '圧す 前') + '</text></svg>'; }
+  var KUQ = N('とじこめた 空気と 水を') + ' ' + N('圧すと、かさ（体積）は') + ' ' + N('どう なる？');
+  L.sci_kuki4 = { goal: '空気と水の性質', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(KUQ) + box(syr('air', false), '注射器に 空気を とじこめる（先は ふさぐ）'), say: '注射器に ' + N('空気を とじこめて') + '、先を ふさぐ。ここから ' + N('おし棒を 圧す'),
+        help: { re: '空気を とじこめて 圧す 準備の 話', qs: [
+          hq('中に 入って いるのは？', ['空気', '水'], 0, '空気。青い 点が 空気の つもり')] } },
+      { fig: qban(KUQ) + box(syr('air', true), '空気を 圧した 後'), say: '圧すと、' + N('空気の かさは 小さく なる') + '。そして ' + N('圧し返す 力は 大きく なる') + '（手が おし返される）' + SRC4,
+        help: { re: '空気を 圧した ときの 変化の 話', qs: [
+          hq('圧した 後、空気の かさは？', ['小さく なった', '大きく なった', '同じ'], 0, '小さく なった。おし棒が 下がった'),
+          hq('手に かえってくる 力は？', ['大きく なる', '小さく なる'], 0, '大きく なる')] } },
+      { fig: qban(KUQ) + box(syr('water', true), '水を とじこめて 圧した'), say: 'こんどは ' + N('水を とじこめて') + ' 圧す。' + N('水の かさは 変わらない') + '。水は ' + N('圧し縮められない') + SRC4 + SRC4k,
+        help: { re: '水で 同じことを した 話', qs: [
+          hq('水を 圧したら、おし棒は 下がった？', ['下がらない', '下がった'], 0, '下がらない。かさは 同じ')] } },
+      { fig: qban(KUQ) + TB('答え', '空気：圧すと かさが 小さく なる', '（圧し返す 力は 大きく なる）', '水：圧しても かさは 同じ'), say: N('もんだいの答え') + '：' + N('空気は 圧し縮められる') + 'が、' + N('水は 圧し縮められない') + SRC4,
+        help: { re: 'もんだいの 答えの 話', qs: [
+          hq('圧し縮められるのは？', ['空気', '水'], 0, '空気')] } },
+      { fig: TB('空気の 性質を 使った 物', 'ボール・タイヤ'), say: N('ボールや タイヤ') + 'は、' + N('空気の 性質を 利用した 物') + SRC4,
+        help: { re: '生活の 中で 使われて いる 例の 話', qs: [
+          hq('空気の 性質を 使った 物は？', ['ボール', '鏡'], 0, 'ボール')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['とじこめた<b>空気</b>を圧すと、<b>体積は小さく</b>なり、<b>圧し返す力は大きく</b>なる', 'とじこめた<b>水</b>は、圧しても<b>体積は変わらない</b>（圧し縮められない）', 'ボールやタイヤは空気の性質を利用している'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
