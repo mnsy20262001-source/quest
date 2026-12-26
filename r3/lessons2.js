@@ -4056,5 +4056,40 @@
     { t: 'sum', h: 'まとめ', items: ['道を聞く <b>Where is 〜?</b>', '道を教える <b>Go straight.</b>／<b>Turn right.</b>／<b>Turn left.</b>／<b>You can see it on your right.</b>', '旅行 <b>Where do you want to go?</b> に <b>I want to go to 〜.</b>'] },
     { t: 'ok' }
   ] };
+  // v151：伝える・さそう・答える（英語の場面）。もんだい1＝したこと・人のことをどう伝える？ もんだい2＝さそわれたらどう答える？ もんだい3＝質問されたらどう答える？
+  var E4Q = N('したことや 人の ことを、') + N('英語で どう 伝える？');
+  var E4Q2 = N('さそわれたら、') + N('どう 答える？');
+  var E4Q3 = N('質問や お願いに、') + N('どう 答える？');
+  L.en_tsutaeru = { goal: '伝える・さそう・答える', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(E4Q) + box(elist([['This is my favorite place.', 'お気に入りの 場所'], ['She is a good tennis player.', '上手な 選手']]), '説明する'), say: N('This is 〜.') + '＝これは 〜です。' + N('She is a good tennis player.') + '＝彼女は テニスが 上手な 選手です' + SRCGE,
+        help: { re: '説明する 話', qs: [
+          hq('「ここは お気に入りの 場所です」は？', ['This is my favorite place.', 'This is my hero.'], 0, 'This is my favorite place.')] } },
+      { fig: qban(E4Q) + box(elist([['She can play volleyball well.', '上手に できる'], ['We went to Kyoto.', '京都に 行った']]), '報告する'), say: N('can 〜 well') + '＝上手に 〜できる。' + N('We went to Kyoto.') + '＝京都に 行きました。' + N('went') + 'は「行った」' + SRCGE,
+        help: { re: '報告する 話', qs: [
+          hq('「京都に 行きました」は？', ['We went to Kyoto.', 'We want to go to Kyoto.'], 0, 'We went to Kyoto.')] } },
+      { fig: qban(E4Q) + box(elist([['This is my hero.', 'ぼくの ヒーロー'], ['He is my brother.', '兄（弟）'], ['My best memory is', 'いちばんの 思い出は'], ['our school trip.', '修学旅行']]), '答え：発表する'), say: N('もんだいの答え') + '：' + N('This is my hero. He is my brother.') + '＝これは ぼくの ヒーローです。彼は ぼくの 兄です。' + N('My best memory is 〜.') + '＝いちばんの 思い出は 〜です' + SRCGE,
+        help: { re: '発表する 話', qs: [
+          hq('「いちばんの 思い出」は？', ['my best memory', 'my favorite place'], 0, 'my best memory')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(E4Q2, 2) + box(duo([['A', "Let's play baseball."], ['B', 'O.K.']]), 'いいよ（承諾する）'), say: N("Let's 〜.") + '＝〜しよう。いい ときは ' + N('O.K.') + '（いいよ）、' + N("Yes, let's.") + '（うん、そうしよう）、' + N("That's a good idea.") + '（いい 考えだね）' + SRCGE,
+        help: { re: 'いいよと 答える 話', qs: [
+          hq('「うん、そうしよう」は？', ["Yes, let's.", 'No, thank you.'], 0, "Yes, let's.")] } },
+      { fig: qban(E4Q2, 2) + box(duo([['A', "Let's play basketball."], ['B', 'Sorry.', "I can't play basketball."]]), '答え：断る ときも 理由を'), say: N('もんだい 2の答え') + '：いい ときは O.K. や Yes, let\'s.。断る ときは ' + N('Sorry.') + 'の あとに ' + N("I can't play basketball.") + '（できないんだ）と 理由を 言う' + SRCGE,
+        help: { re: '断る 話', qs: [
+          hq('「できない」は？', ["can't", 'can'], 0, "can't")] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(E4Q3, 3) + box(duo([['A', 'What sport do you like?'], ['B', 'I like soccer.'], ['A', 'Can you sing well?'], ['B', 'Yes, I can.']]), '質問に 答える'), say: N('What sport do you like?') + '＝何の スポーツが 好き？→ ' + N('I like soccer.') + '。' + N('Can you 〜?') + 'には ' + N('Yes, I can.') + 'で 答える' + SRCGE,
+        help: { re: '質問の 話', qs: [
+          hq('「Can you sing well?」に「うん、できるよ」は？', ['Yes, I can.', "Yes, let's."], 0, 'Yes, I can.')] } },
+      { fig: qban(E4Q3, 3) + box(elist([['Come here, please.', 'こっちに 来て ください'], ["It's my turn.", 'ぼくの 番です']]), '答え：お願い・申し出'), say: N('もんだい 3の答え') + '：質問には 同じ 形で 答える（like→I like、can→I can）。お願いは ' + N('Come here, please.') + '、自分の 番は ' + N("It's my turn.") + SRCGE,
+        help: { re: 'もんだい3の 答えの 話', qs: [
+          hq('「こっちに 来て ください」は？', ['Come here, please.', 'Go straight.'], 0, 'Come here, please.')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['説明・発表は <b>This is 〜.</b>／<b>She is a good 〜 player.</b>　したことは <b>We went to 〜.</b>', 'さそい <b>Let\'s 〜.</b> に <b>O.K.</b>／<b>Yes, let\'s.</b>　断るときは <b>Sorry. I can\'t 〜.</b>', '<b>Can you 〜?</b> に <b>Yes, I can.</b>　お願いは <b>Come here, please.</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();

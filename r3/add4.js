@@ -1123,6 +1123,27 @@
   ]);
   var gse3 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse3 && gse3.ids.indexOf('en_michi') < 0) { var ate3 = gse3.ids.indexOf('en_kaimono'); gse3.ids.splice(ate3 < 0 ? gse3.ids.length : ate3 + 1, 0, 'en_michi'); }
+  // v151：英語の場面「伝える・さそう・答える」を1つの単元に。英語の表現は学習指導要領解説 外国語編（外国語科）の「言語の働きの例」の表現例だけ。日本語はアプリの訳
+  listU('en_tsutaeru', '伝える・さそう・答える（英語の場面）', '小5〜小6', 'en', '伝えたいのは事実？ 考え？ さそいへの返事？', [
+    ['好きな場所を説明する「ここはわたしのお気に入りの場所です」', 'This is my favorite place.', ['This is my hero.', 'Where is my favorite place?', 'I want to go to my favorite place.'], EN('This is my favorite place.') + '（ここはわたしのお気に入りの場所です）は「説明する」表現の例' + GE],
+    ['人を説明する「彼女はテニスが上手な選手です」', 'She is a good tennis player.', ['She likes tennis.', "Let's play tennis.", 'Can you play tennis?'], EN('She is a good tennis player.') + '（彼女はテニスが上手な選手です）は「説明する」表現の例' + GE],
+    ['報告する「彼女はバレーボールが上手にできます」', 'She can play volleyball well.', ['Can she play volleyball?', "Let's play volleyball.", 'She likes volleyball.'], EN('She can play volleyball well.') + '（彼女はバレーボールが上手にできます）は「報告する」表現の例' + GE],
+    ['報告する「わたしたちは京都に行きました」', 'We went to Kyoto.', ['We want to go to Kyoto.', 'We are from Kyoto.', 'Where is Kyoto?'], EN('We went to Kyoto.') + '（わたしたちは京都に行きました）。' + EN('went') + 'は「行った」' + GE],
+    ['発表する「これはぼくのヒーローです。彼はぼくの兄です」', 'This is my hero. He is my brother.', ['This is my favorite place.', 'He is a good tennis player.', 'Where is my hero?'], EN('This is my hero. He is my brother.') + '（これはぼくのヒーローです。彼はぼくの兄（弟）です）は「発表する」表現の例' + GE],
+    ['発表する「いちばんの思い出は修学旅行です」', 'My best memory is our school trip.', ['We went to Nara.', 'I want to go on a school trip.', 'This is my favorite place.'], EN('My best memory is our school trip. We went to Nara.') + '（いちばんの思い出は修学旅行です。奈良に行きました）は「発表する」表現の例' + GE],
+    ['申し出る「ぼくの番です」', "It's my turn.", ['May I help you?', 'Me, too.', 'Good job.'], EN("It's my turn.") + '（ぼくの番です）は「申し出る」表現の例' + GE],
+    ['意見を言う「それはわくわくします」', 'It is exciting.', ["That's a good idea.", 'Yes, let\'s.', 'O.K.'], EN('It is exciting.') + '（それはわくわくします）は「意見を言う」表現の例' + GE],
+    ['意見を言う「テレビで車いすバスケットボールを見たいです」', 'I want to watch wheelchair basketball on TV.', ['I want to play basketball.', "Let's play basketball.", 'I can play basketball.'], EN('I want to watch wheelchair basketball on TV.') + '（テレビで車いすバスケットボールを見たいです）は「意見を言う」表現の例' + GE],
+    ['さそいに賛成する「うん、そうしよう」', "Yes, let's.", ['No, thank you.', "Sorry. I can't play basketball.", 'Sorry?'], EN("Yes, let's.") + '（うん、そうしよう）は「賛成する」表現の例' + GE],
+    ['賛成する「それはいい考えだね」', "That's a good idea.", ['It is exciting.', "I'm sorry.", 'Oh, a dog.'], EN("That's a good idea.") + '（それはいい考えだね）は「賛成する」表現の例' + GE],
+    ['「Let\'s play baseball.」に「いいよ」と答える', 'O.K.', ['No, thank you.', 'Sorry?', 'Excuse me.'], EN("Let's play baseball.") + '（野球をしよう）に ' + EN('O.K.') + '（いいよ）は「承諾する」表現の例' + GE],
+    ['「Let\'s play basketball.」を断る「ごめん、ぼくはバスケットボールができないんだ」', "Sorry. I can't play basketball.", ["Yes, let's.", 'Me, too.', 'I want to play basketball.'], EN("Sorry. I can't play basketball.") + '（ごめん、バスケットボールができないんだ）は「断る」表現の例。' + EN("can't") + 'は「できない」' + GE],
+    ['質問する「何のスポーツが好きですか？」', 'What sport do you like?', ['Can you sing well?', 'Where do you want to go?', 'How much is it?'], EN('What sport do you like?') + '（何のスポーツが好きですか？）。答えは ' + EN('I like soccer.') + GE],
+    ['「Can you sing well?」に「うん、できるよ」と答える', 'Yes, I can.', ['Yes, let\'s.', 'O.K.', 'Me, too.'], EN('Can you sing well?') + '（上手に歌える？）に ' + EN('Yes, I can.') + '（うん、できるよ）' + GE],
+    ['依頼する「こっちに来てください」', 'Come here, please.', ['Go straight.', 'May I help you?', 'Turn right.'], EN('Come here, please.') + '（こっちに来てください）は「依頼する」表現の例' + GE]
+  ]);
+  var gse4 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  if (gse4 && gse4.ids.indexOf('en_tsutaeru') < 0) { var ate4 = gse4.ids.indexOf('en_michi'); gse4.ids.splice(ate4 < 0 ? gse4.ids.length : ate4 + 1, 0, 'en_tsutaeru'); }
   // v94：食料生産（小5）を1つの単元に。答えは学習指導要領解説 社会編 第5学年 内容(2) の本文だけ
   var K5 = '（指導要領解説 社会編・小5）';
   listU('soc_food', '日本の食料生産（農業・水産業）（小5）', '小5', 'soc', '食べ物が「つくられて → 運ばれて → 売られる」までを思いうかべよう。', [
