@@ -2020,5 +2020,74 @@
     { t: 'sum', h: 'まとめ', items: ['憲法の考え方：<b>国民主権・基本的人権の尊重・平和主義</b>', '<b>国会＝立法</b>（法律・予算）／<b>内閣＝行政</b>／<b>裁判所＝司法</b>', '国民は<b>選挙・裁判員制度・税金</b>で政治に関わる'] },
     { t: 'ok' }
   ] };
+  // v110：磁石の性質（小3）。もんだい1＝磁石に つく物と つかない物は、何が ちがう？ もんだい2＝磁石と 磁石を 近づけると？ 中身は解説 理科編 小3 A(4) と宮城県の授業資料
+  var SRC3 = '<span class="lf-src">出典：学習指導要領解説 理科編・小3</span>', SRC3m = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第3学年 8 じしゃくにつけよう」</span>';
+  function magR(x, y, w, h, l, r) { // 棒磁石（左 l・右 r の極）
+    var c = function (p) { return p === 'N' ? RED : BLUE; };
+    return '<rect x="' + x + '" y="' + y + '" width="' + (w / 2) + '" height="' + h + '" fill="' + c(l) + '" stroke="' + LINE + '" stroke-width="2"/><rect x="' + (x + w / 2) + '" y="' + y + '" width="' + (w / 2) + '" height="' + h + '" fill="' + c(r) + '" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<text x="' + (x + w / 4) + '" y="' + (y + h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">' + l + '</text><text x="' + (x + 3 * w / 4) + '" y="' + (y + h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">' + r + '</text>'; }
+  function magSort(done) { // 4つの物に 磁石を 近づける
+    var it = [['クリップ', '（鉄）', 1], ['スチール缶', '（鉄）', 1], ['アルミ缶', '（アルミニウム）', 0], ['紙', '', 0]];
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">' + magR(105, 6, 90, 26, 'N', 'S');
+    it.forEach(function (o, i) { var x = 6 + i * 73, on = done && o[2];
+      h += '<rect x="' + x + '" y="' + (on ? 50 : 62) + '" width="66" height="40" rx="6" fill="' + (on ? '#cfe0fb' : '#fff') + '" stroke="' + LINE + '" stroke-width="2"/>' +
+        '<text x="' + (x + 33) + '" y="' + (on ? 68 : 80) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">' + o[0] + '</text>' +
+        (o[1] ? '<text x="' + (x + 33) + '" y="' + (on ? 84 : 96) + '" text-anchor="middle" font-size="10" fill="' + LINE + '">' + o[1] + '</text>' : '') +
+        '<text x="' + (x + 33) + '" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="' + (done ? (o[2] ? RED : '#7a7f8c') : LINE) + '">' + (done ? (o[2] ? 'つく' : 'つかない') : '？') + '</text>';
+      if (on) h += '<path d="M' + (x + 33) + ',36 L' + (x + 33) + ',48" stroke="' + RED + '" stroke-width="3"/>'; });
+    return h + '</svg>'; }
+  function magPair(l2, r2, pull) { // 2つの 棒磁石。左は S|N、右は l2|r2
+    var h = '<svg viewBox="0 0 300 100" class="lv-bar">' + magR(10, 16, 110, 30, 'S', 'N') + magR(180, 16, 110, 30, l2, r2);
+    [[65, pull ? 1 : -1], [235, pull ? -1 : 1]].forEach(function (s) { var x0 = s[0] - 18 * s[1], x1 = s[0] + 18 * s[1]; // 磁石が 動く 向き
+      h += '<path d="M' + x0 + ',64 L' + x1 + ',64" stroke="' + LINE + '" stroke-width="3"/><path d="M' + x1 + ',58 L' + (x1 + 8 * s[1]) + ',64 L' + x1 + ',70 Z" fill="' + LINE + '"/>'; });
+    return h + '<text x="150" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="' + (pull ? RED : BLUE) + '">' + (pull ? '引き合う（くっつく）' : '退け合う（はなれる）') + '</text></svg>'; }
+  function magNS() { // 自由に動く磁石は 南北に 止まる
+    return '<svg viewBox="0 0 300 150" class="lv-bar"><text x="150" y="16" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">北</text><text x="150" y="146" text-anchor="middle" font-size="15" font-weight="700" fill="' + LINE + '">南</text>' +
+      '<line x1="150" y1="22" x2="150" y2="30" stroke="' + LINE + '" stroke-width="2"/><rect x="135" y="30" width="30" height="45" fill="' + RED + '" stroke="' + LINE + '" stroke-width="2"/><rect x="135" y="75" width="30" height="45" fill="' + BLUE + '" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<text x="150" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">N</text><text x="150" y="103" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">S</text>' +
+      '<text x="225" y="58" text-anchor="middle" font-size="13" fill="' + LINE + '">北を指す はし</text><text x="225" y="103" text-anchor="middle" font-size="13" fill="' + LINE + '">南を指す はし</text></svg>'; }
+  var MGQ = N('磁石に つく物と') + ' ' + N('つかない物は、') + N('何が ちがう？');
+  var MGQ2 = N('自由に 動く 磁石は、') + N('どの 向きに 止まる？');
+  var MGQ3 = N('磁石と 磁石を') + ' ' + N('近づけると どうなる？');
+  L.sci_magnet = { goal: '磁石の性質', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(MGQ) + box(magSort(false), '4つの物に 磁石を 近づけて 調べる'), say: '身の回りの ' + N('4つの物') + 'に 磁石を 近づけて、' + N('つく物と つかない物') + 'に 分けてみる',
+        help: { re: '磁石に つくか つかないかを、4つの物で 調べる 話', qs: [
+          hq('調べる物は いくつ？', ['4つ', '2つ', '1つ'], 0, '4つ。クリップ・スチール缶・アルミ缶・紙')] } },
+      { fig: qban(MGQ) + box(magSort(true), '磁石を 近づけた 結果'), say: '結果：' + N('クリップと スチール缶は つく') + '。' + N('アルミ缶と 紙は つかない') + SRC3m,
+        help: { re: '調べた 結果を 見る 話', qs: [
+          hq('磁石に ついたのは？', ['クリップと スチール缶', 'アルミ缶と 紙', '4つ 全部'], 0, 'クリップと スチール缶。図で「つく」と 赤く 書いてある 2つ')] } },
+      { fig: qban(MGQ) + TB('つく：クリップ（鉄）', 'つく：スチール缶（鉄）', 'つかない：アルミ缶（アルミニウム）', 'つかない：紙'), say: 'ついた 2つは、' + N('どちらも 鉄で できている') + '。アルミニウムは 金属だけど、' + N('鉄ではないので つかない') + SRC3m,
+        help: { re: 'ついた物どうしの 同じ所（共通点）を 見つける 話', qs: [
+          hq('クリップと スチール缶は、何で できている？', ['鉄', 'アルミニウム', '紙'], 0, '鉄。どちらも（鉄）と 書いてある'),
+          hq('アルミ缶は 金属。でも 磁石に ついた？', ['つかない', 'ついた'], 0, 'つかない。金属でも 鉄でなければ つかない')] } },
+      { fig: qban(MGQ) + TB('答え：鉄で できた物は つく', 'つかない：紙・ガラス・プラスチック', '鉄以外の金属も つかない', '（アルミニウムなど）'), say: N('もんだいの答え') + '：磁石は ' + N('鉄で できた物を 引き付ける') + '。紙や ガラス、プラスチック、' + N('鉄以外の金属') + 'は つかない' + SRC3m,
+        help: { re: 'もんだい1の 答えの まとめの 話', qs: [
+          hq('磁石が 引き付けるのは？', ['鉄で できた物', '金属 全部', '重い物'], 0, '鉄で できた物。アルミニウムのように、金属でも つかない物が ある')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(MGQ2, 2) + box(magNS(), '糸で つるして、自由に 動くように した 磁石'), say: '磁石を ' + N('自由に 動くように すると、') + N('いつも 南北の 向きに 止まる') + '。' + N('北を 指す はしが N極') + '、' + N('南を 指す はしが S極') + SRC3,
+        help: { re: 'N極・S極の 名前が どう 決まったかの 話', qs: [
+          hq('北を 指している はしは？', ['N極', 'S極'], 0, 'N極。図で 北の 方に ある 赤い はし')] } },
+      { fig: qban(MGQ2, 2) + TB('答え：いつも 南北の 向きに 止まる', '北を 指す はし ＝ N極', '南を 指す はし ＝ S極'), say: N('もんだい 2の答え') + '：自由に 動く 磁石は、' + N('形や 大きさが ちがっても') + ' ' + N('いつも 南北の 向きに 止まる') + SRC3,
+        help: { re: 'もんだい 2の 答えの まとめの 話', qs: [
+          hq('南を 指す はしは？', ['S極', 'N極'], 0, 'S極')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(MGQ3, 3) + box(magPair('S', 'N', true), '右の磁石の S極を、左の磁石の N極に 近づける'), say: '磁石には ' + N('N極と S極') + 'が ある。' + N('ちがう極どうし') + '（N と S）を 近づけると、' + N('引き合う') + SRC3,
+        help: { re: 'ちがう極どうしを 近づけた 話', qs: [
+          hq('図の まん中で 向き合っているのは？', ['N極と S極', 'N極と N極', 'S極と S極'], 0, 'N極と S極。赤が N、青が S'),
+          hq('ちがう極どうしは？', ['引き合う', '退け合う'], 0, '引き合う')] } },
+      { fig: qban(MGQ3, 3) + box(magPair('N', 'S', false), '右の磁石の 向きを かえて、N極を 近づける'), say: N('同じ極どうし') + '（N と N）を 近づけると、' + N('退け合う') + '（おし合って はなれる）' + SRC3,
+        help: { re: '同じ極どうしを 近づけた 話', qs: [
+          hq('図の まん中で 向き合っているのは？', ['N極と N極', 'N極と S極'], 0, 'N極と N極。どちらも 赤'),
+          hq('同じ極どうしは？', ['退け合う', '引き合う'], 0, '退け合う')] } },
+      { fig: qban(MGQ3, 3) + TB('答え', 'ちがう極（N と S）→ 引き合う', '同じ極（N と N）→ 退け合う', '同じ極（S と S）→ 退け合う'), say: N('もんだい 3の答え') + '：' + N('ちがう極は 引き合い') + '、' + N('同じ極は 退け合う') + SRC3,
+        help: { re: 'もんだい 3の 答えの まとめの 話', qs: [
+          hq('S極と S極を 近づけると？', ['退け合う', '引き合う'], 0, '退け合う。同じ極どうし だから')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['磁石は <b>鉄でできた物</b>を引き付ける（アルミニウムなど鉄以外の金属や、紙・ガラスはつかない）', '自由に動く磁石は <b>南北</b>に止まる（北を指すのが<b>N極</b>）', '<b>ちがう極</b>は引き合い、<b>同じ極</b>は退け合う'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
