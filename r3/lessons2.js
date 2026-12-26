@@ -2154,5 +2154,56 @@
     { t: 'sum', h: 'まとめ', items: ['<b>＋極 → 豆電球 → －極</b>が1つの輪につながると明かりがつく（電気の通り道＝<b>回路</b>）', '切れている・極ではない所につなぐと<b>つかない</b>', '<b>金属</b>（鉄・アルミニウムなど）は電気を通す。紙・ガラス・プラスチックは通さない'] },
     { t: 'ok' }
   ] };
+  // v112：物と重さ（小3）。もんだい1＝ねん土の 形を 変えると 重さは？ もんだい2＝同じ 体積の 砂糖と 塩、重さは？ 中身は解説 理科編 小3 A(1) と宮城県の授業資料（砂糖 161g・塩 213g は資料の結果の例）
+  var SRC3o = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「物と重さ」</span>';
+  function obj(k, x, y) { var C2 = '#d9a44e';
+    if (k === 'ball') return '<circle cx="' + x + '" cy="' + (y - 16) + '" r="16" fill="' + C2 + '" stroke="' + LINE + '" stroke-width="2"/>';
+    if (k === 'flat') return '<rect x="' + (x - 34) + '" y="' + (y - 8) + '" width="68" height="8" rx="4" fill="' + C2 + '" stroke="' + LINE + '" stroke-width="2"/>';
+    if (k === 'three') return [-20, 0, 20].map(function (d) { return '<circle cx="' + (x + d) + '" cy="' + (y - 9) + '" r="9" fill="' + C2 + '" stroke="' + LINE + '" stroke-width="2"/>'; }).join('');
+    return ''; }
+  function tenb(l, r, cap) { // てんびん（水平＝同じ重さ）
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    h += '<path d="M150,40 L150,128 M120,132 L180,132" stroke="' + LINE + '" stroke-width="4"/><path d="M60,40 L240,40" stroke="' + LINE + '" stroke-width="4"/><circle cx="150" cy="40" r="5" fill="' + RED + '"/>';
+    [[60, l], [240, r]].forEach(function (s) { h += '<path d="M' + s[0] + ',40 L' + s[0] + ',86" stroke="' + LINE + '" stroke-width="2"/><path d="M' + (s[0] - 42) + ',86 L' + (s[0] + 42) + ',86" stroke="' + LINE + '" stroke-width="4"/>' + obj(s[1], s[0], 84); });
+    return h + (cap ? '<text x="150" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="' + RED + '">' + cap + '</text>' : '') + '</svg>'; }
+  function cups(done) { // すり切り1ぱいの 砂糖と 塩
+    var h = '<svg viewBox="0 0 300 140" class="lv-bar">';
+    [[75, '砂糖', '161g'], [225, '塩', '213g']].forEach(function (c) { var x = c[0];
+      h += '<path d="M' + (x - 32) + ',30 L' + (x - 26) + ',92 L' + (x + 26) + ',92 L' + (x + 32) + ',30 Z" fill="#fff" stroke="' + LINE + '" stroke-width="2"/><path d="M' + (x - 31) + ',38 L' + (x - 26) + ',92 L' + (x + 26) + ',92 L' + (x + 31) + ',38 Z" fill="#e6dcc3" stroke="none"/><path d="M' + (x - 32) + ',30 L' + (x + 32) + ',30" stroke="' + RED + '" stroke-width="3"/>' +
+        '<text x="' + x + '" y="70" text-anchor="middle" font-size="16" font-weight="700" fill="' + LINE + '">' + c[1] + '</text>' +
+        '<rect x="' + (x - 40) + '" y="100" width="80" height="30" rx="5" fill="' + (done ? '#cfe0fb' : '#fff') + '" stroke="' + LINE + '" stroke-width="2"/><text x="' + x + '" y="121" text-anchor="middle" font-size="16" font-weight="700" fill="' + (done ? RED : LINE) + '">' + (done ? c[2] : '？ g') + '</text>'; });
+    return h + '<text x="150" y="24" text-anchor="middle" font-size="12" fill="' + RED + '">すり切り（同じ 体積）</text></svg>'; }
+  var OMQ = N('ねん土の 形を 変えると、') + N('重さは 変わる？');
+  var OMQ2 = N('同じ 体積の 砂糖と 塩、') + N('重さは 同じ？');
+  L.sci_omosa = { goal: '物と重さ', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(OMQ) + box(tenb('ball', 'ball', '水平 ＝ 同じ 重さ'), 'てんびん：同じ ねん土の 玉を 2つ'), say: N('てんびん') + 'は、' + N('水平なら 左右が 同じ 重さ') + '。まず ' + N('同じ ねん土の 玉を 2つ') + ' のせて、水平に する',
+        help: { re: 'てんびんで 重さを くらべる 準備の 話', qs: [
+          hq('てんびんが 水平なら、左右の 重さは？', ['同じ', '左が 重い', '右が 重い'], 0, '同じ。重い 方に かたむく')] } },
+      { fig: qban(OMQ) + box(tenb('ball', 'flat', '水平の まま'), '右だけ 形を 変えた'), say: '右の 玉を ' + N('平らに つぶした') + '。てんびんは ' + N('水平の まま') + '。重さは ' + N('変わらない') + SRC3,
+        help: { re: '形だけ 変えて、重さを くらべた 話', qs: [
+          hq('右の ねん土は、何が 変わった？', ['形', '量（へった）', '量（ふえた）'], 0, '形だけ。ちぎって すてても、足しても いない'),
+          hq('てんびんは？', ['水平の まま', '右に かたむいた', '左に かたむいた'], 0, '水平の まま。だから 重さは 同じ')] } },
+      { fig: qban(OMQ) + box(tenb('ball', 'three', '水平の まま'), '右を 3つに 分けた'), say: N('いくつかに 分けて') + ' 丸めても、' + N('全部 あわせた 重さは') + ' ' + N('変わらない') + SRC3,
+        help: { re: '分けた ときも 重さを くらべた 話', qs: [
+          hq('3つ 全部 あわせると、もとの 玉と くらべて 量は？', ['同じ', '多い', '少ない'], 0, '同じ。分けた だけ')] } },
+      { fig: qban(OMQ) + TB('答え：形が 変わっても', '重さは 変わらない'), say: N('もんだいの答え') + '：物は、' + N('形が 変わっても') + ' ' + N('重さは 変わらない') + SRC3,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('アルミはくを 丸めたら、重さは？', ['変わらない', '重くなる', '軽くなる'], 0, '変わらない。形が 変わった だけ')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(OMQ2, 2) + box(cups(false), 'すり切り 1ぱい ＝ 同じ 体積'), say: '同じ 入れ物に ' + N('すり切り 1ぱいずつ') + ' 入れて、' + N('体積を 同じに') + 'する。見た目は 同じくらい。重さは？',
+        help: { re: '体積を そろえて、重さを くらべる 準備の 話', qs: [
+          hq('2つで そろえたのは？', ['体積（かさ）', '重さ', '色'], 0, '体積。同じ 入れ物に すり切り 1ぱい')] } },
+      { fig: qban(OMQ2, 2) + box(cups(true), '量った 結果'), say: 'はかりで 量ると、' + N('砂糖 161g、') + N('塩 213g') + '（資料の 例）。' + N('塩の 方が 重い') + SRC3o,
+        help: { re: '量った 数字を くらべる 話', qs: [
+          hq('161g と 213g、重いのは？', ['213g（塩）', '161g（砂糖）'], 0, '213g の 塩')] } },
+      { fig: qban(OMQ2, 2) + TB('答え：体積が 同じでも', '重さは 違う ことが ある', '（砂糖と 塩では、塩の 方が 重い）'), say: N('もんだい 2の答え') + '：物は、' + N('体積が 同じでも') + ' ' + N('重さは 違う ことが ある') + '。見た目では わからないので、' + N('はかりで 量って') + ' くらべる' + SRC3,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('体積が 同じなら、重さは いつも 同じ？', ['違う ことが ある', 'いつも 同じ'], 0, '違う ことが ある。砂糖と 塩が そうだった')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['物は、<b>形が変わっても重さは変わらない</b>', '物は、<b>体積が同じでも重さは違うことがある</b>（砂糖と塩では塩が重い）', '重さは <b>てんびん</b>や<b>自動上皿はかり</b>でくらべる（数字で表せる）'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
