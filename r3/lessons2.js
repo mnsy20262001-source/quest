@@ -2658,5 +2658,73 @@
     { t: 'sum', h: 'まとめ', items: ['気温は<b>場所を決めて同じ所</b>で測る（百葉箱の中の温度計など）', '晴れた日は<b>山型</b>、曇りや雨の日は<b>高低差が小さい</b>グラフ＝天気で1日の気温の変わり方がちがう', '水は<b>蒸発</b>して水蒸気になり空気中へ。冷やされると<b>結露</b>して再び水に'] },
     { t: 'ok' }
   ] };
+  // v122：月と星（小4）。もんだい1＝月は どう 見える？ もんだい2＝星は どう 見える？ 中身は解説 理科編 小4 B(5) と宮城県の授業資料「夜空を見上げよう」
+  var SRC4s = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第４学年『夜空を見上げよう』」</span>';
+  function moonArc(n) { // 南の 空：東（左）→ 南 → 西（右）。n＝月の 数（1〜3）
+    var h = '<svg viewBox="0 0 300 160" class="lv-bar"><rect x="0" y="0" width="300" height="124" fill="#1f2a4a"/><rect x="0" y="124" width="300" height="36" fill="#e8f3e2"/>';
+    h += '<rect x="26" y="96" width="30" height="28" fill="#9aa0ab"/><path d="M240,124 L240,104 M228,108 Q240,78 252,108 Z" stroke="#3c6e3c" stroke-width="3" fill="#5b9a5b"/>';
+    h += '<text x="20" y="150" font-size="13" font-weight="700" fill="' + LINE + '">東</text><text x="150" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">南</text><text x="280" y="150" text-anchor="end" font-size="13" font-weight="700" fill="' + LINE + '">西</text>';
+    h += '<path d="M40,110 Q150,-20 260,110" stroke="#ffd84d" stroke-width="2" stroke-dasharray="5 5" fill="none"/>';
+    [[70, 66], [150, 42], [230, 66]].slice(0, n).forEach(function (p) { h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11" fill="#ffe680"/>'; });
+    if (n > 1) h += '<path d="M244,86 L254,100 L238,98 Z" fill="#ffd84d"/>';
+    return h + '</svg>'; }
+  function moonShapes() { // 三日月・半月・満月（形の ちがい）
+    var h = '<svg viewBox="0 0 300 110" class="lv-bar"><rect x="0" y="0" width="300" height="80" rx="8" fill="#1f2a4a"/>';
+    h += '<path d="M62,18 A22,22 0 1 1 62,62 A16,22 0 1 0 62,18 Z" fill="#ffe680"/>';
+    h += '<path d="M150,18 A22,22 0 0 1 150,62 Z" fill="#ffe680"/><circle cx="150" cy="40" r="22" fill="none" stroke="#3a4670" stroke-width="1.5"/>';
+    h += '<circle cx="238" cy="40" r="22" fill="#ffe680"/>';
+    return h + '<text x="62" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">三日月</text><text x="150" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">半月</text><text x="238" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + LINE + '">満月</text></svg>'; }
+  function starCol() { // 明るさや 色の ちがう 星
+    var h = '<svg viewBox="0 0 300 110" class="lv-bar"><rect x="0" y="0" width="300" height="84" rx="8" fill="#1f2a4a"/>';
+    [[40, 30, 2], [70, 60, 1.5], [120, 24, 2], [200, 62, 1.5], [260, 28, 2], [180, 20, 1.5]].forEach(function (s) { h += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff"/>'; });
+    h += '<circle cx="100" cy="46" r="7" fill="#e05a3c"/><circle cx="220" cy="40" r="7" fill="#cfe4ff"/>';
+    return h + '<text x="100" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">赤い 星</text><text x="220" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="' + BLUE + '">青白い 星</text></svg>'; }
+  function starShift(moved) { // 星の 集まり：時間が たつと 位置が 変わる（並び方は 同じ）
+    var S = [[0, 0], [24, -10], [44, 4], [30, 26], [8, 24]];
+    var shape = function (ox, oy, c) { var p = S.map(function (s) { return (ox + s[0]) + ',' + (oy + s[1]); }); return '<polyline points="' + p.concat([p[0]]).join(' ') + '" stroke="' + c + '" stroke-width="1.5" fill="none"/>' + S.map(function (s) { return '<circle cx="' + (ox + s[0]) + '" cy="' + (oy + s[1]) + '" r="4" fill="#fff"/>'; }).join(''); };
+    var h = '<svg viewBox="0 0 300 160" class="lv-bar"><rect x="0" y="0" width="300" height="124" fill="#1f2a4a"/><rect x="0" y="124" width="300" height="36" fill="#e8f3e2"/>';
+    h += '<rect x="132" y="96" width="36" height="28" fill="#9aa0ab"/>';
+    h += shape(40, 70, '#ffd84d') + '<text x="62" y="118" text-anchor="middle" font-size="11" fill="#fff">はじめ</text>';
+    if (moved) h += shape(196, 30, '#ffd84d') + '<text x="218" y="82" text-anchor="middle" font-size="11" fill="#fff">時間が たった あと</text><path d="M100,62 Q150,30 186,40" stroke="#ffd84d" stroke-width="2" stroke-dasharray="4 4" fill="none"/>';
+    return h + '<text x="150" y="150" text-anchor="middle" font-size="12" fill="' + LINE + '">建物を 目印に する</text></svg>'; }
+  var TSQ = N('月は、時間が たつと、') + N('どう 見える？');
+  var TSQ2 = N('星は、時間が たつと、') + N('どう 見える？');
+  L.sci_tsuki4 = { goal: '月と星', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(TSQ) + box(moonArc(1), '南の 空を 見た ところ（左が 東、右が 西）'), say: N('木や 建物など') + ' ' + N('地上の 物を 目印に') + 'して、月の 位置を 調べる。' + N('方位磁針で 方位を 確かめ') + '、' + N('時間の 間を 一定に') + 'して 観察する' + SRC4,
+        help: { re: '月の 位置の 調べ方の 話', qs: [
+          hq('月の 位置を 調べる 目印は？', ['木や 建物など 地上の 物', '空の 雲'], 0, '木や 建物。動かないから くらべられる')] } },
+      { fig: qban(TSQ) + box(moonArc(3), '点線に そって 動く'), say: N('1日の うちでも') + ' ' + N('時刻に よって 位置が 変わる') + '。月は ' + N('太陽と 同じように') + ' ' + N('東から 南を 通って 西へ') + ' 動く' + SRC4 + SRC4s,
+        help: { re: '月の 動き方の 話', qs: [
+          hq('図で、月は どちらから どちらへ 動いた？', ['東（左）から 西（右）へ', '西（右）から 東（左）へ'], 0, '東から 南を 通って 西へ', hq('この 図の 左は、どの 方位？', ['東', '西'], 0, '東（図の 左下に「東」）'))] } },
+      { fig: qban(TSQ) + box(moonShapes()), say: 'また、月は ' + N('日に よって') + ' ' + N('形が 違って 見える') + '。' + N('三日月や 満月など') + SRC4 + SRC4s,
+        help: { re: '月の 形の 話', qs: [
+          hq('丸い 形に 見える 月は？', ['満月', '三日月'], 0, '満月（右の 丸い 月）')] } },
+      { fig: qban(TSQ) + TB('答え：時刻に よって 位置が 変わる', '（東 → 南 → 西）', '日に よって 形が 違って 見える'), say: N('もんだいの答え') + '：月は ' + N('東から 南を 通って 西へ') + ' 位置が 変わる。' + N('日に よって 形も 違う') + SRC4s,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('月が 動く 向きは？', ['東 → 南 → 西', '西 → 南 → 東'], 0, '東 → 南 → 西。太陽と 同じ')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(TSQ2, 2) + box(starCol()), say: N('空には') + ' ' + N('明るさや 色の 違う 星が ある') + '。' + N('青白い 色や 赤い 色') + 'など。さそり座の ' + N('アンタレスは 赤い 星') + SRC4 + SRC4s,
+        help: { re: '星の 明るさと 色の 話', qs: [
+          hq('図の 星は、みんな 同じ 色？', ['ちがう（赤い 星・青白い 星）', '同じ'], 0, 'ちがう')] } },
+      { fig: qban(TSQ2, 2) + box(starShift(false)), say: N('明るく 輝く 星を') + ' いくつか ' + N('結んで 形に 表す') + 'と、' + N('星の 集まり') + 'を つくる ことが できる（星座）' + SRC4,
+        help: { re: '星の 集まりの 話', qs: [
+          hq('図の 黄色い 線は 何を している？', ['星を 結んで 形に している', '月の 通り道'], 0, '星を 結んで 形に している')] } },
+      { fig: qban(TSQ2, 2) + box(starShift(true)), say: N('時間が 経つと、') + N('位置は 変わる') + 'が、' + N('星の 並び方は 変わらない') + SRC4s,
+        help: { re: '時間が たった あとの 星の 集まりの 話', qs: [
+          hq('「はじめ」と「時間が たった あと」で、同じなのは？', ['星の 並び方（形）', '見える 位置'], 0, '並び方（形）。位置は 変わった', hq('2つの 黄色い 形は 同じ 形？', ['同じ', 'ちがう'], 0, '同じ'))] } },
+      { fig: qban(TSQ2, 2) + TB('答え：明るさや 色の 違う 星が ある', '星座は 時間が 経つと', '位置は 変わるが 並び方は 同じ'), say: N('もんだい 2の答え') + '：' + N('位置は 変わる') + '。でも ' + N('並び方は 変わらない') + SRC4s,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('時間が 経つと、星座の 並び方は？', ['変わらない', '変わる'], 0, '変わらない')] } }
+    ] },
+    { t: 'scene', h: '注意', steps: [
+      { fig: TB('夜に 観察する ときは', '安全が 第一'), say: N('夜間の 観察') + 'では、' + N('安全を 第一に') + ' 考える。学校で 見られない 時間は ' + N('映像・模型・') + N('プラネタリウム') + 'なども 使える' + SRC4,
+        help: { re: '夜の 観察の 注意の 話', qs: [
+          hq('夜に 観察する とき、いちばん 大事なのは？', ['安全', '速さ'], 0, '安全')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['月は<b>東から南を通って西</b>へ位置が変わる（太陽と同じ）。<b>日によって形</b>が違って見える', '空には<b>明るさや色の違う星</b>がある（青白い色・赤い色など）', '星座は時間が経つと<b>位置は変わるが、並び方は変わらない</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
