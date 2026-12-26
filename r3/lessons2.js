@@ -2965,5 +2965,65 @@
     { t: 'sum', h: 'まとめ', items: ['魚には<b>おすとめす</b>がある（メダカはせびれ・しりびれの形で見分ける）', '<b>受精</b>した卵は日がたつにつれて<b>中の様子が変化してかえる</b>（卵の中に養分）', '人は<b>母体内</b>で少しずつ成長し、<b>へその緒</b>を通して養分をもらう'] },
     { t: 'ok' }
   ] };
+  // v127：流れる水の働きと土地の変化（小5）。もんだい1＝流れる 水の 働きは？ もんだい2＝上流と 下流で 石は？ 中身は解説 理科編 小5 B(3) と宮城県の授業資料「流れる水のはたらき」
+  var SRC5n = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「６ 流れる水のはたらき」</span>';
+  function slope2() { // 傾きが 大きい 所 と 小さい 所
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    h += '<path d="M10,30 L130,110 L290,126 L290,140 L10,140 Z" fill="#e9dcc0" stroke="' + LINE + '" stroke-width="2"/>';
+    h += '<path d="M24,36 L128,104" stroke="' + BLUE + '" stroke-width="5"/><path d="M134,112 L284,124" stroke="' + BLUE + '" stroke-width="5"/>';
+    h += '<text x="22" y="104" font-size="12" font-weight="700" fill="' + RED + '">傾き 大</text><text x="22" y="119" font-size="11" fill="' + LINE + '">流れが 速い</text><text x="22" y="134" font-size="11" fill="' + LINE + '">侵食・運搬 大</text>';
+    return h + '<text x="200" y="94" font-size="12" font-weight="700" fill="' + RED + '">傾き 小</text><text x="200" y="76" font-size="11" fill="' + LINE + '">流れが 緩やか</text><text x="200" y="60" font-size="11" fill="' + LINE + '">堆積 大</text></svg>'; }
+  function bend() { // 曲がって 流れる 川（上から 見た 図）
+    var h = '<svg viewBox="0 0 300 160" class="lv-bar"><rect x="0" y="0" width="300" height="160" fill="#e8f3e2"/>';
+    h += '<path d="M20,150 Q40,30 150,40 Q260,50 280,150" stroke="#7fb0e8" stroke-width="34" fill="none"/>';
+    h += '<path d="M150,22 Q170,20 190,26" stroke="' + RED + '" stroke-width="4" fill="none"/><path d="M128,74 Q160,70 186,78" stroke="#c9a46a" stroke-width="6" fill="none"/>';
+    h += '<text x="150" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">外側：侵食</text><text x="150" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#9a7a3a">内側：堆積</text>';
+    return h + '</svg>'; }
+  function stones() { // 上流と 下流の 石
+    var h = '<svg viewBox="0 0 300 130" class="lv-bar">';
+    h += '<path d="M30,70 L52,40 L86,46 L96,78 L64,96 Z" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/><path d="M100,86 L114,62 L136,72 L128,98 Z" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/>';
+    h += '<ellipse cx="200" cy="80" rx="16" ry="11" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/><ellipse cx="236" cy="86" rx="12" ry="9" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/><ellipse cx="264" cy="78" rx="10" ry="8" fill="#b8bec9" stroke="' + LINE + '" stroke-width="2"/>';
+    return h + '<text x="80" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">山の 中（上流）</text><text x="232" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">平地（下流）</text><text x="160" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">運ばれる 途中で ぶつかり → 丸く 小さく</text></svg>'; }
+  var NGQ = N('流れる 水には、') + N('どんな 働きが ある？');
+  var NGQ2 = N('上流と 下流で、') + N('川原の 石は どう ちがう？');
+  L.sci_nagare5 = { goal: '流れる水の働きと土地の変化', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(NGQ) + box(chain(['侵食', '運搬', '堆積']), '削る → 運ぶ → 積もらせる'), say: '流れる 水には、' + N('地面を 削る（侵食）') + '、' + N('土や 石を 運ぶ（運搬）') + '、' + N('積もらせる（堆積）') + 'の 3つの 働きが ある' + SRC5 + SRC5n,
+        help: { re: '流れる 水の 3つの 働きの 名前の 話', qs: [
+          hq('地面を 削る 働きは？', ['侵食', '堆積'], 0, '侵食'),
+          hq('積もらせる 働きは？', ['堆積', '運搬'], 0, '堆積')] } },
+      { fig: qban(NGQ) + box(slope2(), '横から 見た 図（形は 例）'), say: N('傾きが 大きい 所') + 'は ' + N('流れが 速く') + '、' + N('侵食・運搬が 大きい') + '。' + N('傾きが 小さい 所') + 'は ' + N('流れが 緩やかで') + '、' + N('堆積が 大きい') + SRC5n,
+        help: { re: '土地の 傾きと 働きの 話', qs: [
+          hq('流れが 速いのは？', ['傾きが 大きい 所', '傾きが 小さい 所'], 0, '傾きが 大きい 所（左）'),
+          hq('流れが 緩やかな 所で 大きい 働きは？', ['堆積', '侵食'], 0, '堆積')] } },
+      { fig: qban(NGQ) + box(bend(), '上から 見た 図'), say: N('曲がって 流れる 川') + 'の ' + N('外側は 土が 侵食') + 'され、' + N('内側には') + ' ' + N('運ばれた 土が 堆積') + 'する' + SRC5n,
+        help: { re: '川の 曲がっている 所の 話', qs: [
+          hq('赤い 線（外側）で 起きるのは？', ['侵食', '堆積'], 0, '侵食', hq('曲がり角の 外側は、図の 上と 下の どちら？', ['上（赤い 字）', '下（茶色の 字）'], 0, '上'))] } },
+      { fig: qban(NGQ) + TB('水の 量が 多く なると', '侵食・運搬の 働きが 大きく', '→ 大雨で 土地が 大きく 変わる ことも'), say: N('水の 量が 多く なると、') + N('侵食や 運搬の 働きが 大きく') + 'なる。' + N('大雨や 長雨') + 'で ' + N('土地の 様子が 大きく 変わる') + ' 場合が ある' + SRC5n + SRC5,
+        help: { re: '水の 量が ふえた ときの 話', qs: [
+          hq('水の 量が 多く なると、侵食の 働きは？', ['大きく なる', '小さく なる'], 0, '大きく なる')] } },
+      { fig: qban(NGQ) + TB('答え：侵食・運搬・堆積', '速い 所・外側 → 侵食', '緩やかな 所・内側 → 堆積'), say: N('もんだいの答え') + '：' + N('侵食・運搬・堆積') + '。流れの ' + N('速さや 水の 量で') + ' 働きの 大きさが 変わる' + SRC5 + SRC5n,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('流れる 水の 働きに 入らないのは？', ['蒸発', '運搬'], 0, '蒸発。3つは 侵食・運搬・堆積')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(NGQ2, 2) + box(stones(), '石の 形は 例'), say: '石は ' + N('山の 中から 平地に') + ' 運ばれる 途中で、' + N('石同士が ぶつかり、') + N('丸く 小さく なって いく') + SRC5n,
+        help: { re: '石の 形が 変わる 話', qs: [
+          hq('丸くて 小さい 石が 多いのは？', ['平地（下流）', '山の 中（上流）'], 0, '平地（下流）。右の 石')] } },
+      { fig: qban(NGQ2, 2) + TB('上流 → 侵食が よく 見られる', '下流 → 堆積が よく 見られる'), say: '川全体で 見ると、' + N('上流では 侵食') + '、' + N('下流では 堆積') + 'の 働きが よく 見られる' + SRC5,
+        help: { re: '上流と 下流の 働きの 話', qs: [
+          hq('下流で よく 見られる 働きは？', ['堆積', '侵食'], 0, '堆積')] } },
+      { fig: qban(NGQ2, 2) + TB('答え：上流と 下流で', '石の 大きさや 形が ちがう', '（下流ほど 丸く 小さい）'), say: N('もんだい 2の答え') + '：' + N('大きさや 形に 違いが ある') + '。運ばれる 途中で ' + N('丸く 小さく') + ' なる' + SRC5 + SRC5n,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('運ばれる 途中で、石は？', ['丸く 小さく なる', '大きく 角ばる'], 0, '丸く 小さく なる')] } }
+    ] },
+    { t: 'scene', h: '注意', steps: [
+      { fig: TB('川へ 行く ときは', '気象情報に 注意する'), say: N('川の 現地学習') + 'では、' + N('気象情報に 注意') + 'し、' + N('事故防止') + 'に 気をつける' + SRC5,
+        help: { re: '川へ 行く ときの 注意の 話', qs: [
+          hq('川へ 行く 前に 確かめるのは？', ['気象情報', '川の 名前だけ'], 0, '気象情報')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['流れる水の働き＝<b>侵食</b>（削る）・<b>運搬</b>（運ぶ）・<b>堆積</b>（積もらせる）', '傾きが大きく<b>流れが速い所・曲がりの外側</b>は侵食、<b>緩やかな所・内側</b>は堆積。水が多いと働きが大きくなる', '石は運ばれる途中でぶつかり<b>丸く小さく</b>なる（上流と下流で大きさや形がちがう）'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
