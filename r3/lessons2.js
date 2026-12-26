@@ -2205,5 +2205,59 @@
     { t: 'sum', h: 'まとめ', items: ['物は、<b>形が変わっても重さは変わらない</b>', '物は、<b>体積が同じでも重さは違うことがある</b>（砂糖と塩では塩が重い）', '重さは <b>てんびん</b>や<b>自動上皿はかり</b>でくらべる（数字で表せる）'] },
     { t: 'ok' }
   ] };
+  // v113：風とゴムの力の働き（小3）。もんだい1＝風を 強くすると 車の 動く きょりは？ もんだい2＝ゴムを 長く 伸ばすと？ きょりの数は宮城県の授業資料の結果の例
+  var SRC3k = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「第3学年 6 風やゴムで動かそう」</span>';
+  function hdist(rows, hi) { // 横の 棒：動いた きょり（cm）
+    var mx = 0; rows.forEach(function (r) { if (r[1] > mx) mx = r[1]; });
+    var h = '<svg viewBox="0 0 300 ' + (rows.length * 38 + 10) + '" class="lv-bar">';
+    rows.forEach(function (r, i) { var y = 8 + i * 38, w = Math.round(r[1] / mx * 150);
+      h += '<text x="44" y="' + (y + 21) + '" text-anchor="end" font-size="14" font-weight="700" fill="' + LINE + '">' + r[0] + '</text>' +
+        '<rect x="50" y="' + (y + 4) + '" width="' + w + '" height="24" rx="4" fill="' + (i === hi ? RED : '#cfe0fb') + '" stroke="' + LINE + '" stroke-width="2"/>' +
+        '<text x="' + (56 + w) + '" y="' + (y + 21) + '" font-size="13" font-weight="700" fill="' + LINE + '">' + r[2] + '</text>'; });
+    return h + '</svg>'; }
+  function car(k) { // 帆の 車＋送風機 / ゴムの 発射台
+    var h = '<svg viewBox="0 0 300 90" class="lv-bar"><path d="M10,80 L290,80" stroke="' + LINE + '" stroke-width="2"/>';
+    h += '<rect x="150" y="50" width="70" height="20" rx="4" fill="#cfe0fb" stroke="' + LINE + '" stroke-width="2"/><circle cx="162" cy="74" r="6" fill="#fff" stroke="' + LINE + '" stroke-width="2"/><circle cx="208" cy="74" r="6" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+    if (k === 'wind') h += '<path d="M160,50 L160,14 L196,30 L160,46" fill="#fff" stroke="' + LINE + '" stroke-width="2"/><rect x="20" y="28" width="36" height="36" rx="6" fill="#fff" stroke="' + LINE + '" stroke-width="2"/><text x="38" y="51" text-anchor="middle" font-size="11" fill="' + LINE + '">送風機</text>' +
+      [36, 46, 56].map(function (y) { return '<path d="M64,' + y + ' L140,' + y + '" stroke="' + BLUE + '" stroke-width="2" stroke-dasharray="6 5"/>'; }).join('') + '<text x="102" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="' + BLUE + '">風</text>';
+    else h += '<path d="M40,30 L40,78 M110,30 L110,78" stroke="' + LINE + '" stroke-width="4"/><path d="M40,40 L150,60 L110,40" stroke="' + RED + '" stroke-width="3" fill="none"/><text x="96" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">ゴムを 引いて はなす</text>';
+    return h + '<path d="M232,60 L270,60" stroke="' + LINE + '" stroke-width="3"/><path d="M270,54 L278,60 L270,66 Z" fill="' + LINE + '"/></svg>'; }
+  var KGQ = N('風を 強くすると、') + N('車の 動く きょりは') + ' ' + N('どう 変わる？');
+  var KGQ2 = N('ゴムを 長く 伸ばすと、') + N('車の 動く きょりは') + ' ' + N('どう 変わる？');
+  var WR = [['弱', 310, '3m10cm'], ['中', 435, '4m35cm'], ['強', 524, '5m24cm']], GR = [['10cm', 125, '1m25cm'], ['15cm', 273, '2m73cm'], ['20cm', 540, '5m40cm']];
+  L.sci_kazegomu = { goal: '風とゴムの力の働き', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(KGQ) + box(car('wind'), '帆の ついた 車に 風を 当てる'), say: '車に ' + N('風を 当てると 動く') + '。' + N('風の 力は') + ' ' + N('物を 動かす ことが できる') + SRC3,
+        help: { re: '風で 車が 動く ことを 見る 話', qs: [
+          hq('車を 動かして いるのは？', ['送風機の 風', 'ゴム', '磁石'], 0, '風。青い 点線が 風')] } },
+      { fig: qban(KGQ) + box(hdist(WR, null), '風の 強さと 動いた きょり（資料の 例）'), say: '送風機の 風を ' + N('弱・中・強') + 'に 変えて、' + N('動いた きょり') + 'を 表に した 例' + SRC3k,
+        help: { re: '風の 強さを 3つに 変えて くらべた 結果の 話', qs: [
+          hq('「強」の とき 動いた きょりは？', ['5m24cm', '3m10cm', '4m35cm'], 0, '5m24cm。いちばん 下の 棒')] } },
+      { fig: qban(KGQ) + box(hdist(WR, 2), '強い 風ほど 遠くまで'), say: N('弱 → 中 → 強') + 'の 順に ' + N('きょりが 長く なった') + '。' + N('風が 強く なるほど') + '、物を 動かす 働きは ' + N('大きく なる') + SRC3k,
+        help: { re: '結果から きまりを 見つける 話', qs: [
+          hq('いちばん 遠くまで 動いたのは？', ['強', '弱', '中'], 0, '強。赤い 棒が いちばん 長い')] } },
+      { fig: qban(KGQ) + TB('答え：風が 強いほど', '車は 遠くまで 動く'), say: N('もんだいの答え') + '：' + N('風の 力の 大きさを 変えると') + ' 動く 様子も 変わる。' + N('強いほど 遠くまで') + SRC3 + SRC3k,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('風を 弱く したら、きょりは？', ['短く なる', '長く なる', '変わらない'], 0, '短く なる。弱 は 3m10cm で いちばん 短い')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(KGQ2, 2) + box(car('gomu'), 'ゴムを 引いて はなすと 車が 動く'), say: 'ゴムを 引っぱると、' + N('元に 戻ろうと する 力') + 'が 働く。その 力で ' + N('車が 動く') + SRC3,
+        help: { re: 'ゴムで 車が 動く しくみの 話', qs: [
+          hq('引っぱった ゴムは、どう しようと する？', ['元に 戻ろうと する', 'もっと のびようと する'], 0, '元に 戻ろうと する。その 力で 車を おす')] } },
+      { fig: qban(KGQ2, 2) + box(hdist(GR, 2), 'ゴムを 伸ばした 長さと 動いた きょり（資料の 例）'), say: N('10cm → 15cm → 20cm') + 'と 長く 伸ばすほど、' + N('きょりが 長く なった') + SRC3k,
+        help: { re: 'ゴムの 伸ばし方を 3つに 変えて くらべた 話', qs: [
+          hq('20cm 伸ばした とき 動いた きょりは？', ['5m40cm', '1m25cm', '2m73cm'], 0, '5m40cm。赤い 棒')] } },
+      { fig: qban(KGQ2, 2) + TB('答え：ゴムを 長く 伸ばすほど', '車は 遠くまで 動く'), say: N('もんだい 2の答え') + '：' + N('ゴムを 長く 伸ばすほど') + '、物を 動かす 働きは ' + N('大きく なる') + SRC3k,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('ゴムを 短く 伸ばしたら、きょりは？', ['短く なる', '長く なる'], 0, '短く なる。10cm は 1m25cm')] } }
+    ] },
+    { t: 'scene', h: 'つかってみよう', steps: [
+      { fig: TB('遠すぎたら 弱く・短く', '足りなければ 強く・長く'), say: '風の 強さや ゴムの 伸ばし方を ' + N('調整すると') + '、' + N('車を 思った 所まで 動かせる') + SRC3k,
+        help: { re: '分かった きまりを 使う 話', qs: [
+          hq('車が 止めたい 所より 遠くまで 行った。次は？', ['風を 弱く（ゴムを 短く）する', '風を 強く する'], 0, '弱く する。弱いほど きょりは 短い')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['<b>風の力</b>も<b>ゴムの力</b>も、物を動かすことができる', '<b>風が強いほど</b>、<b>ゴムを長く伸ばすほど</b>、物を動かす働きは大きい（遠くまで動く）', '力の大きさを<b>調整</b>すると、動き方を変えられる'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
