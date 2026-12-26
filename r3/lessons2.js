@@ -2361,5 +2361,60 @@
     { t: 'sum', h: 'まとめ', items: ['影は<b>太陽の反対側</b>にできる', '太陽は<b>東から南、西へ</b>動くので、影の向きも変わる', '地面は太陽で暖められる。<b>日なたは温かく</b>、日陰は冷たく湿っている'] },
     { t: 'ok' }
   ] };
+  // v116：身の回りの生物（小3）。もんだい1＝こん虫は どんな 順に 育つ？ もんだい2＝こん虫の 体は？ もんだい3＝植物の 育ち方と 体は？ 中身は解説 理科編 小3 B(1) の本文だけ
+  function insect(hi) { // こん虫の 体（hi：h 頭 / t 胸 / a 腹）
+    var f = function (k) { return hi === k ? '#ffd84d' : '#cfe0fb'; };
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    [[-1, 1], [0, 1], [1, 1]].forEach(function (d) { var x = 132 + d[0] * 12; h += '<path d="M' + x + ',70 L' + (x - 6 + d[0] * 8) + ',40 M' + x + ',86 L' + (x - 6 + d[0] * 8) + ',116" stroke="' + LINE + '" stroke-width="2.5" fill="none"/>'; });
+    h += '<ellipse cx="80" cy="78" rx="20" ry="16" fill="' + f('h') + '" stroke="' + LINE + '" stroke-width="2"/><path d="M70,64 Q60,36 44,30 M78,62 Q76,34 66,22" stroke="' + LINE + '" stroke-width="2" fill="none"/><circle cx="72" cy="74" r="3" fill="' + LINE + '"/>';
+    h += '<ellipse cx="132" cy="78" rx="30" ry="18" fill="' + f('t') + '" stroke="' + LINE + '" stroke-width="2"/>';
+    h += '<ellipse cx="214" cy="78" rx="52" ry="20" fill="' + f('a') + '" stroke="' + LINE + '" stroke-width="2"/>' + [190, 206, 222, 238].map(function (x) { return '<path d="M' + x + ',60 L' + x + ',96" stroke="' + LINE + '" stroke-width="1.5"/>'; }).join('');
+    return h + '<text x="80" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="' + LINE + '">頭</text><text x="132" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="' + LINE + '">胸</text><text x="214" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="' + LINE + '">腹</text></svg>'; }
+  function plant3() { // 植物の 体：根・茎・葉
+    var h = '<svg viewBox="0 0 300 160" class="lv-bar"><path d="M40,110 L260,110" stroke="#8a6d3b" stroke-width="3"/><rect x="40" y="110" width="220" height="44" fill="#efe3c8"/>';
+    h += '<path d="M150,110 L150,40" stroke="#3a8a3a" stroke-width="5"/><path d="M150,70 Q120,50 104,62 Q124,78 150,70 M150,56 Q180,36 198,46 Q176,64 150,56" fill="#6cc36c" stroke="#2f6f2f" stroke-width="2"/>';
+    h += '<path d="M150,110 L150,140 M150,120 L132,146 M150,120 L170,148 M150,130 L140,152" stroke="#8a6d3b" stroke-width="2.5" fill="none"/>';
+    return h + '<text x="215" y="50" font-size="14" font-weight="700" fill="' + LINE + '">葉</text><text x="160" y="96" font-size="14" font-weight="700" fill="' + LINE + '">茎</text><text x="190" y="140" font-size="14" font-weight="700" fill="' + LINE + '">根（地中）</text></svg>'; }
+  var IKQ = N('こん虫は、') + N('どんな 順番で 育つ？');
+  var IKQ2 = N('こん虫の 体は、') + N('どう なっている？');
+  var IKQ3 = N('植物は、どんな 順番で 育ち、') + N('体は どう なっている？');
+  L.sci_ikimono3 = { goal: '身の回りの生物', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(IKQ) + box(chain(['卵', '幼虫', '蛹', '成虫'])), say: 'こん虫は ' + N('卵 → 幼虫 → 蛹 → 成虫') + 'のような ' + N('決まった 順番') + 'で 育つ' + SRC3,
+        help: { re: 'こん虫が 育つ 順番の 話', qs: [
+          hq('卵の 次は？', ['幼虫', '成虫', '蛹'], 0, '幼虫。左から 2つめ')] } },
+      { fig: qban(IKQ) + box(chain(['卵', '幼虫', '蛹', '成虫'], [1, 2])), say: N('幼虫') + 'は ' + N('食べ物を 食べ、脱皮して') + ' 大きくなる。' + N('蛹') + 'の 時期は ' + N('食べ物を 食べない') + SRC3,
+        help: { re: '幼虫と 蛹の ちがいの 話', qs: [
+          hq('食べ物を 食べないのは？', ['蛹', '幼虫'], 0, '蛹')] } },
+      { fig: qban(IKQ) + box(chain(['卵', '幼虫', '成虫'])), say: N('蛹に ならない') + ' こん虫も いる。そのときは ' + N('卵 → 幼虫 → 成虫') + SRC3,
+        help: { re: '育ち方が ちがう こん虫も いる 話', qs: [
+          hq('この 図で ぬけて いるのは？', ['蛹', '幼虫', '卵'], 0, '蛹')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(IKQ2, 2) + box(insect('')), say: 'こん虫の 成虫の 体は ' + N('頭・胸・腹の 3つ') + 'の 部分で できている' + SRC3,
+        help: { re: 'こん虫の 体の 分かれ方の 話', qs: [
+          hq('体は いくつの 部分？', ['3つ', '2つ', '4つ'], 0, '3つ。頭・胸・腹')] } },
+      { fig: qban(IKQ2, 2) + box(insect('h')), say: N('頭') + 'には ' + N('目や 触角、口') + 'が ある' + SRC3,
+        help: { re: '頭に ある ものの 話', qs: [
+          hq('頭の ひげのような ものを 何という？', ['触角', 'あし'], 0, '触角')] } },
+      { fig: qban(IKQ2, 2) + box(insect('t')), say: N('胸') + 'には ' + N('3対 6本の あし') + '。はねの ついている ものも いる' + SRC3,
+        help: { re: 'あしが どこに 何本 あるかの 話', qs: [
+          hq('図の あしは 何本？', ['6本', '4本', '8本'], 0, '6本。上に 3本、下に 3本'),
+          hq('あしが ついているのは？', ['胸', '腹', '頭'], 0, '胸。黄色の 部分')] } },
+      { fig: qban(IKQ2, 2) + box(insect('a')), say: N('腹') + 'は ' + N('いくつかの 節') + 'で できている。頭・胸・腹で、' + N('胸に 6本の あし') + 'が ある ものを ' + N('「昆虫（こん虫）」') + 'と いう' + SRC3,
+        help: { re: '腹の つくりと「こん虫」の 決まりの 話', qs: [
+          hq('腹の たての 線は 何？', ['節（区切り）', 'あし'], 0, '節')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(IKQ3, 3) + box(chain(['種子', '発芽', '葉', '花', '果実'])), say: '植物は ' + N('種子から 発芽して 子葉が 出て、') + N('葉が しげり、花が 咲き、') + N('果実が なって 種子が できる') + '。その 後 ' + N('枯れる') + SRC3,
+        help: { re: '植物が 育つ 順番の 話', qs: [
+          hq('花の 次に できるのは？', ['果実', '葉', '種子だけ'], 0, '果実。その 中に 種子が できる')] } },
+      { fig: qban(IKQ3, 3) + box(plant3()), say: '植物の 体は ' + N('根・茎・葉') + '。' + N('根は 地中') + 'に あり、' + N('茎は 葉や 花を つける') + SRC3,
+        help: { re: '植物の 体の 部分の 話', qs: [
+          hq('土の 中に ある 部分は？', ['根', '茎', '葉'], 0, '根')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['こん虫：<b>卵→幼虫→蛹→成虫</b>（蛹にならないものもいる）', 'こん虫の体：<b>頭・胸・腹</b>、胸に<b>6本のあし</b>', '植物：<b>種子→発芽→葉→花→果実</b>、体は<b>根・茎・葉</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
