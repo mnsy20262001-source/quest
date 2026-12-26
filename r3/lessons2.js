@@ -3333,5 +3333,60 @@
     { t: 'sum', h: 'まとめ', items: ['呼吸：<b>肺</b>で酸素を取り入れ、二酸化炭素などを出す', '消化：口→食道→胃→小腸→大腸。養分は<b>腸から吸収</b>されて血液へ', '<b>心臓</b>の働きで血液が巡り、養分・酸素・二酸化炭素などを運ぶ'] },
     { t: 'ok' }
   ] };
+  // v134：植物の養分と水の通り道（小6）。もんだい1＝葉に日光が当たると何ができる？ もんだい2＝根から吸った水は、どこを通ってどこから出ていく？
+  var SRC6p = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「３ 植物のからだのはたらき」</span>', SRC6k = '<span class="lf-src">出典：神奈川県「ヨウ素を使ったデンプンの検出」</span>';
+  function leaf6(x, c, foil, lab, cap) {
+    var h = '<path d="M' + x + ',100 Q' + (x - 38) + ',60 ' + x + ',18 Q' + (x + 38) + ',60 ' + x + ',100 Z" fill="' + c + '" stroke="' + LINE + '" stroke-width="1.8"/><path d="M' + x + ',100 L' + x + ',26" stroke="' + LINE + '" stroke-width="1"/>';
+    if (foil) h += '<rect x="' + (x - 30) + '" y="30" width="60" height="56" rx="6" fill="#c9ced8" stroke="' + LINE + '" stroke-width="1.5" opacity=".92"/><text x="' + x + '" y="64" text-anchor="middle" font-size="14" font-weight="700" fill="' + LINE + '">箔</text>';
+    return h + '<text x="' + x + '" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">' + lab + '</text><text x="' + x + '" y="134" text-anchor="middle" font-size="11" fill="' + RED + '">' + cap + '</text>'; }
+  function leaves6(k) { // k=0：日光に当てる前の準備、k=1：ヨウ素液に ひたした結果
+    var h = '<svg viewBox="0 0 300 140" class="lv-bar">';
+    h += k ? leaf6(85, '#6b5aa6', 0, '日光に 当てた 葉', '青紫色 → でんぷん あり') + leaf6(215, '#e9e3c9', 0, '遮光した 葉', 'でんぷん なし')
+           : leaf6(85, '#8cc084', 0, '日光に 当てる', '') + leaf6(215, '#8cc084', 1, '遮光する', 'アルミニウム箔で おおう');
+    return h + '</svg>'; }
+  function water6() { // 根 → 茎 → 葉 の水の通り道（しくみの図）
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar"><path d="M150,128 L150,40" stroke="#7aa86f" stroke-width="10"/><path d="M150,128 L150,40" stroke="' + BLUE + '" stroke-width="3"/>';
+    h += '<path d="M150,60 Q190,30 230,40 Q190,70 150,60 Z" fill="#8cc084" stroke="' + LINE + '" stroke-width="1.5"/><path d="M150,60 Q190,48 222,42" stroke="' + BLUE + '" stroke-width="2" fill="none"/>';
+    h += '<path d="M150,80 Q110,50 70,60 Q110,90 150,80 Z" fill="#8cc084" stroke="' + LINE + '" stroke-width="1.5"/><path d="M150,80 Q110,68 78,62" stroke="' + BLUE + '" stroke-width="2" fill="none"/>';
+    h += '<path d="M150,128 L130,146 M150,128 L170,146 M150,128 L150,148" stroke="' + BLUE + '" stroke-width="2.5"/><line x1="40" y1="128" x2="260" y2="128" stroke="#a5835a" stroke-width="2"/>';
+    h += '<text x="255" y="30" text-anchor="end" font-size="12" font-weight="700" fill="' + LINE + '">葉</text><text x="160" y="110" font-size="12" font-weight="700" fill="' + LINE + '">茎</text><text x="182" y="145" font-size="12" font-weight="700" fill="' + LINE + '">根</text>';
+    return h + '<text x="20" y="20" font-size="11" fill="' + BLUE + '">青＝水の 通り道（しくみの 図）</text></svg>'; }
+  function bag6() { // 葉の付いた植物と、葉をとった植物に袋
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    [[80, 1, '葉が 付いて いる', '水が たまって いる'], [220, 0, '葉を とった', 'ほとんど たまって いない']].forEach(function (c) { var x = c[0];
+      h += '<path d="M' + x + ',112 L' + x + ',40" stroke="#7aa86f" stroke-width="5"/>';
+      if (c[1]) h += '<ellipse cx="' + (x - 16) + '" cy="58" rx="16" ry="7" fill="#8cc084"/><ellipse cx="' + (x + 16) + '" cy="72" rx="16" ry="7" fill="#8cc084"/><ellipse cx="' + (x - 14) + '" cy="88" rx="14" ry="6" fill="#8cc084"/>';
+      h += '<path d="M' + (x - 40) + ',112 L' + (x - 40) + ',34 Q' + x + ',14 ' + (x + 40) + ',34 L' + (x + 40) + ',112" fill="rgba(160,200,230,.2)" stroke="' + LINE + '" stroke-width="1.5"/>';
+      if (c[1]) h += '<path d="M' + (x - 40) + ',112 Q' + x + ',100 ' + (x + 40) + ',112 Z" fill="' + BLUE + '" opacity=".6"/>';
+      h += '<text x="' + x + '" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">' + c[2] + '</text><text x="' + x + '" y="144" text-anchor="middle" font-size="11" fill="' + RED + '">' + c[3] + '</text>'; });
+    return h + '</svg>'; }
+  var P6Q = N('葉に 日光が 当たると、') + N('何が できる？');
+  var P6Q2 = N('根から 吸った 水は、') + N('どこを 通って どこから 出る？');
+  L.sci_shokubutsu6 = { goal: '植物の養分と水の通り道', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(P6Q) + box(leaves6(0)), say: '日光が 当たって いる 葉の うち、' + N('アルミニウム箔') + 'などを 被せて ' + N('遮光した 葉') + 'と ' + N('遮光しない 葉') + 'を くらべる' + SRC6,
+        help: { re: '2つの 葉を くらべる 準備の 話', qs: [
+          hq('右の 葉に 被せて いるのは？', ['アルミニウム箔', '水'], 0, 'アルミニウム箔（光を さえぎる）')] } },
+      { fig: qban(P6Q) + box(leaves6(1)), say: N('ヨウ素液') + 'は でんぷんが あると ' + N('青紫色') + 'に 変わる。' + N('日光に 当てた 葉だけ') + 'に でんぷんが あった' + SRC6k + SRC6p,
+        help: { re: 'ヨウ素液で 調べた 結果の 話', qs: [
+          hq('でんぷんが あったのは？', ['日光に 当てた 葉', '遮光した 葉'], 0, '日光に 当てた 葉（左）', hq('青紫色に なったのは、左と 右の どちら？', ['左', '右'], 0, '左'))] } },
+      { fig: qban(P6Q) + TB('答え：でんぷん', '（植物が 日光に 当たると', '自ら つくりだす）'), say: N('もんだいの答え') + '：' + N('葉に 日光が 当たると') + ' ' + N('でんぷんが できる') + '。植物は ' + N('自ら でんぷんを') + ' ' + N('つくりだして いる') + SRC6,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('でんぷんを つくって いるのは？', ['植物 自身', '土'], 0, '植物 自身')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(P6Q2, 2) + box(water6()), say: N('着色した 水') + 'を 吸わせて 切って みると、' + N('根や 茎、葉の 中') + 'には ' + N('水の 通る 決まった 通り道') + 'が あり、全体に 運ばれる' + SRC6p,
+        help: { re: '水の 通り道の 話', qs: [
+          hq('水の 通り道が あるのは？', ['根・茎・葉', '葉だけ'], 0, '根・茎・葉', hq('図の 青い 線は、根から どこまで つながって いる？', ['葉', '根だけ'], 0, '葉'))] } },
+      { fig: qban(P6Q2, 2) + box(bag6()), say: N('透明な 袋') + 'を かぶせると、' + N('葉の 付いた 植物') + 'の 袋には ' + N('水が たまって いる') + '。' + N('葉を とった 植物') + 'の 袋には ' + N('ほとんど たまって いない') + SRC6p,
+        help: { re: '2つの 袋を くらべる 話', qs: [
+          hq('水が たまったのは？', ['葉が 付いて いる 方', '葉を とった 方'], 0, '葉が 付いて いる 方（左）')] } },
+      { fig: qban(P6Q2, 2) + TB('答え：根・茎・葉の 通り道を 通り', '主に 葉から 水蒸気として', '出て いく（蒸散）'), say: N('もんだい 2の答え') + '：根から 吸い上げられた 水は、' + N('根・茎・葉の 通り道') + 'を 通り、' + N('主に 葉から 蒸散') + 'により ' + N('水蒸気として') + ' 排出される' + SRC6,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('水は 主に どこから 出て いく？', ['葉', '根'], 0, '葉（蒸散）')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['葉に<b>日光</b>が当たると<b>でんぷん</b>ができる（ヨウ素液で青紫色）', '根・茎・葉には<b>水の通り道</b>があり、すみずみまで水が行きわたる', '根から吸い上げた水は、主に<b>葉から蒸散</b>により水蒸気として出ていく'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
