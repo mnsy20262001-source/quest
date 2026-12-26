@@ -2843,5 +2843,81 @@
     { t: 'sum', h: 'まとめ', items: ['電磁石は<b>電流を流しているときだけ</b>磁石と同じ働き。N極とS極がある', '<b>電流の向きを反対</b>にすると、<b>極も反対</b>になる', '<b>電流を強く</b>する・<b>導線の巻数を増やす</b>と、電磁石の働きは大きくなる'] },
     { t: 'ok' }
   ] };
+  // v125：植物の発芽・成長・結実（小5）。もんだい1＝発芽に 必要な ものは？ もんだい2＝発芽の 養分は？ もんだい3＝実は どうやって できる？ 中身は解説 理科編 小5 B(1) と宮城県の授業資料「植物の発芽と成長」の板書
+  var SRC5h = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「植物の発芽と成長」</span>';
+  function cups2(a, b) { // 2つを くらべる：a・b＝[ラベル, 発芽した？]
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    [[40, a], [170, b]].forEach(function (c) { var x = c[0], o = c[1];
+      h += '<path d="M' + x + ',50 L' + (x + 8) + ',110 L' + (x + 82) + ',110 L' + (x + 90) + ',50 Z" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+      if (o[2]) h += '<rect x="' + (x + 5) + '" y="86" width="80" height="22" fill="#cfe0fb"/>';
+      h += '<rect x="' + (x + 6) + '" y="80" width="78" height="8" fill="#e9e2cf"/><ellipse cx="' + (x + 45) + '" cy="76" rx="9" ry="6" fill="#d9b26b" stroke="' + LINE + '" stroke-width="1.5"/>';
+      if (o[1]) h += '<path d="M' + (x + 45) + ',72 Q' + (x + 45) + ',50 ' + (x + 45) + ',36" stroke="#3c8a3c" stroke-width="3" fill="none"/><ellipse cx="' + (x + 36) + '" cy="36" rx="9" ry="5" fill="#5bb05b"/><ellipse cx="' + (x + 54) + '" cy="36" rx="9" ry="5" fill="#5bb05b"/>';
+      h += '<text x="' + (x + 45) + '" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">' + o[0] + '</text><text x="' + (x + 45) + '" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="' + (o[1] ? RED : '#7a7f8c') + '">' + (o[1] ? '発芽した' : '発芽しない') + '</text>'; });
+    return h + '</svg>'; }
+  function iodine() { // 発芽前の 種子 と 発芽後の なえ に ヨウ素液
+    var h = '<svg viewBox="0 0 300 140" class="lv-bar">';
+    h += '<ellipse cx="80" cy="64" rx="40" ry="26" fill="#4a3a8a" stroke="' + LINE + '" stroke-width="2"/><text x="80" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">発芽前の 種子</text><text x="80" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="' + RED + '">青むらさき色</text>';
+    h += '<path d="M220,96 L220,40" stroke="#3c8a3c" stroke-width="4"/><ellipse cx="204" cy="40" rx="16" ry="8" fill="#5bb05b"/><ellipse cx="236" cy="40" rx="16" ry="8" fill="#5bb05b"/><ellipse cx="220" cy="80" rx="14" ry="8" fill="#e6d48a" stroke="' + LINE + '" stroke-width="1.5"/>';
+    return h + '<text x="220" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="' + LINE + '">発芽後の なえ</text><text x="220" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="#7a7f8c">色の 変化は 見られない</text></svg>'; }
+  function flower() { // 花の つくり（名前だけ、形は 例）
+    var h = '<svg viewBox="0 0 300 160" class="lv-bar">';
+    h += '<path d="M150,150 L150,104" stroke="#3c8a3c" stroke-width="4"/><path d="M128,104 Q150,118 172,104 L166,96 L134,96 Z" fill="#5bb05b" stroke="' + LINE + '" stroke-width="1.5"/>';
+    h += '<path d="M134,96 Q100,60 112,30 Q132,52 140,92 Z M166,96 Q200,60 188,30 Q168,52 160,92 Z" fill="#f6b9c9" stroke="' + LINE + '" stroke-width="1.5"/>';
+    h += '<path d="M150,94 L150,40" stroke="#3c8a3c" stroke-width="3"/><ellipse cx="150" cy="88" rx="7" ry="9" fill="#9ccf7a" stroke="' + LINE + '" stroke-width="1.5"/><circle cx="150" cy="38" r="4" fill="#3c8a3c"/>';
+    h += '<path d="M140,92 L132,52 M160,92 L168,52" stroke="#c99a2e" stroke-width="2"/><circle cx="132" cy="50" r="4" fill="#ffd84d" stroke="' + LINE + '" stroke-width="1"/><circle cx="168" cy="50" r="4" fill="#ffd84d" stroke="' + LINE + '" stroke-width="1"/>';
+    h += '<text x="216" y="40" font-size="12" font-weight="700" fill="' + RED + '">めしべ</text><path d="M214,36 L156,40" stroke="' + RED + '" stroke-width="1"/>';
+    h += '<text x="216" y="64" font-size="12" font-weight="700" fill="#c99a2e">おしべ</text><path d="M214,60 L172,52" stroke="#c99a2e" stroke-width="1"/>';
+    h += '<text x="36" y="56" font-size="12" font-weight="700" fill="#d0607e">花びら</text><path d="M74,52 L110,52" stroke="#d0607e" stroke-width="1"/>';
+    h += '<text x="36" y="110" font-size="12" font-weight="700" fill="#3c8a3c">がく</text><path d="M64,106 L130,104" stroke="#3c8a3c" stroke-width="1"/>';
+    return h + '<text x="216" y="98" font-size="11" fill="' + LINE + '">めしべの もと</text><path d="M214,94 L158,88" stroke="' + LINE + '" stroke-width="1"/></svg>'; }
+  var HGQ = N('種子が 発芽するには、') + N('何が 必要？');
+  var HGQ2 = N('発芽するとき、') + N('何を 養分に している？');
+  var HGQ3 = N('実は、') + N('どうやって できる？');
+  L.sci_hatsuga5 = { goal: '植物の発芽・成長・結実', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(HGQ) + box(cups2(['水 あり', 1, 1], ['水 なし', 0, 0]), '水だけを 変えて くらべる（空気・温度は 同じ）'), say: N('水だけを 変えて') + ' くらべる。' + N('水が ないと') + ' ' + N('発芽しない') + '。発芽には ' + N('水が 必要') + SRC5h,
+        help: { re: '水の 条件を 変えた 実験の 話', qs: [
+          hq('発芽したのは どちら？', ['水 あり', '水 なし'], 0, '水 あり（左）'),
+          hq('この 実験で 変えた 条件は？', ['水だけ', '水と 温度'], 0, '水だけ。ほかは 同じに する')] } },
+      { fig: qban(HGQ) + TB('空気・温度も 同じように', '1つずつ 変えて 調べる', '（ほかの 条件は 一定に する）'), say: N('空気や 温度も') + '、' + N('1つだけ 変えて') + ' 調べる。たとえば ' + N('水や 空気を 一定に') + 'して ' + N('温度だけを 変える') + SRC5,
+        help: { re: '条件の 変え方の 話', qs: [
+          hq('温度を 調べる とき、水と 空気は？', ['同じに する', '一緒に 変える'], 0, '同じに する')] } },
+      { fig: qban(HGQ) + TB('答え：水・空気・', '適当な 温度が 必要'), say: N('もんだいの答え') + '：' + N('水、空気、') + N('適当な 温度') + 'が 必要' + SRC5h,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('発芽に 必要な ものに 入らないのは？', ['肥料', '水'], 0, '肥料。肥料は 成長に 関係する もの')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(HGQ2, 2) + TB('でんぷんが あると', 'ヨウ素液は', '黄色 → 青むらさき色'), say: N('でんぷん') + 'が あるか 調べるには ' + N('ヨウ素液') + 'を 使う。でんぷんが あると ' + N('黄色から 青むらさき色') + 'に 変わる' + SRC5 + SRC5h,
+        help: { re: 'ヨウ素液で でんぷんを 調べる 方法の 話', qs: [
+          hq('でんぷんが あると、ヨウ素液は 何色に なる？', ['青むらさき色', '黄色の まま'], 0, '青むらさき色')] } },
+      { fig: qban(HGQ2, 2) + box(iodine()), say: N('発芽前の 種子') + 'は ' + N('青むらさき色') + '。' + N('発芽後の なえ') + 'では ' + N('色の 変化は 見られない') + SRC5h,
+        help: { re: '発芽の 前と 後を くらべる 話', qs: [
+          hq('青むらさき色に なったのは？', ['発芽前の 種子', '発芽後の なえ'], 0, '発芽前の 種子（左）')] } },
+      { fig: qban(HGQ2, 2) + TB('答え：種子の 中の でんぷん', '（発芽する ときの 養分として', '使われる）'), say: N('もんだい 2の答え') + '：' + N('種子の 中の でんぷん') + 'が ' + N('発芽する ときの 養分') + 'として 使われる' + SRC5h,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('発芽の 養分は、どこに ある？', ['種子の 中', '土の 中'], 0, '種子の 中')] } }
+    ] },
+    { t: 'scene', h: 'せいちょう', steps: [
+      { fig: TB('発芽した 後、よく 育つには', '日光や 肥料などが 関係する'), say: '発芽した あとの ' + N('成長') + 'には、' + N('日光や 肥料など') + 'が 関係している。' + N('発芽の 条件と 混同しない') + SRC5,
+        help: { re: '成長に 関係する ものの 話', qs: [
+          hq('成長に 関係するのは？', ['日光や 肥料', '音や 声'], 0, '日光や 肥料')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 3', steps: [
+      { fig: qban(HGQ3, 3) + box(flower(), '花の つくり（形は 例）'), say: '花には ' + N('おしべ・めしべ・') + N('がく・花びら') + 'が ある' + SRC5,
+        help: { re: '花の つくりの 名前の 話', qs: [
+          hq('花の まん中に ある、先が 丸い 部分は？', ['めしべ', 'がく'], 0, 'めしべ（赤い 字）')] } },
+      { fig: qban(HGQ3, 3) + TB('① 花粉が めしべの 先に 付く', '② めしべの もとが 実に なる', '③ 実の 中に 種子が できる'), say: N('花粉が めしべの 先に') + ' 付くと、' + N('めしべの もとが 実に') + ' なり、' + N('実の 中に 種子') + 'が できる' + SRC5,
+        help: { re: '実が できる 順番の 話', qs: [
+          hq('実に なるのは、花の どこ？', ['めしべの もと', 'おしべ', '花びら'], 0, 'めしべの もと')] } },
+      { fig: qban(HGQ3, 3) + TB('自然の 中では', '風や 昆虫などが', '花粉を 運ぶ（受粉）'), say: N('自然の 中') + 'では、' + N('風や 昆虫など') + 'に よって ' + N('花粉が 運ばれて') + ' 受粉し、実が できる' + SRC5,
+        help: { re: '花粉を 運ぶ ものの 話', qs: [
+          hq('花粉を 運ぶ ものは？', ['風や 昆虫など', '石'], 0, '風や 昆虫など')] } },
+      { fig: qban(HGQ3, 3) + TB('答え：花粉が めしべの 先に 付くと', 'めしべの もとが 実に なり', '実の 中に 種子が できる'), say: N('もんだい 3の答え') + '：' + N('受粉する') + 'と、' + N('めしべの もとが 実に') + ' なる' + SRC5,
+        help: { re: 'もんだい3の 答えの 話', qs: [
+          hq('めしべの 先に 何が 付くと 実が できる？', ['花粉', '水'], 0, '花粉')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['発芽には<b>水・空気・適当な温度</b>が必要（条件は1つずつ変えて調べる）', '発芽の養分は<b>種子の中のでんぷん</b>（ヨウ素液で青むらさき色）', '成長には<b>日光や肥料</b>などが関係', '花粉が<b>めしべの先</b>に付くと、<b>めしべのもと</b>が実になり、中に種子ができる'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
