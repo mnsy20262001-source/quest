@@ -2563,5 +2563,48 @@
     { t: 'sum', h: 'まとめ', items: ['電気の流れを<b>電流</b>という', '<b>直列つなぎ</b>（＋極と別の－極をつなぐ）は電流が強くなり、豆電球が<b>明るく</b>なる', '<b>並列つなぎ</b>（＋極どうし・－極どうし）は1このときと<b>ほとんど変わらない</b>', '乾電池の<b>向きを変える</b>と電流の向きが変わり、モーターの<b>回る向きが変わる</b>'] },
     { t: 'ok' }
   ] };
+  // v120：人の体のつくりと運動（小4）。もんだい1＝人は どうやって 体を 動かしている？ もんだい2＝骨の 働きは？ 中身は解説 理科編 小4 B(1) と宮城県の授業資料
+  var SRC4h = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「動物のからだのつくりと運動」</span>', SRC4h2 = '<span class="lf-src">出典：宮城県の教育用Webページ掲載の授業資料「人の体のつくりと運動」</span>';
+  function arm(k) { // touch（骨と筋肉）/ joint（関節）/ mus（内側と外側の 筋肉）
+    var h = '<svg viewBox="0 0 300 150" class="lv-bar">';
+    h += '<rect x="16" y="46" width="268" height="68" rx="30" fill="#f6d7c3" stroke="' + LINE + '" stroke-width="2"/>';
+    var mc = k === 'mus' || k === 'touch' ? '#e98b8b' : '#efb3a8';
+    h += '<ellipse cx="88" cy="62" rx="46" ry="9" fill="' + mc + '"/><ellipse cx="88" cy="98" rx="46" ry="9" fill="' + mc + '"/>';
+    h += '<rect x="34" y="74" width="106" height="12" rx="6" fill="#fff" stroke="' + LINE + '" stroke-width="2"/><rect x="160" y="74" width="106" height="12" rx="6" fill="#fff" stroke="' + LINE + '" stroke-width="2"/>';
+    if (k === 'touch') h += '<line x1="88" y1="56" x2="88" y2="30" stroke="' + RED + '" stroke-width="2"/><text x="88" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="' + RED + '">やわらかい 所 ＝ 筋肉</text>' +
+      '<line x1="214" y1="86" x2="214" y2="128" stroke="' + BLUE + '" stroke-width="2"/><text x="214" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="' + BLUE + '">かたい 所 ＝ 骨</text>';
+    if (k === 'joint') h += '<circle cx="150" cy="80" r="16" fill="none" stroke="' + RED + '" stroke-width="3"/><line x1="150" y1="64" x2="150" y2="32" stroke="' + RED + '" stroke-width="2"/><text x="150" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="' + RED + '">曲がる 所 ＝ 関節</text>' +
+      '<text x="70" y="140" text-anchor="middle" font-size="12" fill="#7a7f8c">曲がらない</text><text x="214" y="140" text-anchor="middle" font-size="12" fill="#7a7f8c">曲がらない</text>';
+    if (k === 'mus') h += '<text x="88" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="' + RED + '">内側の 筋肉</text><text x="88" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="' + RED + '">外側の 筋肉</text>';
+    return h + '</svg>'; }
+  var KRQ = N('人は、どうやって') + ' ' + N('体を 動かしている？');
+  var KRQ2 = N('かたい 骨は、') + N('何の 役に 立っている？');
+  L.sci_karada4 = { goal: '人の体のつくりと運動', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(KRQ) + box(arm('touch'), 'のばした うでの 中の 様子'), say: 'うでを さわると、' + N('かたい 所と') + ' ' + N('やわらかい 所が ある') + '。' + N('かたい 所が 骨') + '、' + N('やわらかい 所が 筋肉') + SRC4h,
+        help: { re: '体の かたい 所と やわらかい 所の 名前の 話', qs: [
+          hq('図の 白い ぼう（かたい 所）は？', ['骨', '筋肉'], 0, '骨', hq('おしても へこまないのは？', ['かたい 所', 'やわらかい 所'], 0, 'かたい 所')),
+          hq('やわらかい 所は？', ['筋肉', '骨'], 0, '筋肉')] } },
+      { fig: qban(KRQ) + box(arm('joint')), say: '体には ' + N('曲がる 所と') + ' ' + N('曲がらない 所が ある') + '。' + N('曲がる 所を 関節') + 'と いう' + SRC4,
+        help: { re: '体の 曲がる 所の 名前の 話', qs: [
+          hq('図で 赤い 丸の 所（曲がる 所）は？', ['関節', '筋肉'], 0, '関節。体の 曲がる 所')] } },
+      { fig: qban(KRQ) + box(arm('mus')), say: 'うでの ' + N('内側にも 外側にも') + ' 筋肉が ある。曲げたり のばしたり するとき、' + N('筋肉が 縮んだり') + ' ' + N('ゆるんだり') + ' して いる' + SRC4h2,
+        help: { re: 'うでを 動かす ときの 筋肉の 話', qs: [
+          hq('うでを 曲げのばし するとき、筋肉は？', ['縮んだり ゆるんだり する', '何も 変わらない'], 0, '縮んだり ゆるんだり する')] } },
+      { fig: qban(KRQ) + TB('縮む → かたく なる', 'ゆるむ → やわらかく なる'), say: N('筋肉は 縮むと かたく') + '、' + N('ゆるむと やわらかく なる') + '。力こぶを さわると わかる' + SRC4h2,
+        help: { re: '筋肉の かたさが 変わる 話', qs: [
+          hq('筋肉が 縮むと？', ['かたく なる', 'やわらかく なる'], 0, 'かたく なる')] } },
+      { fig: qban(KRQ) + TB('答え：骨と 筋肉の 働きで 動く', '筋肉が 縮んだり ゆるんだり して', '関節の 所で 曲がる'), say: N('もんだいの答え') + '：' + N('骨と 筋肉の 働き') + 'で 体を 動かす。' + N('筋肉が 縮んだり ゆるんだり') + 'して、' + N('関節で 曲がる') + SRC4 + SRC4h,
+        help: { re: 'もんだい1の 答えの まとめの 話', qs: [
+          hq('人が 体を 動かせるのは、何と 何の 働き？', ['骨と 筋肉', 'かみの毛と つめ'], 0, '骨と 筋肉')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(KRQ2, 2) + TB('骨の 働き', '① 体を 支える', '② 内臓を 守る'), say: N('骨の 働きは、') + N('体を 支える こと') + 'と、' + N('内臓を 守る こと') + SRC4h,
+        help: { re: '骨の 2つの 働きの 話', qs: [
+          hq('骨の 働きは？', ['体を 支える・内臓を 守る', '食べ物の 味を 感じる'], 0, '体を 支える・内臓を 守る')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['体の<b>かたい所が骨</b>、<b>やわらかい所が筋肉</b>。曲がる所を<b>関節</b>という', '筋肉が<b>縮んだりゆるんだり</b>して体が動く（縮むとかたく、ゆるむとやわらかく）', '骨は<b>体を支え</b>、<b>内臓を守る</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
