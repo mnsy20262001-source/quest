@@ -4016,5 +4016,45 @@
     { t: 'sum', h: 'まとめ', items: ['値段は <b>How much is 〜?</b>　答えは <b>It\'s 〜 yen.</b>', 'ほしい物は <b>I want 〜.</b>　断るときは <b>No, thank you.</b>', '注文は <b>What would you like?</b> に <b>I\'d like 〜.</b>'] },
     { t: 'ok' }
   ] };
+  // v150：道案内・旅行（英語の場面）。もんだい1＝公園への道をどう教える？ もんだい2＝行きたい国をどう話す？
+  function walkMap(step) { // 解説の 例「Go straight for three blocks. Turn right. You can see it on your right.」の 地図（アプリで かいた 図）
+    var h = '<svg viewBox="0 0 300 220" class="lv-bar"><rect x="0" y="0" width="300" height="220" fill="#eef4e6"/>';
+    [40, 95, 150, 205].forEach(function (y) { h += '<rect x="0" y="' + (y - 9) + '" width="300" height="18" fill="#d9d9d9"/>'; });
+    h += '<rect x="61" y="0" width="18" height="220" fill="#d9d9d9"/>';
+    [[60, 60], [60, 115], [60, 170]].forEach(function (b, i) { h += '<text x="98" y="' + (b[1] + 6) + '" font-size="11" fill="' + INK + '">ブロック ' + (3 - i) + '</text>'; });
+    h += '<rect x="170" y="54" width="70" height="30" rx="5" fill="#8cc63f" stroke="' + LINE + '"/><text x="205" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">park</text>';
+    h += '<circle cx="70" cy="212" r="7" fill="#004d98"/><text x="86" y="216" font-size="11" fill="' + INK + '">スタート</text>';
+    if (step >= 1) h += '<path d="M70,205 L70,44" stroke="' + RED + '" stroke-width="4" fill="none"/><path d="M63,52 L70,40 L77,52" fill="' + RED + '"/>';
+    if (step >= 2) h += '<path d="M70,40 L160,40" stroke="' + RED + '" stroke-width="4" fill="none"/><path d="M152,33 L164,40 L152,47" fill="' + RED + '"/>';
+    if (step >= 3) h += '<text x="205" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="' + RED + '">右側に 見える</text>';
+    return h + '</svg>'; }
+  var E3Q = N('公園への 道を、') + N('英語で どう 教える？');
+  var E3Q2 = N('行きたい 国や、その 国の') + N('よさを どう 話す？');
+  L.en_michi = { goal: '道案内・旅行', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(E3Q) + box(duo([['A', 'Where is the park?']]), '道を 聞く'), say: N('Where is the park?') + '＝公園は どこですか？　' + N('Where') + 'は「どこ」' + SRCGE,
+        help: { re: '道を 聞く 話', qs: [
+          hq('「どこ」は？', ['Where', 'What'], 0, 'Where')] } },
+      { fig: qban(E3Q) + box(walkMap(1), 'Go straight for three blocks.（地図は アプリの 例）'), say: N('Go straight for three blocks.') + '＝まっすぐ 3ブロック 行って ください' + SRCGE,
+        help: { re: 'まっすぐ 行く 話', qs: [
+          hq('「まっすぐ 行って」は？', ['Go straight.', 'Turn left.'], 0, 'Go straight.')] } },
+      { fig: qban(E3Q) + box(walkMap(2), 'Turn right.（地図は アプリの 例）'), say: N('Turn right.') + '＝右に 曲がって ください。左なら ' + N('Turn left.') + SRCGE,
+        help: { re: '曲がる 話', qs: [
+          hq('「右に 曲がって」は？', ['Turn right.', 'Turn left.'], 0, 'Turn right.')] } },
+      { fig: qban(E3Q) + box(walkMap(3), 'You can see it on your right.'), say: N('もんだいの答え') + '：' + N('Go straight for three blocks.') + ' ' + N('Turn right.') + ' ' + N('You can see it on your right.') + '＝右側に 見えます' + SRCGE,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('「右側に 見えます」は？', ['You can see it on your right.', 'Turn right.'], 0, 'You can see it on your right.')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(E3Q2, 2) + box(duo([['A', 'Where do you want to go?'], ['B', 'I want to go to Australia.']]), '行きたい 国'), say: N('Where do you want to go?') + '＝どこに 行きたいですか？　' + N('I want to go to Australia.') + '＝オーストラリアに 行きたいです' + SRCGE,
+        help: { re: '行きたい 所の 話', qs: [
+          hq('「〜に 行きたい」は？', ['I want to go to 〜.', "I'm from 〜."], 0, 'I want to go to 〜.')] } },
+      { fig: qban(E3Q2, 2) + box(elist([['Brazil is a nice country.', 'すてきな 国'], ['You can see Iguazu Falls.', '〜を 見られる']]), '答え：国の よさを 伝える'), say: N('もんだい 2の答え') + '：' + N('Brazil is a nice country.') + '＝ブラジルは すてきな 国です。' + N('You can see Iguazu Falls.') + '＝イグアスの 滝を 見る ことが できます' + SRCGE,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('「〜を 見る ことが できます」は？', ['You can see 〜.', 'I like 〜.'], 0, 'You can see 〜.')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['道を聞く <b>Where is 〜?</b>', '道を教える <b>Go straight.</b>／<b>Turn right.</b>／<b>Turn left.</b>／<b>You can see it on your right.</b>', '旅行 <b>Where do you want to go?</b> に <b>I want to go to 〜.</b>'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();

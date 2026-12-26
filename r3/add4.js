@@ -1105,6 +1105,24 @@
   ]);
   var gse2 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse2 && gse2.ids.indexOf('en_kaimono') < 0) { var ate2 = gse2.ids.indexOf('en_aisatsu'); gse2.ids.splice(ate2 < 0 ? gse2.ids.length : ate2 + 1, 0, 'en_kaimono'); }
+  // v150：英語の場面「道案内・旅行」を1つの単元に。英語の表現は学習指導要領解説 外国語編（外国語科）の表現例だけ。日本語はアプリの訳
+  listU('en_michi', '道案内・旅行（英語の場面）', '小5〜小6', 'en', '道を聞く人と教える人。どこへ、どう行く？', [
+    ['道を聞く「公園はどこですか？」', 'Where is the park?', ['What is the park?', 'How much is the park?', 'Where do you want to go?'], EN('Where is the park?') + '（公園はどこですか？）' + GE],
+    ['道を教える「まっすぐ行ってください」', 'Go straight.', ['Turn left.', 'Turn right.', 'Come here, please.'], EN('Go straight.') + '（まっすぐ行ってください）' + GE],
+    ['道を教える「左に曲がってください」', 'Turn left.', ['Turn right.', 'Go straight.', 'You can see it on your right.'], EN('Turn left.') + '（左に曲がってください）' + GE],
+    ['「右に曲がって」と道を教える', 'Turn right.', ['Turn left.', 'Go straight.', 'Excuse me.'], EN('Turn right.') + '（右に曲がってください）' + GE],
+    ['「まっすぐ3ブロック行ってください」', 'Go straight for three blocks.', ['Turn right at the third corner.', 'Go straight. Turn left.', 'You can see it on your right.'], EN('Go straight for three blocks.') + '（まっすぐ3ブロック行ってください）' + GE],
+    ['「（それは）右側に見えます」', 'You can see it on your right.', ['Turn right.', 'You can see a house.', "It's in the house."], EN('You can see it on your right.') + '（右側に見えます）' + GE],
+    ['「3つ目の角で右に曲がってください」', 'Turn right at the third corner.', ['Go straight for three blocks.', 'Turn left.', 'You can see it on your right.'], EN('Turn right at the third corner.') + '（3つ目の角で右に曲がってください）は「命令する」表現の例' + GE],
+    ['「家が見えます」', 'You can see a house.', ["It's in the house.", 'I have a house.', 'Where is the house?'], EN('You can see a house.') + '（家が見えます）' + GE],
+    ['「Where is the treasure box?」に「（それは）家の中にあります」', "It's in the house.", ['You can see a house.', 'Where is the house?', "It's nine hundred yen."], EN("It's in the house.") + '（家の中にあります）' + GE],
+    ['旅行の話で「どこに行きたいですか？」', 'Where do you want to go?', ['Where is the park?', 'What would you like?', 'What fruits do you want?'], EN('Where do you want to go?') + '（どこに行きたいですか？）' + GE],
+    ['「Where do you want to go?」に「オーストラリアに行きたいです」', 'I want to go to Australia.', ["I'm from Australia.", 'Australia is a nice country.', 'I like Australia.'], EN('I want to go to Australia.') + '（オーストラリアに行きたいです）' + GE],
+    ['旅行の紹介で「ブラジルはすてきな国です」', 'Brazil is a nice country.', ["I'm from Brazil.", 'I want to go to Brazil.', 'You can see Brazil.'], EN('Brazil is a nice country.') + '（ブラジルはすてきな国です）' + GE],
+    ['旅行の紹介で「イグアスの滝を見ることができます」', 'You can see Iguazu Falls.', ['I want to go to Iguazu Falls.', 'Where is Iguazu Falls?', 'I like Iguazu Falls.'], EN('You can see Iguazu Falls.') + '（イグアスの滝を見ることができます）' + GE]
+  ]);
+  var gse3 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
+  if (gse3 && gse3.ids.indexOf('en_michi') < 0) { var ate3 = gse3.ids.indexOf('en_kaimono'); gse3.ids.splice(ate3 < 0 ? gse3.ids.length : ate3 + 1, 0, 'en_michi'); }
   // v94：食料生産（小5）を1つの単元に。答えは学習指導要領解説 社会編 第5学年 内容(2) の本文だけ
   var K5 = '（指導要領解説 社会編・小5）';
   listU('soc_food', '日本の食料生産（農業・水産業）（小5）', '小5', 'soc', '食べ物が「つくられて → 運ばれて → 売られる」までを思いうかべよう。', [
