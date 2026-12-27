@@ -347,7 +347,7 @@
     return '答えの<b>最初の字</b>は「' + a.charAt(0) + '」。';
   }
   function choiceHint(p) {
-    var hq = window.HINTQ && window.HINTQ[stripT(p.q)]; if (hq) return hq;
+    var hq = window.HINTQ && (window.HINTQ[stripT(p.q)] || window.HINTQ[stripT(p.q).replace(/[\s　]+/g, '')]); if (hq) return hq; // v156：スペース入りの問題文（英語など）も、手で書いたヒントを使う
     var qs0 = stripT(p.q), asc = /^[\x20-\x7E]+$/.test(String(p.a));
     if (/述語は/.test(qs0)) return '述語は「どうする・どんなだ・何だ」にあたる言葉。<b>文の終わりの方</b>から見てみよう。';
     if (/主語は/.test(qs0)) return '先に述語（文の終わりの方）を見つけて、「<b>だれが（何が）</b>〜？」と聞いてみよう。';

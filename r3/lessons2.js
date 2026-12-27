@@ -4219,5 +4219,30 @@
     { t: 'sum', h: 'まとめ', items: ['<b>俳句</b>＝五・七・五の 十七音', '<b>短歌</b>＝五・七・五・七・七の 三十一音', '<b>文語調</b>：ふだんの 話し言葉と ちがう 調子。歴史的仮名遣いや 古典の 語句が 使われる'] },
     { t: 'ok' }
   ] };
+  // v156：送り仮名（国語）。もんだい1＝「かく」はどこから送る？ もんだい2＝「あたたかだ」「あかるい」は？ 中身は内閣告示「送り仮名の付け方」通則1の本則・例外だけ
+  var SRCOK = '<span class="lf-src">出典：内閣告示「送り仮名の付け方」（文化庁）</span>';
+  var J5Q = '「' + N('かく') + '」を 漢字で 書く。' + N('送り仮名は どこから？');
+  var J5Q2 = '「' + N('あたたかだ') + '」「' + N('あかるい') + '」の ' + N('送り仮名は？');
+  function okU(k, r) { return TB(k + '<u style="text-decoration-color:' + RED + ';text-decoration-thickness:3px">' + r + '</u>'); }
+  L.jp_okuri = { goal: '送り仮名', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(J5Q) + TB('書<u style="text-decoration-color:' + RED + ';text-decoration-thickness:3px">か</u>ない', '書<u style="text-decoration-color:' + RED + ';text-decoration-thickness:3px">き</u>ます', '書<u style="text-decoration-color:' + RED + ';text-decoration-thickness:3px">く</u>', '書<u style="text-decoration-color:' + RED + ';text-decoration-thickness:3px">け</u>ば'), say: '使い方で 形が 変わる（' + N('活用')  + '）。変わるのは 赤い 線の 所だけ',
+        help: { re: '「かく」の 形が 変わる 所を 見る 話', qs: [
+          hq('「書かない」「書きます」で、変わった 所は？', ['か と き', '書'], 0, '「か」と「き」')] } },
+      { fig: qban(J5Q) + okU('書', 'く'), say: N('もんだいの答え') + '：形が 変わる 所＝' + N('活用語尾') + 'を 送る。だから「' + N('書く') + '」' + SRCOK,
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('「かく」は？', ['書く', '書かく'], 0, '書く')] } }
+    ] },
+    { t: 'scene', h: 'もんだい 2', steps: [
+      { fig: qban(J5Q2, 2) + okU('暖', 'かだ'), say: '「か」「やか」「らか」を ふくむ 言葉（' + N('暖かだ') + '・' + N('穏やかだ') + '・' + N('明らかだ') + '）は、その 音から 送る' + SRCOK,
+        help: { re: '「か」から 送る 言葉の 話', qs: [
+          hq('「あたたかだ」は？', ['暖かだ', '暖だ'], 0, '暖かだ')] } },
+      { fig: qban(J5Q2, 2) + okU('明', 'るい') + okU('少', 'ない'), say: N('もんだい 2の答え') + '：' + N('暖かだ') + '・' + N('明るい') + '。「明るい」「少ない」「小さい」などは、告示に 決まった 形として 書いて ある 語' + SRCOK,
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('「あかるい」は？', ['明るい', '明かるい'], 0, '明るい')] } }
+    ] },
+    { t: 'sum', h: 'まとめ', items: ['基本は 形が 変わる 所（<b>活用語尾</b>）を 送る：<b>書く</b>', '「か・やか・らか」は そこから：<b>暖かだ</b>・<b>穏やかだ</b>・<b>明らかだ</b>', '決まった 形の 語：<b>明るい</b>・<b>少ない</b>・<b>小さい</b> など'] },
+    { t: 'ok' }
+  ] };
   [].forEach(function (id) { if (L[id]) L[id].hold = true; });
 })();
