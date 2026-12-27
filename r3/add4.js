@@ -1257,6 +1257,24 @@
   ]);
   var gj5 = D.GROUPS.filter(function (x) { return x.subj === 'jp'; })[0];
   if (gj5 && gj5.ids.indexOf('jp_okuri') < 0) { var atj5 = gj5.ids.indexOf('jp_kaki'); gj5.ids.splice(atj5 < 0 ? gj5.ids.length : atj5 + 1, 0, 'jp_okuri'); }
+  // v157：国語「片仮名で書く語」（小1・2 ⑴ウ）を1つの単元に。種類は学習指導要領解説 国語編の本文、どの語がどの種類かは辞書データ JMdict（擬声語・擬態語の印、外国語の元の言葉）で確認
+  var KTS = '解説：「擬声語や擬態語，外国の地名や人名，外来語など片仮名で書く語」（解説 国語編）';
+  var KT3 = ['擬声語や擬態語', '外国の地名や人名', '外来語', '漢字で書く日本の言葉'];
+  function ktI(w, k, why) { return ['「' + w + '」は、片仮名で書く語のどの種類？', KT3[k], KT3.filter(function (x, i) { return i !== k; }), '「' + w + '」は<b>' + KT3[k] + '</b>。' + why + '。' + KTS]; }
+  listU('jp_katakana', '片仮名で書く語（ワンワン・ブラジル・パン）', '小1〜小2', 'jp', '片仮名で書くのは、音や様子の言葉・外国の地名や人名・外来語など。', [
+    ['片仮名で書く語の種類として、解説にあるものは？', '擬声語や擬態語、外国の地名や人名、外来語など', ['動きを表す言葉（走る・食べる など）', '漢字で書く日本の地名', '文の終わりの言葉（です・ます）'], KTS],
+    ktI('ワンワン', 0, '辞書データ JMdict で「onomatopoeic or mimetic word（擬声語・擬態語）」の印がある'),
+    ktI('キラキラ', 0, '辞書データ JMdict で「onomatopoeic or mimetic word（擬声語・擬態語）」の印がある'),
+    ktI('ザーザー', 0, '辞書データ JMdict で「onomatopoeic or mimetic word（擬声語・擬態語）」の印がある'),
+    ktI('ブラジル', 1, '辞書データ JMdict「Brazil」＝外国の国の名前'),
+    ktI('パリ', 1, '辞書データ JMdict「Paris (France)」＝外国の都市の名前'),
+    ktI('パン', 2, '辞書データ JMdict で、元はポルトガル語「pão」'),
+    ktI('ガラス', 2, '辞書データ JMdict で、元はオランダ語「glas」'),
+    ktI('コップ', 2, '辞書データ JMdict で、元はポルトガル語「copo」・オランダ語「Kop」'),
+    ['ふつう片仮名で書く語はどれ？', 'サッカー', ['こころ', 'はしる', 'やま'], '「サッカー」は外来語（辞書データ JMdict「soccer」）。ほかは日本の言葉で、漢字（心・走る・山）や平仮名で書く。' + KTS]
+  ]);
+  var gj6 = D.GROUPS.filter(function (x) { return x.subj === 'jp'; })[0];
+  if (gj6 && gj6.ids.indexOf('jp_katakana') < 0) { var atj6 = gj6.ids.indexOf('jp_okuri'); gj6.ids.splice(atj6 < 0 ? gj6.ids.length : atj6 + 1, 0, 'jp_katakana'); }
   // v94：食料生産（小5）を1つの単元に。答えは学習指導要領解説 社会編 第5学年 内容(2) の本文だけ
   var K5 = '（指導要領解説 社会編・小5）';
   listU('soc_food', '日本の食料生産（農業・水産業）（小5）', '小5', 'soc', '食べ物が「つくられて → 運ばれて → 売られる」までを思いうかべよう。', [
