@@ -2294,6 +2294,50 @@
     { t: 'guess', h: '自分でやってみよう', fig: box(sent([['I', 's'], ['like', 'v'], ['( ? )']])), q: 'わたしは彼が好き', o: ['him', 'he', 'his'], a: 0, why: '動詞 like のうしろ → <b>him</b>' },
     { t: 'ok' }
   ] };
+  // v195：小学校の英語表現と 疑問詞を「もんだい」の話に。文と 答えは 練習（basics2.js en_phrase・en_wh）と 同じ
+  function whTbl(rows, hi) { return '<table class="ls-tbl">' + rows.map(function (r) { return '<tr' + (r[0] === hi ? ' style="background:#fde7ef"' : '') + '><th class="en">' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
+  // v195：アルファベットを「もんだい」の話に。練習（add2.js en_abc）の 形＝大文字⇔小文字、ヒント＝ABC の 順
+  function abcRow(hi) { return '<div class="lv-sent">' + 'abcdef'.split('').map(function (c) { return '<span class="ch"><b class="en" style="background:' + (c === hi ? RED : '#fff') + ';color:' + (c === hi ? '#fff' : INK) + '">' + c.toUpperCase() + ' ' + c + '</b><small>' + ('abcdef'.indexOf(c) + 1) + '番目</small></span>'; }).join('') + '</div>'; }
+  function bdpq() { return '<div class="lv-sent">' + ['b', 'd', 'p', 'q'].map(function (c) { return '<span class="ch"><b class="en" style="background:#fff;color:' + INK + ';font-size:40px">' + c + '</b><small>&nbsp;</small></span>'; }).join('') + '</div>'; }
+  var EAQ = '小文字 <span class="en">b</span> の 大文字は？';
+  L.en_abc = { goal: 'アルファベット（大文字・小文字）', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(EAQ) + box(bdpq()), say: N('b・d・p・q') + 'は にている。ちがうのは ' + N('丸と 棒の 向き') + '。1文字ずつ よく 見る',
+        help: { re: 'にている 4つの 文字を 見分ける 話', qs: [
+          hq('b・d・p・q は 何が ちがう？', ['丸と 棒の 向き', '色', '大きさ'], 0, '丸と 棒の 向き')] } },
+      { fig: qban(EAQ) + box(abcRow('b')), say: 'まよったら ' + N('ABC の 順') + 'で 言ってみる。a の 次＝b。大文字で A の 次は ' + N('B') + '。もんだいの答え：<span class="en"><b>B</b></span>',
+        help: { re: 'ABC の 順から 大文字を 見つける 話', qs: [
+          hq('ABC の 順で a の 次は？', ['b', 'd', 'c'], 0, 'b'),
+          hq('大文字で A の 次は？', ['B', 'D', 'P'], 0, 'B')] } }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['<span class="en">b・d・p・q</span> は 丸と 棒の 向きを 見る', 'まよったら <b>ABC の 順</b>で 言ってみる', '大文字と 小文字を <b>ペア</b>で 覚える（<span class="en">A a、B b</span>…）'] },
+    { t: 'guess', h: '自分でやってみよう', q: '大文字 <span class="en">D</span> の 小文字は？', o: ['<span class="en">d</span>', '<span class="en">b</span>', '<span class="en">p</span>'], a: 0, why: 'ABC の 順で c の 次 ＝ <b class="en">d</b>' },
+    { t: 'ok' }
+  ] };
+  var WH4 = [['What', '何'], ['Where', 'どこ'], ['When', 'いつ'], ['How much', 'いくら（ねだん）']];
+  var EPQ = '「誕生日は いつ？」を 英語で 言うと？', EPQ2 = 'お店で「これは いくらですか？」を 英語で 言うと？';
+  L.en_phrase = { goal: '小学校の英語表現（会話）', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(EPQ) + box(whTbl(WH4, 'When')), say: 'まず 何を 聞きたいか 考える。聞きたいのは ' + N('いつ') + ' → ' + N('When'),
+        help: { re: 'たずねる 言葉を えらぶ 話', qs: [
+          hq('「いつ」は 英語で？', ['When', 'Where', 'What'], 0, 'When'),
+          hq('「誕生日は いつ？」で 聞きたいのは？', ['いつ（日にち）', 'どこ（場所）'], 0, 'いつ', hq('「いつ」は 時と 場所の どっち？', ['時', '場所'], 0, '時'))] } },
+      { fig: qban(EPQ) + box(sent([['When', 'q', 'いつ'], ['is', 'b', ''], ['your birthday?', 'x', 'あなたの 誕生日']])), say: N('When') + 'を いちばん 前に。もんだいの答え：<span class="en"><b>When is your birthday?</b></span>',
+        help: { re: 'When を 文の どこに 置くかの 話', qs: [
+          hq('When は 文の どこ？', ['いちばん 前', 'いちばん 後ろ'], 0, 'いちばん 前')] } }
+    ], chk: [] },
+    { t: 'scene', h: 'もんだい 2　ねだん', steps: [
+      { fig: qban(EPQ2, 2) + box(whTbl(WH4, 'How much')), say: '聞きたいのは ' + N('ねだん') + ' → ' + N('How much') + '。数を 聞くときは How many',
+        help: { re: 'ねだんを 聞く 言葉の 話', qs: [
+          hq('ねだんを 聞くのは？', ['How much', 'How many', 'Where'], 0, 'How much。How many は 数')] } },
+      { fig: qban(EPQ2, 2) + box(sent([['How much', 'q', 'いくら'], ['is', 'b', ''], ['this?', 'x', 'これ']])), say: N('もんだい 2の答え') + '：<span class="en"><b>How much is this?</b></span>',
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('「これは いくら？」は？', ['How much is this?', 'How many is this?'], 0, 'How much is this?')] } }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['まず <b>何を 聞きたいか</b> 考える', 'いつ → <span class="en">When</span>、どこ → <span class="en">Where</span>、何 → <span class="en">What</span>、ねだん → <span class="en">How much</span>', 'たずねる 言葉は 文の <b>いちばん 前</b>'] },
+    { t: 'guess', h: '自分でやってみよう', q: '「駅は どこですか？」', o: ['<span class="en">Where is the station?</span>', '<span class="en">When is the station?</span>', '<span class="en">What is the station?</span>'], a: 0, why: '「どこ」は <b class="en">Where</b>' },
+    { t: 'ok' }
+  ] };
   L.en_wh = { goal: '疑問詞', light: true, slides: [
     { t: 'scene', h: '答えを見ると決まる', steps: [
       { fig: box(sent([['I', 's'], ['live', 'v'], ['in Osaka.', 'q', '場所']])), say: '答えが<b>場所</b> → <b>Where</b>（どこ）' },

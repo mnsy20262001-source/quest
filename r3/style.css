@@ -933,3 +933,5 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 /* v94 ことばの図（社会など）：大きすぎない太字の箱 */
 .lv-tb { margin: 6px 0; padding: 10px 12px; background: #fff; border: 2px solid #1b2a4a; border-radius: 8px; }
 .lv-tb p { margin: 4px 0; font-size: 17px; font-weight: 800; line-height: 1.5; color: #1b1f2a; text-align: center; }
+/* v195：明るい授業カード（.lv）の中の「まず覚えよう」カードは白地なので、英語・短い言葉の字を黒に（白い字で見えなかった） */
+.ls-card.lv .lf-q .en, .ls-card.lv .lf-q.lf-big { color: #1b1f2a; }
