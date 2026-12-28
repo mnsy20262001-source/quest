@@ -2688,6 +2688,38 @@
   var SFQ = N('毎日 食べる 米や 魚') + 'は、' + N('だれが、どうやって') + ' わたしたちに 届けている？';
   var SRCK5 = '<span class="lf-src">出典：学習指導要領解説 社会編・小5</span>';
   var CH4 = ['生産', '出荷', '輸送', '販売'];
+  // v192：日本の国土と気候を「もんだい」の話に。事実は練習の解説と同じ 気象庁 の文だけ。図は アプリが かいた イメージ（地図ではない）
+  function slWind(snow) {
+    var h = '<svg viewBox="0 0 300 186" class="lv-grid"><defs><marker id="slw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="' + BLUE + '"/></marker></defs>'
+      + '<rect x="6" y="4" width="150" height="34" rx="6" fill="#eef2f7" stroke="' + LINE + '" stroke-width="1.5"/><text x="81" y="27" text-anchor="middle" font-size="15" fill="' + INK + '">シベリア・中国大陸</text>'
+      + '<text x="292" y="22" text-anchor="end" font-size="15" fill="' + INK + '">↑北</text>'
+      + '<path d="M96,44 L168,98" stroke="' + BLUE + '" stroke-width="5" marker-end="url(#slw)"/><text x="8" y="80" font-size="15" fill="' + BLUE + '" font-weight="bold">北西の</text><text x="8" y="99" font-size="15" fill="' + BLUE + '" font-weight="bold">冷たい 風</text>'
+      + '<path d="M196,150 L270,46" stroke="' + GRN + '" stroke-width="22" stroke-linecap="round"/><text x="250" y="130" font-size="15" fill="' + INK + '">日本</text>'
+      + '<text x="130" y="162" text-anchor="middle" font-size="15" fill="' + INK + '">日本海側</text><text x="262" y="162" text-anchor="middle" font-size="15" fill="' + INK + '">太平洋側</text>'
+      + '<text x="150" y="182" text-anchor="middle" font-size="11" fill="#666">アプリが かいた イメージ図（地図ではない）</text>';
+    if (snow) h += '<circle cx="176" cy="122" r="14" fill="#fff" stroke="' + BLUE + '" stroke-width="2"/><text x="176" y="128" text-anchor="middle" font-size="16" fill="' + BLUE + '">❄</text><text x="145" y="130" text-anchor="middle" font-size="20" fill="' + RED + '" font-weight="bold">雪</text>';
+    return h + '</svg>';
+  }
+  var SLQ = '冬、雪が 多く ふるのは 日本海側？ 太平洋側？', SLQ2 = '夏の 前半、梅雨前線で 雨が 多くならないのは どこ？', JMA = '（気象庁）', SLCAP = 'アプリが かいた イメージ図（地図ではない）';
+  L.soc_land = { goal: '日本の国土と気候', light: true, slides: [
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban(SLQ) + box(slWind(false)), say: '冬になると、' + N('シベリアや 中国大陸') + 'から、乾いた 非常に 冷たい ' + N('北西の 風') + 'が ふく' + JMA,
+        help: { re: '冬に どこから 風が ふいてくるかの 話', qs: [
+          hq('冬の 冷たい 風は どの 向きから ふく？', ['北西', '南東', '南西'], 0, '北西。シベリアや 中国大陸の ほうから')] } },
+      { fig: qban(SLQ) + box(slWind(true)), say: 'この 北西の 風に 乗ってきた ' + N('雪雲') + 'で、' + N('日本海側の 地方') + 'では 雪が ふる' + JMA + '。もんだいの答え：' + N('日本海側'),
+        help: { re: '北西の 風に 乗ってきた 雪雲が どこに 雪を ふらせるかの 話', qs: [
+          hq('北西の 風が 先に 来るのは 図の どっち側？', ['日本海側', '太平洋側'], 0, '日本海側。風は 左上（北西）から 来る'),
+          hq('雪雲は 何に 乗ってくる？', ['北西の 風', '南の 海流'], 0, '北西の 風')] } }
+    ], chk: [] },
+    { t: 'scene', h: 'もんだい 2　梅雨', steps: [
+      { fig: qban(SLQ2, 2) + TB('夏の 前半：梅雨前線で 雨が 多い', 'ただし 北海道を 除く'), say: '夏の 前半は、' + N('北海道を 除いて') + ' 全国的に 梅雨前線の 影響で 降水量が 多くなる' + JMA + '。もんだい 2の答え：' + N('北海道'),
+        help: { re: '梅雨の 雨が 多くなる 所と、そうでない 所の 話', qs: [
+          hq('梅雨前線で 雨が 多くなるのは？', ['北海道を 除く 全国', '北海道だけ'], 0, '北海道を 除く 全国。だから 雨が 多くならないのは 北海道')] } }
+    ], chk: [] },
+    { t: 'sum', h: 'これだけ', items: ['冬：シベリア・中国大陸から <b>北西の 冷たい 風</b>', 'その 風に 乗った 雪雲で <b>日本海側</b>に 雪', '夏の 前半：<b>北海道を 除いて</b> 梅雨前線で 雨が 多い'] },
+    { t: 'guess', h: '自分でやってみよう', q: '冬、北西の 風に 乗ってきた 雪雲で 雪が 多く ふるのは？', o: ['日本海側の 地方', '太平洋側の 地方', '沖縄'], a: 0, why: '北西の 風に 乗ってきた 雪雲で <b>日本海側</b>に 雪' + JMA },
+    { t: 'ok' }
+  ] };
   L.soc_food = { goal: '日本の食料生産', light: true, slides: [
     { t: 'scene', h: 'きょうの もんだい', steps: [
       { fig: qban(SFQ) + TB('農業：米・野菜・果物・畜産物', '水産業：魚介類を とる・養殖する'), say: '食料を つくるのは ' + N('農業') + ' と ' + N('水産業') + '。米は 農業、魚は 水産業' + SRCK5,
