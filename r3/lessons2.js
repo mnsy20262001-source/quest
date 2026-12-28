@@ -1127,26 +1127,77 @@
     return '<svg viewBox="0 0 300 150" class="lv-grid"><polygon points="' + P.map(function (q) { return q.join(','); }).join(' ') + '" fill="rgba(47,111,214,.18)" stroke="' + INK + '" stroke-width="3"/>'
       + dash(P[0][0], P[0][1], P[2][0], P[2][1]) + dash(P[0][0], P[0][1], P[3][0], P[3][1]) + '</svg>';
   }
+  // v169：角度を「もんだい」の話に。図の角は書いた数と同じ大きさで描く（angP）。練習 basics.js angle の形 line/tri/quad/poly/reg を もんだい1〜5で見せる
+  function angP(pts, labs, extra, vb) { // 多角形の内角を実際の大きさで。labs[i]＝頂点 i の文字（null なら角を描かない）
+    var n = pts.length, cs = [BLUE, RED, GRN, GOLD], h = '<svg viewBox="0 0 300 ' + (vb || 160) + '" class="lv-grid"><polygon points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="#f3f0e6" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' + (extra || ''), tx = '';
+    pts.forEach(function (V, i) { if (labs[i] == null) return; var P = pts[(i + n - 1) % n], Q = pts[(i + 1) % n], dir = function (A) { return Math.atan2(V[1] - A[1], A[0] - V[0]) * 180 / Math.PI; };
+      var a = (dir(P) + 360) % 360, b = (dir(Q) + 360) % 360, d = (b - a + 360) % 360; if (d > 180) { a = b; d = 360 - d; }
+      var r = 24, m = (a + d / 2) * Math.PI / 180, lx = V[0] + (r + 20) * Math.cos(m), ly = V[1] - (r + 20) * Math.sin(m) + 5;
+      h += angW(V[0], V[1], r, a, a + d, cs[i % 4]);
+      tx += '<text x="' + lx.toFixed(0) + '" y="' + ly.toFixed(0) + '" text-anchor="middle" font-size="14" font-weight="800" fill="' + INK + '">' + labs[i] + '</text>'; });
+    return h + tx + '</svg>'; }
+  function angFan(list, cap) { // list＝[[度, 色, 文字]]：1点にあつめて一直線にならべる
+    var h = '<svg viewBox="0 0 300 140" class="lv-grid"><line x1="20" y1="112" x2="280" y2="112" stroke="' + INK + '" stroke-width="3"/>', a0 = 0, tx = '';
+    list.forEach(function (e) { h += angW(150, 112, 62, a0, a0 + e[0], e[1]); var m = (a0 + e[0] / 2) * Math.PI / 180; tx += '<text x="' + (150 + 40 * Math.cos(m)).toFixed(0) + '" y="' + (112 - 40 * Math.sin(m) + 5).toFixed(0) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">' + e[2] + '</text>'; a0 += e[0]; });
+    return h + tx + '<text x="150" y="134" text-anchor="middle" font-size="13" font-weight="800" fill="' + RED + '">' + cap + '</text></svg>'; }
+  function polyD(n) { // 正n角形：1つの頂点から対角線、三角形に番号
+    var P = [], i, h; for (i = 0; i < n; i++) { var a = (90 + 360 * i / n) * Math.PI / 180; P.push([150 + 68 * Math.cos(a), 80 - 68 * Math.sin(a)]); }
+    h = '<svg viewBox="0 0 300 160" class="lv-grid"><polygon points="' + P.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" fill="rgba(47,111,214,.18)" stroke="' + INK + '" stroke-width="3"/>';
+    for (i = 2; i < n - 1; i++) h += dash(P[0][0].toFixed(1), P[0][1].toFixed(1), P[i][0].toFixed(1), P[i][1].toFixed(1));
+    for (i = 1; i < n - 1; i++) { var cx = (P[0][0] + P[i][0] + P[i + 1][0]) / 3, cy = (P[0][1] + P[i][1] + P[i + 1][1]) / 3; h += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="10" fill="' + GOLD + '"/><text x="' + cx.toFixed(1) + '" y="' + (cy + 5).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + INK + '">' + i + '</text>'; }
+    return h + '</svg>'; }
+  var ANG1 = (function () { var e = [150 + 95 * Math.cos(50 * Math.PI / 180), 112 - 95 * Math.sin(50 * Math.PI / 180)];
+    return '<svg viewBox="0 0 300 130" class="lv-grid"><line x1="20" y1="112" x2="280" y2="112" stroke="' + INK + '" stroke-width="3"/><line x1="150" y1="112" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="' + INK + '" stroke-width="3"/>' + angW(150, 112, 34, 0, 50, RED) + angW(150, 112, 26, 50, 180, BLUE) + '<text x="104" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="' + BLUE + '">130°</text><text x="200" y="104" text-anchor="middle" font-size="15" font-weight="800" fill="' + RED + '">？</text></svg>'; })();
+  var TRI = (function () { var A = [60, 150], s = 180 * Math.sin(40 * Math.PI / 180) / Math.sin(70 * Math.PI / 180); return [A, [240, 150], [60 + s * Math.cos(70 * Math.PI / 180), 150 - s * Math.sin(70 * Math.PI / 180)]]; })();
+  var QD = [[40, 140], [250, 140], [250, 40], [40 + 100 / Math.tan(60 * Math.PI / 180), 40]];
   L.angle = { goal: '角度（三角形・四角形・多角形）', light: true, slides: [
-    { t: 'scene', h: '一直線は 180°', steps: [
-      { fig: box('<svg viewBox="0 0 300 130" class="lv-grid"><line x1="20" y1="100" x2="280" y2="100" stroke="' + INK + '" stroke-width="3"/><line x1="150" y1="100" x2="230" y2="30" stroke="' + INK + '" stroke-width="3"/>' + angW(150, 100, 34, 0, 41.2, RED) + angW(150, 100, 26, 41.2, 180, BLUE) + '<text x="108" y="84" text-anchor="middle" font-size="15" font-weight="800" fill="' + BLUE + '">130°</text><text x="205" y="94" text-anchor="middle" font-size="15" font-weight="800" fill="' + RED + '">？</text></svg>'), say: 'まっすぐな線（一直線）の角は <b>180°</b>' },
-      { fig: box(col(['180 − 130 ＝ 50°'], 0)), say: '1つが 130° なら、のこりは 180 − 130 ＝ <b>50°</b>' }
-    ], chk: ['180-130==50', 'abs(__import__("math").degrees(__import__("math").atan2(70,80))-41.2)<0.1'] },
-    { t: 'scene', h: '三角形の3つの角', steps: [
-      { fig: box(angT(false)), say: '三角形の3つの角 ア・イ・ウ を、紙なら切りとって…' },
-      { fig: box(angT(true)), say: '1か所にあつめてならべると、ぴったり<b>一直線</b> → 3つの角の和は <b>180°</b>' },
-      { fig: box(col(['2つの角が 70° と 40° なら', 'のこり ＝ 180 − 70 − 40 ＝ 70°'], 1)), say: '2つの角がわかれば、のこりの角は 180 からひく' }
-    ], chk: ['180-70-40==70'] },
-    { t: 'scene', h: '四角形・多角形の角の和', steps: [
-      { fig: box(shp([[40, 130], [260, 130], [230, 30], [70, 40]], '<line x1="40" y1="130" x2="230" y2="30" stroke="' + RED + '" stroke-width="3" stroke-dasharray="6 4"/>')), say: '四角形は、対角線で三角形 <b>2つ</b> に分けられる → 180 × 2 ＝ <b>360°</b>' },
-      { fig: box(poly5()), say: '五角形は、1つの頂点から線をひくと三角形 <b>3つ</b> → 180 × 3 ＝ <b>540°</b>' },
-      { fig: box(col(['○角形 → 三角形は (○ − 2) こ', '角の和 ＝ 180 × (○ − 2)'], 1)), say: '三角形の数は、いつも<b>頂点の数 − 2</b>' }
-    ], chk: ['180*2==360', '180*3==540', '180*(4-2)==360 and 180*(5-2)==540'] },
-    { t: 'scene', h: '正多角形の1つの角', steps: [
-      { fig: box(col(['正六角形の角の和', '180 × (6 − 2) ＝ 720°'], 1)), say: '<b>正多角形</b>は、角が全部同じ大きさ。まず角の和を出す' },
-      { fig: box(col(['6つの角は同じ大きさ', '720 ÷ 6 ＝ 120°'], 1)), say: '1つの角 ＝ 角の和 ÷ 角の数 → <b>120°</b>' }
+    { t: 'scene', h: 'きょうの もんだい', steps: [
+      { fig: qban('一直線を 2つに 分けた。1つは 130°。もう1つ（？）は 何度？') + box(ANG1), say: 'まっすぐな線（' + N('一直線') + '）の角は ' + N('180°') + '。130° と ？ を あわせると 180°',
+        help: { re: '一直線を 2つに 分けた 角の 話', qs: [
+          hq('一直線の 角は 何度？', ['180°', '90°', '360°'], 0, '180°（直角 90° が 2つ分）')] } },
+      { fig: qban('一直線を 2つに 分けた。1つは 130°。もう1つ（？）は 何度？') + box(col(['180 − 130 ＝ 50°'], 0)), say: N('もんだいの答え') + '：180 から 130 を ひいて ' + N('50°'),
+        help: { re: 'もんだい1の 答えの 話', qs: [
+          hq('180 − 130 は？', ['50', '60', '310'], 0, '50')] } }
+    ], chk: ['180-130==50'] },
+    { t: 'scene', h: 'もんだい 2　三角形', steps: [
+      { fig: qban('三角形の 2つの 角が 70° と 40°。のこりの角（？）は 何度？', 2) + box(angP(TRI, ['70°', '40°', '？'])), say: '三角形の 3つの 角を 切りとって、1か所に あつめて みる',
+        help: { re: '三角形の 角の 話', qs: [
+          hq('三角形の 角は いくつ？', ['3つ', '4つ', '2つ'], 0, '3つ')] } },
+      { fig: qban('三角形の 2つの 角が 70° と 40°。のこりの角（？）は 何度？', 2) + box(angFan([[40, RED, '40°'], [70, GRN, '？'], [70, BLUE, '70°']], 'ぴったり 一直線（180°）')), say: 'あつめると ぴったり ' + N('一直線') + '。だから 三角形の 3つの 角の和は いつも ' + N('180°'),
+        help: { re: '3つの 角を あつめた 話', qs: [
+          hq('一直線に なったら、3つの 角の和は？', ['180°', '360°', '90°'], 0, '180°')] } },
+      { fig: qban('三角形の 2つの 角が 70° と 40°。のこりの角（？）は 何度？', 2) + box(col(['180 − 70 − 40 ＝ 70°'], 0)), say: N('もんだい 2の答え') + '：180 から わかっている 2つを ひいて ' + N('70°'),
+        help: { re: 'もんだい2の 答えの 話', qs: [
+          hq('180 − 70 − 40 は？', ['70', '110', '250'], 0, '70（110 は 70 ＋ 40）')] } }
+    ], chk: ['180-70-40==70', '40+70+70==180'] },
+    { t: 'scene', h: 'もんだい 3　四角形', steps: [
+      { fig: qban('四角形の 3つの 角が 60°・90°・90°。のこりの角（？）は 何度？', 3) + box(angP(QD, ['60°', '90°', '90°', '？'])), say: '四角形は 角が 4つ。まず 4つの 角の和を 考える',
+        help: { re: '四角形の 角の 話', qs: [
+          hq('四角形の 角は いくつ？', ['4つ', '3つ', '5つ'], 0, '4つ')] } },
+      { fig: qban('四角形の 3つの 角が 60°・90°・90°。のこりの角（？）は 何度？', 3) + box(angP(QD, ['60°', '90°', '90°', '？'], dash(40, 140, 250, 40))), say: N('対角線') + 'を 1本 ひくと 三角形 ' + N('2つ') + '。180 × 2 ＝ ' + N('360°') + 'が 四角形の 角の和',
+        help: { re: '四角形を 三角形に 分けた 話', qs: [
+          hq('三角形 2つ分の 角の和は？', ['360°', '180°', '540°'], 0, '180 × 2 ＝ 360°')] } },
+      { fig: qban('四角形の 3つの 角が 60°・90°・90°。のこりの角（？）は 何度？', 3) + box(col(['360 − 60 − 90 − 90 ＝ 120°'], 0)), say: N('もんだい 3の答え') + '：360 から 3つを ひいて ' + N('120°'),
+        help: { re: 'もんだい3の 答えの 話', qs: [
+          hq('360 − 60 − 90 − 90 は？', ['120', '240', '60'], 0, '120')] } }
+    ], chk: ['360-60-90-90==120', 'abs(__import__("math").degrees(__import__("math").atan2(100,100/__import__("math").tan(__import__("math").radians(60))))-60)<1e-9'] },
+    { t: 'scene', h: 'もんだい 4　五角形', steps: [
+      { fig: qban('五角形の 角の和は 何度？', 4) + box(polyD(5)), say: '1つの 頂点から 対角線を ひくと、三角形が ' + N('3つ') + '（1・2・3）',
+        help: { re: '五角形を 三角形に 分けた 話', qs: [
+          hq('図の 三角形は いくつ？', ['3つ', '5つ', '2つ'], 0, '3つ（番号 1・2・3）')] } },
+      { fig: qban('五角形の 角の和は 何度？', 4) + box(col(['180 × 3 ＝ 540°', '三角形の数 ＝ 頂点の数 − 2'], 0)), say: N('もんだい 4の答え') + '：' + N('540°') + '。三角形の数は いつも 頂点の数より ' + N('2少ない') + '（五角形なら 5 − 2 ＝ 3）',
+        help: { re: 'もんだい4の 答えの 話', qs: [
+          hq('180 × 3 は？', ['540', '360', '900'], 0, '540')] } }
+    ], chk: ['180*3==540', '5-2==3'] },
+    { t: 'scene', h: 'もんだい 5　正六角形', steps: [
+      { fig: qban('正六角形の 1つの 角は 何度？', 5) + box(polyD(6)), say: '六角形は 三角形 ' + N('4つ') + '（6 − 2）。角の和は 180 × 4 ＝ ' + N('720°'),
+        help: { re: '六角形の 角の和の 話', qs: [
+          hq('図の 三角形は いくつ？', ['4つ', '6つ', '3つ'], 0, '4つ（6 − 2）')] } },
+      { fig: qban('正六角形の 1つの 角は 何度？', 5) + box(col(['720 ÷ 6 ＝ 120°'], 0)), say: N('正六角形') + 'は 6つの 角が みんな 同じ 大きさ。' + N('もんだい 5の答え') + '：720 ÷ 6 ＝ ' + N('120°'),
+        help: { re: 'もんだい5の 答えの 話', qs: [
+          hq('720 ÷ 6 は？', ['120', '180', '108'], 0, '120')] } }
     ], chk: ['180*(6-2)==720', '720/6==120'] },
-    { t: 'sum', h: 'これだけ', items: ['一直線 ＝ 180°、三角形の角の和 ＝ 180°', '○角形の角の和 ＝ 180 × (○ − 2)（四角形は 360°）', '正○角形の1つの角 ＝ 角の和 ÷ ○'] },
+    { t: 'sum', h: 'これだけ', items: ['一直線 ＝ 180°、三角形の 角の和 ＝ 180°', '四角形は 三角形 2つ ＝ 360°、○角形は 三角形（○ − 2）こ', '正○角形の 1つの 角 ＝ 角の和 ÷ ○'] },
     { t: 'guess', h: '自分でやってみよう', q: '三角形の2つの角が 60° と 55°。のこりの角は？', o: ['65°', '115°', '125°'], a: 0, why: '180 − 60 − 55 ＝ <b>65°</b>（115 は 2つをたしただけ）', chk: ['180-60-55==65', '60+55==115'] },
     { t: 'ok' }
   ] };
