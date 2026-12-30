@@ -945,3 +945,9 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 ruby { ruby-position: over; }
 rt { font-size: 0.5em; font-weight: 400; letter-spacing: 0; opacity: .9; }
 .dr-q rt, .lv-q rt { font-size: 0.48em; }
+/* v207 やさしい言い方＋解説の言い方 */
+.lv-ez { display: block; }
+.lv-orig { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #c9c2ad; font-size: 14px; line-height: 1.6; font-weight: 400; color: #5a5446; text-align: left; }
+.lv-orig-l { font-size: 13px; color: #6b6350; cursor: pointer; }
+.lv-orig[open] .lv-orig-l { margin-bottom: 4px; }
+.lv-orig b { color: inherit; }
