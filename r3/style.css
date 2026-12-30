@@ -935,3 +935,13 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .lv-tb p { margin: 4px 0; font-size: 17px; font-weight: 800; line-height: 1.5; color: #1b1f2a; text-align: center; }
 /* v195：明るい授業カード（.lv）の中の「まず覚えよう」カードは白地なので、英語・短い言葉の字を黒に（白い字で見えなかった） */
 .ls-card.lv .lf-q .en, .ls-card.lv .lf-q.lf-big { color: #1b1f2a; }
+/* v206 学ぶ順番 */
+.skill.next { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; padding-top: 26px; }
+.tag-next { position: absolute; top: 0; left: 0; right: 0; background: var(--gold); color: #1b1f2a; font-size: 12px; font-weight: 800; padding: 3px 8px; }
+.sk-no { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 4px; background: #33406A; color: #fff; text-align: center; font-size: 11px; }
+.tag-done { color: var(--green); font-weight: 800; font-size: 15px; }
+.ord-note .ord-nx { color: var(--gold); }
+/* v206 ふりがな（小学校で習わない漢字） */
+ruby { ruby-position: over; }
+rt { font-size: 0.5em; font-weight: 400; letter-spacing: 0; opacity: .9; }
+.dr-q rt, .lv-q rt { font-size: 0.48em; }

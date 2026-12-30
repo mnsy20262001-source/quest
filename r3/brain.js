@@ -2,12 +2,13 @@
 (function () {
   var D = window.Drill; if (!D) return;
   var DAY = 86400000;
+  function ORD(id) { return window.ORDER_IDX ? window.ORDER_IDX(id) : 0; }
   // つまずきの根っこ（この単元の問題で、じっさいに使う前の単元だけ。v78：計算の順番←筆算 などの関係のうすいものは外した）
   var PRE = {
-    calc_law: ['calc_order'], quad: ['angle'], mitsumori: ['round'], buai: ['percent'], en_ing: ['en_3sg'], jp_fact: ['jp_read'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem'], lcm_gcd: ['div_rem'],
+    calc_law: ['calc_order'], quad: ['angle'], mitsumori: ['round', 'area'], buai: ['percent'], en_ing: ['en_word'], jp_fact: ['jp_read'], dec_mul: ['dec_add'], dec_div: ['dec_mul'], frac_basic: ['div_rem', 'lcm_gcd'], lcm_gcd: ['div_rem'],
     frac_add: ['frac_basic', 'lcm_gcd'], frac_mul: ['frac_basic'], frac_div: ['frac_mul'], frac_dec: ['frac_basic', 'dec_add'],
     per_unit: ['dec_div'], percent: ['dec_mul'], graph_pct: ['percent'], speed: ['per_unit'], avg: ['dec_div'], data_rep: ['avg'],
-    ratio: ['lcm_gcd'], ratio_use: ['ratio'], scale: ['ratio', 'unit_conv'], circle: ['dec_mul'], area_circle2: ['circle'], volume: ['area'],
+    ratio: ['lcm_gcd'], ratio_use: ['ratio'], scale: ['ratio', 'unit_conv'], circle: ['dec_mul'], area_circle2: ['circle'], volume: ['area', 'circle'],
     prop: ['per_unit'], moji: ['calc_order'], seifu_mul: ['seifu_add'], seifu_pow: ['seifu_mul'], moji_calc: ['moji', 'seifu_mul', 'calc_law'], eq1: ['moji_calc'], prop_jr: ['prop', 'seifu_mul'],
     en_be: ['en_word'], en_word3: ['en_word'], en_word4: ['en_word3'], en_word5: ['en_word4'], jp_yomi3: ['jp_yomi2'], jp_yomi4: ['jp_yomi3'], jp_imi: ['jp_yomi3'], en_do: ['en_be'], en_3sg: ['en_do'], en_past: ['en_3sg'], en_plural: ['en_word'], en_wh: ['en_phrase'],
     sci_spring: ['prop'], sci_sound: ['speed'], sci_density: ['dec_div'], sci_conc: ['percent'], sci_quake: ['speed'], soc_time: ['div_rem'], soc_chusei: ['soc_era', 'soc_history'], sci_bunrui: ['sci_life'], en_prog: ['en_be', 'en_3sg'], en_can: ['en_3sg'], en_imp: ['en_be'], en_pron: ['en_be'], j_prime: ['lcm_gcd'], j_value: ['moji', 'seifu_pow'], j_eqw: ['eq1'], j_sector: ['circle', 'area_circle2'], j_solid3: ['volume', 'circle'], j_data: ['data_rep', 'dec_div'],
@@ -114,7 +115,9 @@
     function depth(id, k) { k = k || 0; if (k > 8) return 0; return (PRE[id] || []).reduce(function (s, p) { return Math.max(s, 1 + depth(p, k + 1)); }, 0); }
     list.forEach(function (g) { g.depth = depth(g.id); g.w = IMP[g.id] || 1; g.name = D.name(g.id); g.subj = subjOf(g.id); });
     list.forEach(function (g) { g.rw = goal && goal.weak === g.subj; });
-    list.sort(function (a, b) { return ((b.core ? 1 : 0) - (a.core ? 1 : 0)) || ((b.rw ? 1 : 0) - (a.rw ? 1 : 0)) || ((a.m === null) - (b.m === null)) || (a.g - b.g) || (a.depth - b.depth) || ((b.req - (b.m || 0)) * b.w - (a.req - (a.m || 0)) * a.w); });
+    list.forEach(function (g) { g.ord = ORD(g.id); });
+    // v206：学ぶ順番（order.js）どおり。入試の教科・本物の模試でいちばん低い教科が先、そのあとは順番の早い単元から
+    list.sort(function (a, b) { return ((b.core ? 1 : 0) - (a.core ? 1 : 0)) || ((b.rw ? 1 : 0) - (a.rw ? 1 : 0)) || (a.ord - b.ord) || (a.g - b.g) || (a.depth - b.depth); });
     var days = goal && goal.date && today ? Math.max(0, Math.round((dnum(goal.date) - dnum(today)) / DAY)) : null;
     return { steps: list, days: days };
   }
@@ -138,12 +141,12 @@
   // 学力しんだん：まだはかっていない単元を、学年の低い順に1問ずつ（1回10問）
   function diagIds(S, subj, today, n) {
     var ids = units(subj).filter(function (id) { return mastery(S, id, today).m === null; });
-    ids.sort(function (a, b) { return grade(a) - grade(b); });
+    ids.sort(function (a, b) { return ORD(a) - ORD(b) || grade(a) - grade(b); });
     if (ids.length < (n || 10)) { // はかった単元も、自信のない所からまぜる
       var more = units(subj).filter(function (id) { return ids.indexOf(id) < 0; }).map(function (id) { return { id: id, x: mastery(S, id, today) }; }).sort(function (a, b) { return a.x.conf - b.x.conf || a.x.m - b.x.m; }).map(function (o) { return o.id; });
       ids = ids.concat(more);
     }
     return ids.slice(0, n || 10);
   }
-  window.Brain = { setLimit: setLimit, record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, real: real, gradeNow: gradeNow, goalOf: goalOf, current: current, PRE: PRE, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
+  window.Brain = { setLimit: setLimit, record: record, mastery: mastery, subject: subject, compare: compare, route: route, next: next, diagIds: diagIds, reqFor: reqFor, SCHOOLS: SCHOOLS, LINES: LINES, CHECKED: CHECKED, real: real, gradeNow: gradeNow, goalOf: goalOf, current: current, PRE: PRE, ORD: ORD, grade: grade, gradeName: gradeName, units: units, SUBJ: SUBJ };
 })();

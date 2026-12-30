@@ -530,6 +530,7 @@
     document.body.classList.toggle('focus-mode', tab === 'drillplay');
     var ps0 = document.querySelector('.passage'), psKey = ps0 && ps0.querySelector('.psg-t') ? ps0.querySelector('.psg-t').textContent : '', psX = ps0 ? ps0.scrollLeft : 0;
     renderInner();
+    if (window.Ruby && !rubySkip()) Ruby.apply(screen); // 小学校で習わない漢字に ふりがな（漢字の読み・書きの単元はつけない）
     if (tab === 'drillplay' && dr && !dr.lesson && dr.phase === 'q' && dr.probs && dr.probs[dr.i] && dr.probs[dr.i].say && dr.saidK !== dr.i + ':' + dr.probs[dr.i].say) { dr.saidK = dr.i + ':' + dr.probs[dr.i].say; sayEn(dr.probs[dr.i].say); } // リスニングは出たらすぐ1回読む
     var ps1 = document.querySelector('.passage'); // 長文：同じ文章なら読んでいた位置を残し、答えたあとは線を引いた所を見せる
     if (ps1) { var ev = ps1.querySelector('mark.ev'); if (ev) { var r1 = ps1.getBoundingClientRect(), r2 = ev.getBoundingClientRect(); ps1.scrollLeft += (r2.right - r1.right) + 44; } else if (psKey && ps1.querySelector('.psg-t') && ps1.querySelector('.psg-t').textContent === psKey) ps1.scrollLeft = psX; }
@@ -538,6 +539,9 @@
       screen.insertAdjacentHTML('afterbegin', '<button class="backbar' + (sure === 'nav' ? ' sure' : '') + '" data-act="nav-back">◀ ' + (sure === 'nav' ? 'もう一度おすと、やめてもどる' : (tab === 'drillplay' && dr && dr.lesson ? '授業をやめる' : 'もどる')) + '</button>');
     }
   }
+  // ふりがなをつけない単元：答えが漢字の読み・書き・部首・字の形になる単元（ふりがなが答えを教えてしまうため）
+  var RUBY_SKIP = ['jp_yomi', 'jp_yomi2', 'jp_yomi3', 'jp_yomi4', 'jp_kaki', 'jp_kaki2', 'jp_doukun', 'jp_bushu', 'jp_yoji', 'jp_juku', 'jp_imi', 'jp_okuri'];
+  function rubySkip() { if (tab !== 'drillplay' || !dr) return false; var u = dr.lesson ? dr.lesson.id : ((dr.cur || (dr.probs && dr.probs[dr.i]) || {}).id); return !!(u && RUBY_SKIP.indexOf(u) >= 0); }
   function renderInner() {
     if (tab === 'quest') { notePlanned(); screen.innerHTML = questHTML(); }
     else if (tab === 'record') screen.innerHTML = recordHTML();
@@ -2362,7 +2366,7 @@
     var seenW = {}; seenW[w] = 1; var hasLink = function () { return Object.keys(seenW).length > 1; };
     var el = document.getElementById('gl-sheet');
     if (!el) { el = document.createElement('div'); el.id = 'gl-sheet'; document.body.appendChild(el); }
-    el.innerHTML = '<div class="gl-bg" data-gl-close="1"></div><div class="gl-box"><p class="small" style="color:var(--gold)">📕 ことばじてん</p><p class="gl-w" data-w="' + esc(g.w) + '">' + esc(g.w) + ' <span class="small">（' + esc(g.y) + '）</span></p><p class="gl-m">' + Glossary.link(g.m, seenW) + '</p>' + (g.ex ? '<p class="gl-ex">例：' + Glossary.link(g.ex, seenW) + '</p>' : '') + (hasLink() ? '<p class="small gl-tip">点線のことばをタップすると、その意味も見られるよ。</p>' : '') + (glStack.length ? '<button class="btn sub" data-gl-back="1">◀ 「' + esc(glStack[glStack.length - 1]) + '」にもどる</button>' : '') + '<button class="btn" data-gl-close="1">わかった</button></div>';
+    el.innerHTML = '<div class="gl-bg" data-gl-close="1"></div><div class="gl-box"><p class="small" style="color:var(--gold)">📕 ことばじてん</p><p class="gl-w" data-w="' + esc(g.w) + '">' + esc(g.w) + ' <span class="small">（' + esc(g.y) + '）</span></p><p class="gl-m">' + Glossary.link(g.m, seenW) + '</p>' + (g.ex ? '<p class="gl-ex">例：' + Glossary.link(g.ex, seenW) + '</p>' : '') + (hasLink() ? '<p class="small gl-tip">点線のことばをタップすると、その意味も見られるよ。</p>' : '') + (glStack.length ? '<button class="btn sub" data-gl-back="1">◀ 「' + esc(glStack[glStack.length - 1]) + '」にもどる</button>' : '') + '<button class="btn" data-gl-close="1">わかった</button></div>'; if (window.Ruby && !rubySkip()) Ruby.apply(el);
     el.hidden = false;
   }
   document.addEventListener('click', function (e) {
@@ -2935,13 +2939,18 @@
       weakIds.forEach(function (id) { h += drillRow(id, true); });
       h += '</div>';
     }
-    Drill.GROUPS.forEach(function (g) {
-      if ((g.subj || 'math') !== drSubj) return;
-      var gids = okIds(g.ids); if (!gids.length) return;
-      h += '<h2 class="sec-h">' + (drSubj === 'math' ? (g.name === '中1' ? '中1 数学（先取り）' : g.name === '小学校' ? '小学校の算数（小5・6）' : g.name) : g.name) + '</h2><div class="skill-grid">';
-      gids.forEach(function (id) { h += drillRow(id, false); });
+    // v206：学ぶ順番（order.js）どおりに並べ、番号と「次はこれ」を出す
+    var ordG = goalNow(), ordT = todayStr(), ordNx = window.Brain ? Brain.next(S, ordG, ordT, drSubj) : null, ordNo = 0, ordSeen = {};
+    h += '<p class="note ord-note">上から順に進むと、先に必要なことから学べるよ。<b class="ord-nx">▶ 次はこれ</b> が、いまの順番の場所。<span class="small">（学年は学習指導要領のとおり。同じ学年の中の順番は、先に使う単元が前に来るようにアプリで決めた）</span></p>';
+    var ordRow = function (id) { ordSeen[id] = 1; var x = window.Brain ? Brain.mastery(S, id, ordT) : { m: null }; return drillRow(id, false, { n: ++ordNo, next: !!(ordNx && ordNx.id === id), done: x.m !== null && x.m >= (ordG ? ordG.line : 80) }); };
+    ((window.ORDER || {})[drSubj] || []).forEach(function (sec) {
+      var gids = okIds(sec[1].filter(function (id) { return Drill.G[id]; })); if (!gids.length) return;
+      h += '<h2 class="sec-h">' + sec[0] + (sec[0] === '中1' ? '（先取り）' : '') + '</h2><div class="skill-grid">';
+      gids.forEach(function (id) { h += ordRow(id); });
       h += '</div>';
     });
+    var ordRest = []; Drill.GROUPS.forEach(function (g) { if ((g.subj || 'math') === drSubj) okIds(g.ids).forEach(function (id) { if (!ordSeen[id] && ordRest.indexOf(id) < 0) ordRest.push(id); }); });
+    if (ordRest.length) { h += '<h2 class="sec-h">そのほか</h2><div class="skill-grid">'; ordRest.forEach(function (id) { h += ordRow(id); }); h += '</div>'; }
     if (S.mode !== 'junior') h += '<p class="note">中学校の内容（先取り）は、小学生のあいだは出さないよ。パパ用の歯車で「中学生モード」にすると出るよ。</p>';
     h += '<p class="note">1回5問で +1 EXP。にがて・はじめての種類は +1、4問以上正解で +1（最大 +3）。</p>';
     return h;
@@ -3054,11 +3063,12 @@
     pool.sort(function (a, b) { return dst[a].date < dst[b].date ? -1 : 1; });
     return { id: pool[0], why: 'ひさしぶりの種類' };
   }
-  function drillRow(id, weak) {
+  function drillRow(id, weak, o) {
+    o = o || {};
     var st = (S.drill || {})[id], stars = st ? st.best : 0, sh = '';
     for (var i = 0; i < 5; i++) sh += '<i class="' + (i < stars ? 'on' : '') + '"></i>';
     var sj = JT_NAME[Drill.G[id].subj || 'math'];
-    return '<button class="skill' + (weak ? ' weak' : '') + '" data-act="dr-start" data-v="' + id + '" style="--sc:' + SUBJ_COLOR[sj] + '"><span class="sk-top"><span class="small">' + Drill.G[id].grade + (st ? '・' + st.n + '回' : '') + '</span>' + (!st ? '<span class="tag-new pix">NEW</span>' : weak ? '<span class="tag-weak">にがて</span>' : '') + '</span><b>' + esc(Drill.name(id)) + '</b><span class="stars">' + sh + '</span></button>';
+    return '<button class="skill' + (weak ? ' weak' : '') + (o.next ? ' next' : '') + '" data-act="dr-start" data-v="' + id + '" style="--sc:' + SUBJ_COLOR[sj] + '">' + (o.next ? '<span class="tag-next">▶ 次はこれ</span>' : '') + '<span class="sk-top"><span class="small">' + (o.n ? '<b class="sk-no">' + o.n + '</b> ' : '') + Drill.G[id].grade + (st ? '・' + st.n + '回' : '') + '</span>' + (o.done ? '<span class="tag-done">✓</span>' : !st ? '<span class="tag-new pix">NEW</span>' : weak ? '<span class="tag-weak">にがて</span>' : '') + '</span><b>' + esc(Drill.name(id)) + '</b><span class="stars">' + sh + '</span></button>';
   }
 
   function goTab(t) { if (typeof upHide === 'function') upHide(); if (t !== 'drillplay') { document.body.classList.remove('memo-mode'); if (dr) dr.memo = false; } tab = t; sure = ''; render(); screen.scrollTop = 0; if (t === 'quest') setTimeout(checkMessages, 300); }

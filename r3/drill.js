@@ -137,7 +137,7 @@
     if (cmp !== Math.floor(cmp)) return null;
     return { q: 'ある数の' + pc3 + '%が ' + cmp + ' です。ある数は？', a: String(base3), steps: ['<b>もとにする量 = くらべる量 ÷ 割合</b>', pc3 + '% は ' + D(pc3, 2), cmp + ' ÷ ' + D(pc3, 2) + ' = ' + base3], p: { k: 'p3', pc: pc3, cmp: cmp } };
   } };
-  G.speed = { name: '速さ', grade: '小6', type: 'num', gen: function () {
+  G.speed = { name: '速さ', grade: '小5', type: 'num', gen: function () {
     var v = pick([1, 2, 3]), sp = pick([4, 5, 6, 12, 15, 40, 45, 50, 60, 80]), h = R(2, 6), dist = sp * h;
     if (v === 1) return { q: '時速' + sp + 'kmで' + h + '時間進むと、道のりは何km？', a: String(dist), unit: 'km', steps: ['<b>道のり = 速さ × 時間</b>', sp + ' × ' + h + ' = ' + dist + '（km）'], p: { k: 's1', sp: sp, h: h } };
     if (v === 2) return { q: dist + 'kmを' + h + '時間で進みました。時速は何km？', a: String(sp), unit: 'km', steps: ['<b>速さ = 道のり ÷ 時間</b>', dist + ' ÷ ' + h + ' = ' + sp + '（時速' + sp + 'km）'], p: { k: 's2', dist: dist, h: h } };
