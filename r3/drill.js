@@ -146,9 +146,9 @@
   G.ratio = { name: '比', grade: '小6', type: 'mix', gen: function () {
     var v = pick([1, 2]);
     if (v === 1) { var a = R(1, 9), b = R(1, 9); if (gcd(a, b) !== 1 || a === b) return null; var k = R(2, 9);
-      return { q: (a * k) + ' : ' + (b * k) + ' をいちばん簡単な比にしよう', type: 'ratio', a: a + ':' + b, steps: ['両方を同じ数でわっても比は変わらない。', (a * k) + 'と' + (b * k) + 'の最大公約数は ' + k, (a * k) + '÷' + k + ' : ' + (b * k) + '÷' + k + ' = ' + a + ' : ' + b], p: { k: 'r1', x: a * k, y: b * k } }; }
+      return { q: (a * k) + ' : ' + (b * k) + ' をいちばん簡単な比にすると？', type: 'ratio', a: a + ':' + b, steps: ['両方を同じ数でわっても比は変わらない。', (a * k) + 'と' + (b * k) + 'の最大公約数は ' + k, (a * k) + '÷' + k + ' : ' + (b * k) + '÷' + k + ' = ' + a + ' : ' + b], p: { k: 'r1', x: a * k, y: b * k } }; }
     var a2 = R(1, 9), b2 = R(1, 9), k2 = R(2, 9); if (a2 === b2) return null;
-    return { q: a2 + ' : ' + b2 + ' = ' + (a2 * k2) + ' : x　xは？', type: 'num', a: String(b2 * k2), steps: [a2 + ' が ' + (a2 * k2) + ' になったので、' + k2 + '倍している。', 'だから x も ' + b2 + ' の ' + k2 + '倍。', b2 + ' × ' + k2 + ' = ' + (b2 * k2)], p: { k: 'r2', a: a2, b: b2, c: a2 * k2 } };
+    return { q: a2 + ' : ' + b2 + ' = ' + (a2 * k2) + ' : x のとき、x は？', type: 'num', a: String(b2 * k2), steps: [a2 + ' が ' + (a2 * k2) + ' になったので、' + k2 + '倍している。', 'だから x も ' + b2 + ' の ' + k2 + '倍。', b2 + ' × ' + k2 + ' = ' + (b2 * k2)], p: { k: 'r2', a: a2, b: b2, c: a2 * k2 } };
   } };
   G.circle = { name: '円周・円の面積', grade: '小5〜6', type: 'num', gen: function () {
     var r = R(2, 10), v = pick([1, 2]);

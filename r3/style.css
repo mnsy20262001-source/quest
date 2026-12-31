@@ -638,7 +638,7 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .ls-tag { background: var(--gold); color: #111; padding: 4px 6px; font-size: 10px; border: 2px solid #000; }
 .ls-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
 .ls-ttl b { font-size: 17px; }
-.ls-dots { display: flex; gap: 3px; }
+.ls-dots { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 45%; flex-shrink: 1; min-width: 0; }
 .ls-dots i { width: 8px; height: 8px; background: #2A3350; display: block; }
 .ls-dots i.done { background: var(--green, #2E9E5B); } .ls-dots i.now { background: var(--gold); }
 .ls-card { background: #101830; border: 3px solid #000; box-shadow: 4px 4px 0 #000; padding: 14px; animation: zoom .3s steps(4) both; }
@@ -915,6 +915,8 @@ body.focus-mode .backbar { padding: 4px 12px; min-height: 38px; font-size: 14px;
 .st-qbox.st-sm{font-size:14px;line-height:1.5;max-height:none}
 .ls-help-btn{display:block;margin:10px auto 0}
 .nw{white-space:nowrap}
+/* v208：ひとまとまりの言葉は、行に入るなら切らずに、行より長いときだけ中で改行する（はみ出さない） */
+.lv-say .nw, .lv-q .nw, .lv-tb .nw, .ls-exq .nw, .lv-orig .nw { display: inline-block; max-width: 100%; white-space: normal; }
 .lv-ask{text-align:center;color:#a50044;margin:4px 0 0}
 /* v79 覚えるカード：1画面に1つ。覚えたものは上に小さく。出典は小さく・うすく */
 .lf-done { margin: 0 0 8px; font-size: 12px; line-height: 1.9; color: #9fb0d8; }
@@ -951,3 +953,12 @@ rt { font-size: 0.5em; font-weight: 400; letter-spacing: 0; opacity: .9; }
 .lv-orig-l { font-size: 13px; color: #6b6350; cursor: pointer; }
 .lv-orig[open] .lv-orig-l { margin-bottom: 4px; }
 .lv-orig b { color: inherit; }
+
+/* v208 図の中の物が カードの はばを こえない（iPhone の Safari 対策） */
+.lv-fig > * { max-width: 100%; min-width: 0; }
+.lv-fig > .lv-q, .lv-fig > .lv-tb, .lv-fig > .lv-row { flex: 0 0 100%; width: 100%; }
+.lv-q, .lv-say, .ls-exq { overflow-wrap: anywhere; }
+/* v208：分かち書き（言葉の間の空白）の所でだけ改行する（「2つに」が「2 / つに」に切れないように）。長すぎる語だけは中で折る */
+.lv-say, .lv-q, .lv-tb p, .ls-exq, .lv-orig, .lv-ez { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+.rbw { white-space: nowrap; }
+.lv-fig figcaption { word-break: keep-all; overflow-wrap: anywhere; }

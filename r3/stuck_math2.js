@@ -350,7 +350,7 @@
             { fig: eq(v.a + ' <span class="st-ar">→×' + k + '→</span> ' + v.c), say: '② ' + v.a + ' が ' + v.c + ' になったのは <b>' + k + '倍</b>', chk: [v.a + '*' + k + '==' + v.c] },
             { fig: eq('x ＝ ' + v.b + X + k + E + v.b * k), say: '③ もう一方も同じ ' + k + '倍 → <b>' + v.b * k + '</b>', chk: ['F(' + v.a + ',' + v.b + ')==F(' + v.c + ',' + v.b * k + ')'] }];
         },
-        test: function () { var a = R(2, 5), b = R(2, 9), k = R(2, 5); if (a === b) b = a + 1; return { q: a + ' : ' + b + ' ＝ ' + a * k + ' : x　x は？', o: [String(b * k), String(b + a * k - a), String(a * k)], a: 0, why: a + ' → ' + a * k + ' は ' + k + '倍。x ＝ ' + b + ' × ' + k + ' ＝ <b>' + b * k + '</b>', chk: ['F(' + a + ',' + b + ')==F(' + a * k + ',' + b * k + ')', (b + a * k - a) + '!=' + b * k] }; } },
+        test: function () { var a = R(2, 5), b = R(2, 9), k = R(2, 5); if (a === b) b = a + 1; return { q: a + ' : ' + b + ' ＝ ' + a * k + ' : x のとき、x は？', o: [String(b * k), String(b + a * k - a), String(a * k)], a: 0, why: a + ' → ' + a * k + ' は ' + k + '倍。x ＝ ' + b + ' × ' + k + ' ＝ <b>' + b * k + '</b>', chk: ['F(' + a + ',' + b + ')==F(' + a * k + ',' + b * k + ')', (b + a * k - a) + '!=' + b * k] }; } },
       { k: 'gcd', cat: 'mid', lab: '両方をわる数（最大公約数）が見つからない', back: 'lcm_gcd',
         teach: function () { return [
           { fig: eq('18 : 24'), say: 'まず <b>2</b> や <b>3</b> など小さい数でわれるか、ためしてもいい', chk: [] },

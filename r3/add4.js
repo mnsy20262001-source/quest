@@ -311,7 +311,7 @@
     ['車を目的の場所まで動かすには、どうする？', '風の強さやゴムの伸ばし方を調整する', ['いつも同じ強さにする', '何もしない', '車の色を変える'], '「風の強さやゴムの伸ばし方などをいろいろと調整することで，車を自由に動かすことができる。」' + MGk],
     ['風の強さやゴムの伸びと、物の動きの関係は、どうまとめる？', '表に整理する', ['覚えるだけ', 'まとめない', '1つだけ書く'], '「風の強さやゴムの伸びなどと物の動きとの関係を表に整理する」' + S3k],
     ['送風機を使うときの注意は？', '送風機の中に指や物を入れない', ['中に手を入れて風を調べる', '水をかける', '分解して使う'], '「送風機の中に，指や物を入れないようにしましょう。」' + MGk],
-    ['ゴムを扱うときに、解説が指導するように書いていることは？', '安全な使用に配慮する', ['できるだけ強く引いて遊ぶ', '何も気にしなくてよい', '人に向けて飛ばす'], '「ゴムを扱う際には，安全な使用に配慮するように指導する。」' + S3k]
+    ['ゴムを使うときに気をつけることとして、解説にあるのは？', '安全な使用に配慮する', ['できるだけ強く引いて遊ぶ', '何も気にしなくてよい', '人に向けて飛ばす'], '「ゴムを扱う際には，安全な使用に配慮するように指導する。」' + S3k]
   ]);
   var gsk = D.GROUPS.filter(function (x) { return x.subj === 'sci'; })[0];
   if (gsk && gsk.ids.indexOf('sci_kazegomu') < 0) { var atk = gsk.ids.indexOf('sci_omosa'); gsk.ids.splice(atk < 0 ? gsk.ids.length : atk + 1, 0, 'sci_kazegomu'); }
@@ -838,7 +838,7 @@
   var K3n = '（指導要領解説 社会編・小3）';
   listU('soc_anzen3', '地域の安全を守る働き（小3）', '小3', 'soc', '火事や事故がおきたら、だれがどう動く？ ふせぐために何をしている？', [
     ['「地域の安全を守る働き」とは？', '消防署や警察署などの関係機関の人々が連携し、地域の人々と協力して、火災や事故などから人々の安全を守る働き', ['お店が品物を売る働き', '農家が米をつくる働き', '工場で自動車をつくる働き'], '「消防署や警察署などの関係機関に従事する人々が相互に連携し，地域の人々と協力して，火災や事故などから人々の安全を守るために行っている働きを指している。」' + K3n],
-    ['ここで取り上げる「火災や事故など」とは？', '地域の人々の生命や財産を脅かす火災、交通事故や犯罪などの事故や事件', ['雨や雪などの天気', '季節の行事', 'スポーツの試合'], '「ここで取り上げる火災や事故などとは，地域の人々の生命や財産を脅かす火災，交通事故や犯罪などの事故や事件である。」' + K3n],
+    ['「地域の安全を守る働き」の学習で取り上げる「火災や事故など」とは？', '地域の人々の生命や財産を脅かす火災、交通事故や犯罪などの事故や事件', ['雨や雪などの天気', '季節の行事', 'スポーツの試合'], '「ここで取り上げる火災や事故などとは，地域の人々の生命や財産を脅かす火災，交通事故や犯罪などの事故や事件である。」' + K3n],
     ['消防署や警察署などの関係機関は、緊急時にそなえてどうしている？', '相互に連携して緊急時に対処する体制をとっている', ['それぞれ別々に動き、連絡しない', '緊急時には何もしない', '地域の人だけにまかせている'], '「消防署や警察署などの関係機関は，地域の安全を守るために，相互に連携して緊急時に対処する体制をとっていること」' + K3n],
     ['緊急時、関係機関は何を中心にネットワークを活用して連携する？', '緊急指令室等', ['学校の職員室', '駅の改札', 'スーパーのレジ'], '「緊急時において，消防署や警察署などの関係機関が，緊急指令室等を中心にネットワークを活用して相互に連携する」' + K3n],
     ['緊急事態のときに協力している機関の例として、解説にあるのは？', '近隣の消防署や警察署、市役所や病院、放送局、水・電気・ガスを供給している機関など', ['遊園地や映画館だけ', '外国の会社だけ', '協力している機関はない'], '「近隣の消防署や警察署，市役所や病院，放送局，水・電気・ガスを供給している機関などが協力していること」' + K3n],
@@ -867,10 +867,10 @@
     ['地域で生産された物は、何に使われている？', '地域の人々の生活', ['使われずにすてられる', '学校の授業だけ', '何にも使われない'], '「地域で生産された物は地域の人々の生活に使われていること」' + K3n],
     ['「産地の分布に着目する」とは、何を調べること？', '市内の田や畑、工場などがある場所の分布', ['お店の商品の値段', '天気の変わり方', '家族の人数'], '「産地の分布に着目するとは，市内における田や畑，工場などがある場所の分布について調べることである。」' + K3n],
     ['「仕事の工程に着目する」とき、調べることの例は？', '原材料の仕入、施設・設備、働く人の仕事の手順、生産物の販売の様子', ['お店の客の年れいだけ', '星の明るさ', '学校の時間割'], '「仕事の工程に着目するとは，農家や工場などの仕事に見られる原材料の仕入，施設・設備，働く人の仕事の手順，生産物の販売の様子について調べることである。」' + K3n],
-    ['生産の仕事の事例として、何の中から選んで取り上げる？', '農家、工場など', ['商店だけ', '消防署', '外国の会社'], '「事例として農家，工場などの中から選択して取り上げるようにすること。」' + K3n],
+    ['生産の仕事を調べるとき、どんな仕事の中から選んで取り上げる？', '農家、工場など', ['商店だけ', '消防署', '外国の会社'], '「事例として農家，工場などの中から選択して取り上げるようにすること。」' + K3n],
     ['販売の仕事は、何を踏まえて売り上げを高めるよう工夫している？', '消費者の多様な願い', ['店の人の好みだけ', '天気だけ', '何も踏まえていない'], '「販売の仕事は，消費者の多様な願いを踏まえ売り上げを高めるよう，工夫して行われていることを理解すること。」' + K3n],
     ['商店では、何を工夫して販売している？', '商品の品質や並べ方、値段の付け方など', ['何も工夫していない', '店の名前を毎日変える', '商品をかくしておく'], '「商店では商品の品質や並べ方，値段の付け方などを工夫して販売していること」' + K3n],
-    ['販売の仕事は、商品や人を通して、どことも関わりがある？', '国内の他地域や外国', ['自分の家だけ', 'どことも関わりがない', '同じ店の中だけ'], '「販売の仕事は商品や人を通して国内の他地域や外国とも関わりがあること」' + K3n],
+    ['販売の仕事は、商品や人を通して、どこと関わりがある？', '国内の他地域や外国', ['自分の家だけ', 'どことも関わりがない', '同じ店の中だけ'], '「販売の仕事は商品や人を通して国内の他地域や外国とも関わりがあること」' + K3n],
     ['「販売の仕方に着目する」とき、調べることの例は？', '商品の品質管理、売り場での並べ方や値段の付け方、宣伝の仕方など', ['田や畑の場所', '消火栓の位置', '川の流れ'], '「販売の仕方に着目するとは，商品の品質管理，売り場での並べ方や値段の付け方，宣伝の仕方などについて調べることである。」' + K3n],
     ['「消費者の願いに着目する」とは、何を調べること？', '家族などがよく買い物をする店や、買い物する際の工夫', ['工場の機械の名前', '田の広さ', '星座の形'], '「消費者の願いに着目するとは，家族などがよく買い物をする店や，買い物する際の工夫について調べることである。」' + K3n],
     ['「他地域や外国との関わりに着目する」とき、調べることの例は？', '商品の産地や仕入れ先の名称と位置、買い物に来る客の居住地の範囲など', ['店員の好きな食べ物', '店のかべの色', '開店した曜日'], '「他地域や外国との関わりに着目するとは，外国を含めた商品の産地や仕入れ先の名称と位置，買い物に来る客の居住地の範囲などについて調べることである。」' + K3n],
@@ -1069,57 +1069,57 @@
   var GE = '（表現は指導要領解説 外国語編の例。日本語はアプリの訳）';
   var EN = function (s) { return '<span class="en">' + s + '</span>'; };
   listU('en_aisatsu', 'あいさつ・自己紹介・気持ち（英語の場面）', '小5〜小6', 'en', '場面を思いうかべよう。だれに、何を伝えたい？', [
-    ['朝、クラスのみんなに「おはようございます、みなさん」', 'Good morning, everyone.', ['Good night, everyone.', 'Goodbye, everyone.', 'Good afternoon, everyone.'], EN('Good morning, everyone.') + '（おはようございます、みなさん）' + GE],
-    ['「How are you?」と聞かれて「元気です、ありがとう。あなたは？」', "I'm fine, thank you. How are you?", ["I'm from Brazil.", 'Nice to meet you, too.', 'Go straight.'], EN("I'm fine, thank you. How are you?") + '（元気です、ありがとう。あなたは？）' + GE],
-    ['初めて会った人に「こんにちは、ぼくの名前は（ケン）です。はじめまして」', 'Hello, my name is Ken. Nice to meet you.', ['Hello, Ken. How are you?', 'Goodbye, Ken.', 'Good night, Ken.'], EN('Hello, my name is （　）. Nice to meet you.') + '（こんにちは、わたしの名前は（　）です。はじめまして）' + GE],
-    ['「Nice to meet you.」と言われたときの返事「こちらこそ、はじめまして」', 'Nice to meet you, too.', ['Good morning, everyone.', "I'm sorry.", 'Me, too.'], EN('Nice to meet you, too.') + '（こちらこそ、はじめまして）' + GE],
-    ['自己紹介で「ブラジル出身です」', "I'm from Brazil.", ['I want to go to Brazil.', 'Brazil is a nice country.', 'I like Brazil.'], EN("I'm from Brazil.") + '（ブラジル出身です）' + GE],
-    ['自己紹介で「サッカーが好きです」', 'I like soccer.', ['I play soccer very well.', 'Let\'s play soccer.', 'You can play soccer.'], EN('I like soccer.') + '（サッカーが好きです）' + GE],
-    ['相手に「サッカーがとても上手にできるんだね」', 'You can play soccer very well.', ['I like soccer.', 'Let\'s play soccer.', 'What sport do you like?'], EN('Oh, you can play soccer very well.') + '（わあ、サッカーがとても上手にできるんだね）' + GE],
-    ['午後に会ったときのあいさつ', 'Good afternoon.', ['Good morning.', 'Good night.', 'Goodbye.'], EN('Good afternoon.') + '（こんにちは。午後のあいさつ）' + GE],
-    ['人に呼び掛けるとき「すみません」', 'Excuse me.', ['Thank you very much.', 'Good job.', 'Me, too.'], EN('Excuse me.') + '（すみません）は「呼び掛ける」表現の例' + GE],
-    ['話を聞いて相づち「ああ、なるほど」', 'Oh, I see.', ['Sorry?', 'No, thank you.', "I'm sorry."], EN('Oh, I see.') + '（ああ、なるほど）は「相づちを打つ」表現の例' + GE],
-    ['相手の言ったことを聞き直すとき「え、何て？」', 'Sorry?', ['Oh, I see.', 'Right.', 'Great.'], EN('Sorry?') + '（え、何て言ったの？）は「聞き直す」表現の例。上げ調子で言う' + GE],
-    ['「I have a dog.」と言われて、くり返して「へえ、犬ね」', 'Oh, a dog.', ['I have a cat.', 'Good job.', 'Thank you very much.'], EN('Oh, a dog.') + '（へえ、犬ね）は「繰り返す」表現の例' + GE],
-    ['お礼を言う「どうもありがとうございます」', 'Thank you very much.', ['Excuse me.', "I'm sorry.", 'Good morning.'], EN('Thank you very much.') + '（どうもありがとうございます）は「礼を言う」表現の例' + GE],
-    ['ほめる「よくできたね」', 'Good job.', ['Sorry.', 'Excuse me.', 'No, thank you.'], EN('Good job.') + '（よくできたね）は「褒める」表現の例。' + EN('Great.') + 'も' + GE],
-    ['あやまる「ごめんなさい」', "I'm sorry.", ['Thank you.', 'Great.', 'Oh, I see.'], EN("I'm sorry.") + '（ごめんなさい）は「謝る」表現の例' + GE],
-    ['「I want to play basketball.」に「ぼくも」と答える', 'Me, too.', ['No, thank you.', 'Excuse me.', 'Sorry?'], EN('Me, too.') + '（ぼくも／わたしも）は「承諾する」表現の例' + GE]
+    ['朝、クラスのみんなに「おはようございます、みなさん」と言うときは？', 'Good morning, everyone.', ['Good night, everyone.', 'Goodbye, everyone.', 'Good afternoon, everyone.'], EN('Good morning, everyone.') + '（おはようございます、みなさん）' + GE],
+    ['「How are you?」と聞かれて「元気です、ありがとう。あなたは？」と答えるときは？', "I'm fine, thank you. How are you?", ["I'm from Brazil.", 'Nice to meet you, too.', 'Go straight.'], EN("I'm fine, thank you. How are you?") + '（元気です、ありがとう。あなたは？）' + GE],
+    ['初めて会った人に「こんにちは、ぼくの名前はケンです。はじめまして」と言うときは？', 'Hello, my name is Ken. Nice to meet you.', ['Hello, Ken. How are you?', 'Goodbye, Ken.', 'Good night, Ken.'], EN('Hello, my name is （　）. Nice to meet you.') + '（こんにちは、わたしの名前は（　）です。はじめまして）' + GE],
+    ['「Nice to meet you.」と言われて「こちらこそ、はじめまして」と返すときは？', 'Nice to meet you, too.', ['Good morning, everyone.', "I'm sorry.", 'Me, too.'], EN('Nice to meet you, too.') + '（こちらこそ、はじめまして）' + GE],
+    ['自己紹介で「ブラジル出身です」と言うときは？', "I'm from Brazil.", ['I want to go to Brazil.', 'Brazil is a nice country.', 'I like Brazil.'], EN("I'm from Brazil.") + '（ブラジル出身です）' + GE],
+    ['自己紹介で「サッカーが好きです」と言うときは？', 'I like soccer.', ['I play soccer very well.', 'Let\'s play soccer.', 'You can play soccer.'], EN('I like soccer.') + '（サッカーが好きです）' + GE],
+    ['相手に「サッカーがとても上手にできるんだね」と言うときは？', 'You can play soccer very well.', ['I like soccer.', 'Let\'s play soccer.', 'What sport do you like?'], EN('Oh, you can play soccer very well.') + '（わあ、サッカーがとても上手にできるんだね）' + GE],
+    ['午後に会ったときの あいさつは？', 'Good afternoon.', ['Good morning.', 'Good night.', 'Goodbye.'], EN('Good afternoon.') + '（こんにちは。午後のあいさつ）' + GE],
+    ['人に「すみません」と呼び掛けるときは？', 'Excuse me.', ['Thank you very much.', 'Good job.', 'Me, too.'], EN('Excuse me.') + '（すみません）は「呼び掛ける」表現の例' + GE],
+    ['話を聞いて「ああ、なるほど」と相づちを打つときは？', 'Oh, I see.', ['Sorry?', 'No, thank you.', "I'm sorry."], EN('Oh, I see.') + '（ああ、なるほど）は「相づちを打つ」表現の例' + GE],
+    ['相手の言ったことを「え、何て？」と聞き直すときは？', 'Sorry?', ['Oh, I see.', 'Right.', 'Great.'], EN('Sorry?') + '（え、何て言ったの？）は「聞き直す」表現の例。上げ調子で言う' + GE],
+    ['「I have a dog.」と言われて、「へえ、犬なんだね」とくり返すときは？', 'Oh, a dog.', ['I have a cat.', 'Good job.', 'Thank you very much.'], EN('Oh, a dog.') + '（へえ、犬ね）は「繰り返す」表現の例' + GE],
+    ['「どうもありがとうございます」とお礼を言うときは？', 'Thank you very much.', ['Excuse me.', "I'm sorry.", 'Good morning.'], EN('Thank you very much.') + '（どうもありがとうございます）は「礼を言う」表現の例' + GE],
+    ['「よくできたね」とほめるときは？', 'Good job.', ['Sorry.', 'Excuse me.', 'No, thank you.'], EN('Good job.') + '（よくできたね）は「褒める」表現の例。' + EN('Great.') + 'も' + GE],
+    ['「ごめんなさい」とあやまるときは？', "I'm sorry.", ['Thank you.', 'Great.', 'Oh, I see.'], EN("I'm sorry.") + '（ごめんなさい）は「謝る」表現の例' + GE],
+    ['「I want to play basketball.」に「ぼくも」と答えるときは？', 'Me, too.', ['No, thank you.', 'Excuse me.', 'Sorry?'], EN('Me, too.') + '（ぼくも／わたしも）は「承諾する」表現の例' + GE]
   ]);
   var gse1 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse1 && gse1.ids.indexOf('en_aisatsu') < 0) { var ate1 = gse1.ids.indexOf('en_phrase'); gse1.ids.splice(ate1 < 0 ? gse1.ids.length : ate1, 0, 'en_aisatsu'); }
   // v149：英語の場面「買物・食事」を1つの単元に。英語の表現は学習指導要領解説 外国語編（外国語科）の表現例だけ。日本語はアプリの訳
   listU('en_kaimono', '買物・食事（英語の場面）', '小5〜小6', 'en', 'お店の人とお客さん、どちらの言葉？ 何をたずねている？', [
-    ['お店で「そのかばんはいくらですか？」', 'How much is the bag?', ['Where is the bag?', 'What fruits do you want?', 'What would you like?'], EN('How much is the bag?') + '（そのかばんはいくらですか？）' + GE],
-    ['「How much is the bag?」に店員が「900円です」', "It's nine hundred yen.", ["It's two hundred yen.", "I'd like pizza.", 'I want apples and bananas.'], EN("It's nine hundred yen.") + '（900円です）。' + EN('nine hundred') + '＝900' + GE],
-    ['店員がお客さんに「何のくだものがほしいですか？」', 'What fruits do you want?', ['How much is the bag?', 'Where is the park?', 'Where do you want to go?'], EN('What fruits do you want?') + '（何のくだものがほしいですか？）' + GE],
-    ['「What fruits do you want?」に「りんごとバナナがほしいです」', 'I want apples and bananas.', ["I'd like pizza.", "It's nine hundred yen.", 'I want to go to Australia.'], EN('I want apples and bananas.') + '（りんごとバナナがほしいです）' + GE],
-    ['食事の場面で「何にしますか？」（ていねいに注文をたずねる）', 'What would you like?', ['How much is it?', 'What fruits do you want?', 'Where is the park?'], EN('What would you like?') + '（何にしますか？）' + GE],
-    ['「What would you like?」に「ピザをお願いします」', "I'd like pizza.", ['I like soccer.', "It's two hundred yen.", 'Me, too.'], EN("I'd like pizza.") + '（ピザをお願いします）。' + EN("I'd like 〜.") + 'で注文できる' + GE],
-    ['食事の場面で「それはいくらですか？」', 'How much is it?', ['What would you like?', 'Where is it?', 'How are you?'], EN('How much is it?') + '（それはいくらですか？）' + GE],
-    ['「How much is it?」に「200円です」', "It's two hundred yen.", ["It's nine hundred yen.", "I'd like pizza.", "I'm fine, thank you."], EN("It's two hundred yen.") + '（200円です）。' + EN('two hundred') + '＝200' + GE],
-    ['お店の人が「お手伝いしましょうか？」と申し出る', 'May I help you?', ['How much is it?', 'Excuse me.', 'Come here, please.'], EN('May I help you?') + '（お手伝いしましょうか？）は「申し出る」表現の例' + GE],
-    ['「May I help you?」に「いいえ、けっこうです」とていねいに断る', 'No, thank you.', ['Yes, let\'s.', 'Me, too.', 'Good job.'], EN('No, thank you.') + '（いいえ、けっこうです）は「断る」表現の例' + GE],
-    ['「スパゲッティをお願いします」と注文を頼む', "I'd like spaghetti.", ['I like spaghetti.', 'How much is spaghetti?', 'What would you like?'], EN("I'd like spaghetti.") + '（スパゲッティをお願いします）は「依頼する」表現の例' + GE],
+    ['お店で「そのかばんはいくらですか？」とたずねるときは？', 'How much is the bag?', ['Where is the bag?', 'What fruits do you want?', 'What would you like?'], EN('How much is the bag?') + '（そのかばんはいくらですか？）' + GE],
+    ['「How much is the bag?」に、店員が「900円です」と答えるときは？', "It's nine hundred yen.", ["It's two hundred yen.", "I'd like pizza.", 'I want apples and bananas.'], EN("It's nine hundred yen.") + '（900円です）。' + EN('nine hundred') + '＝900' + GE],
+    ['店員がお客さんに「何のくだものがほしいですか？」とたずねるときは？', 'What fruits do you want?', ['How much is the bag?', 'Where is the park?', 'Where do you want to go?'], EN('What fruits do you want?') + '（何のくだものがほしいですか？）' + GE],
+    ['「What fruits do you want?」に「りんごとバナナがほしいです」と答えるときは？', 'I want apples and bananas.', ["I'd like pizza.", "It's nine hundred yen.", 'I want to go to Australia.'], EN('I want apples and bananas.') + '（りんごとバナナがほしいです）' + GE],
+    ['食事の場面で、ていねいに「何になさいますか？」と注文をたずねるときは？', 'What would you like?', ['How much is it?', 'What fruits do you want?', 'Where is the park?'], EN('What would you like?') + '（何にしますか？）' + GE],
+    ['「What would you like?」に「ピザをお願いします」と答えるときは？', "I'd like pizza.", ['I like soccer.', "It's two hundred yen.", 'Me, too.'], EN("I'd like pizza.") + '（ピザをお願いします）。' + EN("I'd like 〜.") + 'で注文できる' + GE],
+    ['食事の場面で「それはいくらですか？」とたずねるときは？', 'How much is it?', ['What would you like?', 'Where is it?', 'How are you?'], EN('How much is it?') + '（それはいくらですか？）' + GE],
+    ['「How much is it?」に「200円です」と答えるときは？', "It's two hundred yen.", ["It's nine hundred yen.", "I'd like pizza.", "I'm fine, thank you."], EN("It's two hundred yen.") + '（200円です）。' + EN('two hundred') + '＝200' + GE],
+    ['お店の人が「お手伝いしましょうか？」と声をかけるときは？', 'May I help you?', ['How much is it?', 'Excuse me.', 'Come here, please.'], EN('May I help you?') + '（お手伝いしましょうか？）は「申し出る」表現の例' + GE],
+    ['「May I help you?」に「いいえ、けっこうです」とていねいに断るときは？', 'No, thank you.', ['Yes, let\'s.', 'Me, too.', 'Good job.'], EN('No, thank you.') + '（いいえ、けっこうです）は「断る」表現の例' + GE],
+    ['「スパゲッティをお願いします」と注文するときは？', "I'd like spaghetti.", ['I like spaghetti.', 'How much is spaghetti?', 'What would you like?'], EN("I'd like spaghetti.") + '（スパゲッティをお願いします）は「依頼する」表現の例' + GE],
     ['値段をたずねるときの言い方は？', 'How much 〜?', ['How many 〜?', 'What time 〜?', 'Where 〜?'], EN('How much is the bag?') + '・' + EN('How much is it?') + 'のように、値段は ' + EN('How much') + 'でたずねる' + GE]
   ]);
   var gse2 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse2 && gse2.ids.indexOf('en_kaimono') < 0) { var ate2 = gse2.ids.indexOf('en_aisatsu'); gse2.ids.splice(ate2 < 0 ? gse2.ids.length : ate2 + 1, 0, 'en_kaimono'); }
   // v150：英語の場面「道案内・旅行」を1つの単元に。英語の表現は学習指導要領解説 外国語編（外国語科）の表現例だけ。日本語はアプリの訳
   listU('en_michi', '道案内・旅行（英語の場面）', '小5〜小6', 'en', '道を聞く人と教える人。どこへ、どう行く？', [
-    ['道を聞く「公園はどこですか？」', 'Where is the park?', ['What is the park?', 'How much is the park?', 'Where do you want to go?'], EN('Where is the park?') + '（公園はどこですか？）' + GE],
-    ['道を教える「まっすぐ行ってください」', 'Go straight.', ['Turn left.', 'Turn right.', 'Come here, please.'], EN('Go straight.') + '（まっすぐ行ってください）' + GE],
-    ['道を教える「左に曲がってください」', 'Turn left.', ['Turn right.', 'Go straight.', 'You can see it on your right.'], EN('Turn left.') + '（左に曲がってください）' + GE],
-    ['「右に曲がって」と道を教える', 'Turn right.', ['Turn left.', 'Go straight.', 'Excuse me.'], EN('Turn right.') + '（右に曲がってください）' + GE],
-    ['「まっすぐ3ブロック行ってください」', 'Go straight for three blocks.', ['Turn right at the third corner.', 'Go straight. Turn left.', 'You can see it on your right.'], EN('Go straight for three blocks.') + '（まっすぐ3ブロック行ってください）' + GE],
-    ['「（それは）右側に見えます」', 'You can see it on your right.', ['Turn right.', 'You can see a house.', "It's in the house."], EN('You can see it on your right.') + '（右側に見えます）' + GE],
-    ['「3つ目の角で右に曲がってください」', 'Turn right at the third corner.', ['Go straight for three blocks.', 'Turn left.', 'You can see it on your right.'], EN('Turn right at the third corner.') + '（3つ目の角で右に曲がってください）は「命令する」表現の例' + GE],
-    ['「家が見えます」', 'You can see a house.', ["It's in the house.", 'I have a house.', 'Where is the house?'], EN('You can see a house.') + '（家が見えます）' + GE],
-    ['「Where is the treasure box?」に「（それは）家の中にあります」', "It's in the house.", ['You can see a house.', 'Where is the house?', "It's nine hundred yen."], EN("It's in the house.") + '（家の中にあります）' + GE],
-    ['旅行の話で「どこに行きたいですか？」', 'Where do you want to go?', ['Where is the park?', 'What would you like?', 'What fruits do you want?'], EN('Where do you want to go?') + '（どこに行きたいですか？）' + GE],
-    ['「Where do you want to go?」に「オーストラリアに行きたいです」', 'I want to go to Australia.', ["I'm from Australia.", 'Australia is a nice country.', 'I like Australia.'], EN('I want to go to Australia.') + '（オーストラリアに行きたいです）' + GE],
-    ['旅行の紹介で「ブラジルはすてきな国です」', 'Brazil is a nice country.', ["I'm from Brazil.", 'I want to go to Brazil.', 'You can see Brazil.'], EN('Brazil is a nice country.') + '（ブラジルはすてきな国です）' + GE],
-    ['旅行の紹介で「イグアスの滝を見ることができます」', 'You can see Iguazu Falls.', ['I want to go to Iguazu Falls.', 'Where is Iguazu Falls?', 'I like Iguazu Falls.'], EN('You can see Iguazu Falls.') + '（イグアスの滝を見ることができます）' + GE]
+    ['「公園はどこですか？」と道を聞くときは？', 'Where is the park?', ['What is the park?', 'How much is the park?', 'Where do you want to go?'], EN('Where is the park?') + '（公園はどこですか？）' + GE],
+    ['「まっすぐ行ってください」と道を教えるときは？', 'Go straight.', ['Turn left.', 'Turn right.', 'Come here, please.'], EN('Go straight.') + '（まっすぐ行ってください）' + GE],
+    ['「左に曲がってください」と道を教えるときは？', 'Turn left.', ['Turn right.', 'Go straight.', 'You can see it on your right.'], EN('Turn left.') + '（左に曲がってください）' + GE],
+    ['「右に曲がってください」と道を教えるときは？', 'Turn right.', ['Turn left.', 'Go straight.', 'Excuse me.'], EN('Turn right.') + '（右に曲がってください）' + GE],
+    ['「まっすぐ3ブロック行ってください」と道を教えるときは？', 'Go straight for three blocks.', ['Turn right at the third corner.', 'Go straight. Turn left.', 'You can see it on your right.'], EN('Go straight for three blocks.') + '（まっすぐ3ブロック行ってください）' + GE],
+    ['「（それは）右側に見えます」と教えるときは？', 'You can see it on your right.', ['Turn right.', 'You can see a house.', "It's in the house."], EN('You can see it on your right.') + '（右側に見えます）' + GE],
+    ['「3つ目の角で右に曲がってください」と道を教えるときは？', 'Turn right at the third corner.', ['Go straight for three blocks.', 'Turn left.', 'You can see it on your right.'], EN('Turn right at the third corner.') + '（3つ目の角で右に曲がってください）は「命令する」表現の例' + GE],
+    ['「家が見えます」と言うときは？', 'You can see a house.', ["It's in the house.", 'I have a house.', 'Where is the house?'], EN('You can see a house.') + '（家が見えます）' + GE],
+    ['「Where is the treasure box?」に「（それは）家の中にあります」と答えるときは？', "It's in the house.", ['You can see a house.', 'Where is the house?', "It's nine hundred yen."], EN("It's in the house.") + '（家の中にあります）' + GE],
+    ['旅行の話で「どこに行きたいですか？」とたずねるときは？', 'Where do you want to go?', ['Where is the park?', 'What would you like?', 'What fruits do you want?'], EN('Where do you want to go?') + '（どこに行きたいですか？）' + GE],
+    ['「Where do you want to go?」に「オーストラリアに行きたいです」と答えるときは？', 'I want to go to Australia.', ["I'm from Australia.", 'Australia is a nice country.', 'I like Australia.'], EN('I want to go to Australia.') + '（オーストラリアに行きたいです）' + GE],
+    ['旅行の紹介で「ブラジルはすてきな国です」と言うときは？', 'Brazil is a nice country.', ["I'm from Brazil.", 'I want to go to Brazil.', 'You can see Brazil.'], EN('Brazil is a nice country.') + '（ブラジルはすてきな国です）' + GE],
+    ['旅行の紹介で「イグアスの滝を見ることができます」と言うときは？', 'You can see Iguazu Falls.', ['I want to go to Iguazu Falls.', 'Where is Iguazu Falls?', 'I like Iguazu Falls.'], EN('You can see Iguazu Falls.') + '（イグアスの滝を見ることができます）' + GE]
   ]);
   var gse3 = D.GROUPS.filter(function (x) { return x.subj === 'en'; })[0];
   if (gse3 && gse3.ids.indexOf('en_michi') < 0) { var ate3 = gse3.ids.indexOf('en_kaimono'); gse3.ids.splice(ate3 < 0 ? gse3.ids.length : ate3 + 1, 0, 'en_michi'); }

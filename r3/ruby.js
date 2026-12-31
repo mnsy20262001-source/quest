@@ -8,9 +8,12 @@
     var out = '', last = 0, m, hit = false; RE.lastIndex = 0;
     while ((m = RE.exec(s))) {
       var segs = T[m[1].length > 1 ? m[1] : m[1] + '+' + m[2].charAt(0)]; if (!segs) continue;
-      hit = true; out += esc(s.slice(last, m.index));
+      hit = true; var st = m.index, en = m.index + m[0].length; // 前の「（」と うしろの「）。、」は ふりがなの字と はなさない（行の頭に「）」が来ないように）
+      if (st > last && '（「『(【'.indexOf(s.charAt(st - 1)) >= 0) st--;
+      var tl = /^[）」』)】、。，．！？]+/.exec(s.slice(en)); if (tl) en += tl[0].length;
+      out += esc(s.slice(last, st)) + '<span class="rbw">' + esc(s.slice(st, m.index));
       segs.forEach(function (g) { out += g[1] ? '<ruby>' + esc(g[0]) + '<rt>' + g[1] + '</rt></ruby>' : esc(g[0]); });
-      out += esc(m[2]); last = m.index + m[0].length;
+      out += esc(m[2]) + esc(s.slice(m.index + m[0].length, en)) + '</span>'; last = en; RE.lastIndex = en;
     }
     return hit ? out + esc(s.slice(last)) : null;
   }

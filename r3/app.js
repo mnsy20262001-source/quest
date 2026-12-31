@@ -530,7 +530,10 @@
     document.body.classList.toggle('focus-mode', tab === 'drillplay');
     var ps0 = document.querySelector('.passage'), psKey = ps0 && ps0.querySelector('.psg-t') ? ps0.querySelector('.psg-t').textContent : '', psX = ps0 ? ps0.scrollLeft : 0;
     renderInner();
+    kanjiPoly(screen); // 「6角形」→「六角形」（教科書・指導要領の書き方）
+    fitSvgText(screen); // 図の字が 図や箱から はみ出さないよう、その端末の字の大きさで はかって ちぢめる
     if (window.Ruby && !rubySkip()) Ruby.apply(screen); // 小学校で習わない漢字に ふりがな（漢字の読み・書きの単元はつけない）
+    glueKinsoku(screen); // 「）」「。」が行の頭に、「（」が行の終わりに来ないよう、となりの言葉とくっつける
     if (tab === 'drillplay' && dr && !dr.lesson && dr.phase === 'q' && dr.probs && dr.probs[dr.i] && dr.probs[dr.i].say && dr.saidK !== dr.i + ':' + dr.probs[dr.i].say) { dr.saidK = dr.i + ':' + dr.probs[dr.i].say; sayEn(dr.probs[dr.i].say); } // リスニングは出たらすぐ1回読む
     var ps1 = document.querySelector('.passage'); // 長文：同じ文章なら読んでいた位置を残し、答えたあとは線を引いた所を見せる
     if (ps1) { var ev = ps1.querySelector('mark.ev'); if (ev) { var r1 = ps1.getBoundingClientRect(), r2 = ev.getBoundingClientRect(); ps1.scrollLeft += (r2.right - r1.right) + 44; } else if (psKey && ps1.querySelector('.psg-t') && ps1.querySelector('.psg-t').textContent === psKey) ps1.scrollLeft = psX; }
@@ -540,6 +543,54 @@
     }
   }
   // ふりがなをつけない単元：答えが漢字の読み・書き・部首・字の形になる単元（ふりがなが答えを教えてしまうため）
+  // 多角形・角柱の名前は漢数字で書く（例：正六角形、五角柱）。正4角形は正方形、正3角形は正三角形。問題を作る所は数字のままなので、画面に出す直前に直す
+  var KJN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+  function kjPoly(t) { return t.replace(/(正)?(\d+)角(形|柱)/g, function (m0, sei, n, k) { n = +n; if (!KJN[n]) return m0; if (sei && k === '形' && n === 4) return '正方形'; return (sei || '') + KJN[n] + '角' + k; }); }
+  function kanjiPoly(root) { if (!root) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, a = []; while ((n = w.nextNode())) if (/\d角[形柱]/.test(n.nodeValue)) a.push(n); a.forEach(function (x) { x.nodeValue = kjPoly(x.nodeValue); }); }
+  // 図（SVG）の字を、その端末で実際に はかって、図の はば・字が入っている箱の はばに おさまるよう ちぢめる（iPhone は字が少し広いことがある）
+  function fitSvgText(root) {
+    if (!root || !root.querySelectorAll) return;
+    [].forEach.call(root.querySelectorAll('svg'), function (svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal; if (!vb || !vb.width) return;
+      var rects = [].filter.call(svg.querySelectorAll('rect'), function (r) { return !r.closest('[transform]') && r.getAttribute('fill') !== 'none'; }).map(function (r) { return { x: +r.getAttribute('x') || 0, y: +r.getAttribute('y') || 0, w: +r.getAttribute('width') || 0, h: +r.getAttribute('height') || 0 }; });
+      [].forEach.call(svg.querySelectorAll('text'), function (t) {
+        if (t.closest('[transform]') || !(t.textContent || '').trim()) return;
+        if (t.dataset.fitW) { t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust'); if (t.dataset.fitW !== 'orig') t.setAttribute('textLength', t.dataset.fitW); }
+        else t.dataset.fitW = t.getAttribute('textLength') || 'orig';
+        var b; try { b = t.getBBox(); } catch (e) { return; } if (!b || !b.width) return;
+        var cx = b.x + b.width / 2, cy = b.y + b.height / 2, L = vb.x + 2, R = vb.x + vb.width - 2;
+        var box = rects.filter(function (r) { return r.w > 0 && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h; }).sort(function (p, q) { return p.w * p.h - q.w * q.h; })[0];
+        if (box && box.w < vb.width * 0.9) { L = Math.max(L, box.x + 4); R = Math.min(R, box.x + box.w - 4); }
+        var xs = t.getAttribute('x'); if (!xs || /[\s,]/.test(xs.trim())) return; // x が1つの字だけ
+        if (t.dataset.fitX) xs = t.dataset.fitX; else t.dataset.fitX = xs;
+        var x = +xs, an = t.getAttribute('text-anchor') || 'start', W = R - L, nw = b.width;
+        if (nw > W + 0.5) { t.setAttribute('textLength', W.toFixed(1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); nw = W; } // 入りきらない → ちぢめる
+        var x0 = an === 'middle' ? x - nw / 2 : an === 'end' ? x - nw : x, dx = 0; // はしから出る → 内側へ ずらす
+        if (x0 < L) dx = L - x0; else if (x0 + nw > R) dx = R - (x0 + nw);
+        t.setAttribute('x', (x + dx).toFixed(1));
+      });
+      var y0 = vb.y, y1 = vb.y + vb.height; // 字が 図の上や下から 出るときは、図の高さを のばす
+      [].forEach.call(svg.querySelectorAll('text'), function (t) { if (t.closest('[transform]')) return; var b; try { b = t.getBBox(); } catch (e) { return; } if (!b || !b.height) return; y0 = Math.min(y0, b.y - 2); y1 = Math.max(y1, b.y + b.height + 2); });
+      if (y0 < vb.y - 0.5 || y1 > vb.y + vb.height + 0.5) svg.setAttribute('viewBox', vb.x + ' ' + y0.toFixed(1) + ' ' + vb.width + ' ' + (y1 - y0).toFixed(1));
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitSvgText(document.getElementById('screen')); });
+  function glueKinsoku(root) {
+    if (!root) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while ((n = w.nextNode())) { var v = n.nodeValue; if (/^[）」』)】、。，．！？]/.test(v) && n.previousSibling && n.previousSibling.tagName === 'WBR') n.parentNode.removeChild(n.previousSibling); if (/^[）」』)】、。，．！？]/.test(v) && n.previousSibling && n.previousSibling.nodeType === 1 && n.previousSibling.tagName !== 'BR') list.push([n, 'c']); else if (/[（「『(【]$/.test(v) && n.nextSibling && n.nextSibling.nodeType === 1 && n.nextSibling.tagName !== 'BR') list.push([n, 'o']); }
+    function edge(el, last) { // el の中の いちばん はし（last=true は うしろ）の字、または ふりがな（ruby）
+      for (var c = el; c && c.nodeType === 1 && c.tagName !== 'RUBY';) { var k = last ? c.lastChild : c.firstChild; while (k && k.nodeType === 3 && !k.nodeValue) k = last ? k.previousSibling : k.nextSibling; if (!k) return null; if (k.nodeType === 3) return k; c = k; }
+      return c;
+    }
+    list.forEach(function (x) {
+      var t = x[0], par = t.parentNode; if (!par || par.closest && par.closest('svg')) return;
+      var c = x[1] === 'c', re = c ? /^[）」』)】、。，．！？]+/ : /[（「『(【]+$/, m = re.exec(t.nodeValue); if (!m) return; m = m[0];
+      var sib = c ? t.previousSibling : t.nextSibling, e = edge(sib, c); if (!e) return;
+      if (e.nodeType === 3) e.nodeValue = c ? e.nodeValue + m : m + e.nodeValue; // 字の となりに うつす（いっしょに 改行される）
+      else { var g = document.createElement('span'); g.className = 'rbw'; e.parentNode.insertBefore(g, e); if (c) { g.appendChild(e); g.appendChild(document.createTextNode(m)); } else { g.appendChild(document.createTextNode(m)); g.appendChild(e); } }
+      t.nodeValue = c ? t.nodeValue.slice(m.length) : t.nodeValue.slice(0, -m.length);
+    });
+  }
   var RUBY_SKIP = ['jp_yomi', 'jp_yomi2', 'jp_yomi3', 'jp_yomi4', 'jp_kaki', 'jp_kaki2', 'jp_doukun', 'jp_bushu', 'jp_yoji', 'jp_juku', 'jp_imi', 'jp_okuri'];
   function rubySkip() { if (tab !== 'drillplay' || !dr) return false; var u = dr.lesson ? dr.lesson.id : ((dr.cur || (dr.probs && dr.probs[dr.i]) || {}).id); return !!(u && RUBY_SKIP.indexOf(u) >= 0); }
   function renderInner() {
@@ -1587,11 +1638,11 @@
   // ③まちがいで点はとられない ④まちがい→いっしょに→リベンジ成功が一番のごほうび（成長ゴール）⑤最後は勝って終わる
   var USE = { // その種類が「どこで使えるか」
     frac_add: 'ピザやケーキを分けた量を合わせるとき。料理の分量（1/2カップ＋1/3カップ）', frac_mul: '材料の「2/3の量の、さらに半分」を出すとき',
-    frac_div: '3/4 L のスポドリを 1/8 L ずつ分けると何人分？ を出すとき', dec_mul: '1本 1.5 L のドリンクを4本買うと何Lか。お店の値段の計算',
+    frac_div: '3/4 L のスポーツドリンクを 1/8 L ずつ分けると何人分？ を出すとき', dec_mul: '1本 1.5 L のドリンクを4本買うと何Lか。お店の値段の計算',
     dec_div: '2.4 m のテープを 0.3 m ずつ切ると何本とれるか', lcm_gcd: '同じ人数のチームに分ける（約数）。2つの練習が同じ日になるのは何日後？（倍数）',
     avg: '1試合あたりの平均得点。テストの平均点', percent: 'シュート成功率、ボールの「30%オフ」セール',
     area: '部屋やグラウンドの広さ。人工芝が何m²いるか', circle: 'センターサークルのまわりの長さや広さ', volume: '水そうやクーラーボックスにどれだけ入るか',
-    speed: '試合会場まで何分かかるか。ダッシュの速さ', ratio: '味を変えずに量をふやす（スポドリの粉と水）。地図の縮尺',
+    speed: '試合会場まで何分かかるか。ダッシュの速さ', ratio: '味を変えずに量をふやす（スポーツドリンクの粉と水）。地図の縮尺',
     moji: 'わからない数を x にして式を作る。中学の「方程式」の入口', prop: '同じ速さなら時間と道のりは比例。人数がふえると1人の時間はへる（反比例）',
     case_: 'PK戦のけるじゅんばんは何通り？ フォーメーションの組み方', seifu_add: '得失点差、気温のプラス・マイナス', seifu_mul: 'マイナスをかけたり、わったりするときのきまり',
     seifu_pow: '大きな数や面積の計算（中1）', moji_calc: '式をまとめて計算を楽にする（中1）', eq1: 'わからない数を式で求める（中1の方程式）', prop_jr: 'グラフで変化を読む（中1の比例）'
